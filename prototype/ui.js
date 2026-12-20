@@ -305,6 +305,33 @@ function drawInfo() {
   box.hidden = false; syncFocus();
 }
 
+/* ---------- удар врага по отряду ---------- */
+// Выпад портрета, когти по панели отряда, цифра урона, полоска здоровья с «хвостом». Щит Ника — синий пузырь «Блок!».
+async function enemyStrike(st) {
+  const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const p = $('fport'); p.classList.remove('lunge'); p.offsetWidth; p.classList.add('lunge');
+  await sleep(230);
+  const target = document.querySelector('.herowrap .heroes').offsetParent ? document.querySelector('.herowrap') : $('partyRow');
+  const [tx, ty] = mid(st.blocked ? $('partyRow') : target);
+  const fx = (cls, html, x, y, ms) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), ms); return d; };
+  if (st.blocked) {
+    fx('bubble', '', tx, ty, 520);
+    fx('pdmg blk', 'Блок!', tx, ty - 10, 1000);
+  } else {
+    if (!reduce) {
+      fx('claw', '<svg viewBox="0 0 120 90"><path d="M20 10L70 80"/><path d="M45 6L95 76"/><path d="M70 4L112 64"/></svg>', tx, ty, 450);
+      fx('vign', '', 0, 0, 520);
+    }
+    const n = fx('pdmg', '−' + st.dmg, mid($('pbar'))[0], mid($('pbar'))[1], 1000);
+    $('partyRow').classList.remove('hurt'); document.querySelector('.herowrap').classList.remove('hurt');
+    $('partyRow').offsetWidth; $('partyRow').classList.add('hurt'); document.querySelector('.herowrap').classList.add('hurt');
+    $('pbar').classList.add('flashr'); setTimeout(() => $('pbar').classList.remove('flashr'), 200);
+    setTimeout(() => { $('partyRow').classList.remove('hurt'); document.querySelector('.herowrap').classList.remove('hurt'); }, 420);
+  }
+  B.shownParty = B.party; ui();
+  await sleep(380);
+}
+
 // Число жизней врага «скатывается» к новому значению, а не прыгает.
 let hpAnim = {v: null, raf: 0};
 function countHp(to) {
@@ -325,9 +352,11 @@ function uiCore() {
   const shown = Math.max(0, B.shownHp ?? B.foeHp), w = shown / B.foeMax * 100 + '%';
   $('foeHp').style.width = w; $('foeHpLag').style.width = w;
   countHp(shown);
-  $('foeTimer').textContent = !L.dmg ? 'не бьёт' : B.timer <= 1 ? 'ударит после хода' : `удар через ${B.timer}`;
-  $('partyHp').style.width = Math.max(0, B.party / B.maxP * 100) + '%';
-  $('partyTxt').innerHTML = `<b>${Math.max(0, Math.round(B.party))}</b>`;
+  $('foeTimer').textContent = !L.dmg ? 'не бьёт' : B.timer <= 1 ? '⚔ ударит после хода' : `удар через ${B.timer}`;
+  $('foeTimer').classList.toggle('warn', !!L.dmg && B.timer <= 1 && B.status === 'play');
+  const pw = Math.max(0, (B.shownParty ?? B.party) / B.maxP * 100) + '%';
+  $('partyHp').style.width = pw; $('partyLag').style.width = pw;
+  $('partyTxt').innerHTML = `<b>${Math.max(0, Math.round(B.shownParty ?? B.party))}</b>`;
   $('shieldTxt').textContent = B.shield ? `Щит ×${B.shield}` : '';
   $('moves').textContent = B.moves;
   boardEl.classList.toggle('w3', run.whisper >= 3); boardEl.classList.toggle('w6', run.whisper >= 6); boardEl.classList.toggle('hammer', hammer);
@@ -363,7 +392,8 @@ function startBattle() {
   bank();
   B = new Battle({cfg: runCfg, run, up: META.up, rand, spMode: META.spMode});
   els.forEach(e => e.remove()); els.clear();
-  infoHero = null; hoverHero = null;
+  infoHero = null; hoverHero = null; B.shownParty = B.party;
+  { const lg = $('partyLag'); lg.style.transition = 'none'; lg.style.width = '100%'; lg.offsetWidth; lg.style.transition = ''; }
   B.shownHp = B.foeHp; hpAnim.v = null; $('fport').classList.remove('dead', 'struck', 'struck2');
   { const lag = $('foeHpLag'); lag.style.transition = 'none'; lag.style.width = '100%'; lag.offsetWidth; lag.style.transition = ''; }
   boardEl.style.setProperty('--w', B.W); boardEl.style.setProperty('--h', B.H);
@@ -579,10 +609,12 @@ async function doSwap(a, b) {
   // Ждём, пока долетят последние снаряды; при победе даём досмотреть, как враг падает.
   await sleep(B.status === 'win' ? 950 : SHOT_MS - 150);
   B.shownHp = B.foeHp; ui();
+  if (B.strike) await enemyStrike(B.strike);
   after();
 }
 
 function after() {
+  B.shownParty = B.party;
   render(); setTimeout(armHint, 0);
   if (B.status === 'win') return win();
   if (B.status === 'lose') return lose();
@@ -660,7 +692,7 @@ function win() {
 function lose() {
   busy = true; hammer = false; ui();
   const n = run.boost.breath || 0;
-  const breath = () => { run.boost.breath--; META.stats.boosters++; saveMeta(); B.secondWind(); say('Второе дыхание: <em>+5 ходов и +30 здоровья.</em> Бой продолжается.'); closeModal(); busy = false; ui(); };
+  const breath = () => { run.boost.breath--; META.stats.boosters++; saveMeta(); B.secondWind(); B.shownParty = B.party; say('Второе дыхание: <em>+5 ходов и +30 здоровья.</em> Бой продолжается.'); closeModal(); busy = false; ui(); };
   if (run.track) {
     const i = run.level;
     return modal('Не вышло', '', B.reason + ' Попробуйте ещё раз: на этом уровне всё решает навык.' + (B.L.teach ? ` Подсказка: ${B.L.teach.text}` : ''),

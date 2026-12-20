@@ -378,6 +378,31 @@ header p{margin:0;color:var(--mute)}
 .tile.nudge .st{animation:nudge 1.1s ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:translate(0,0)}35%{transform:translate(var(--hx),var(--hy)) scale(1.06);filter:brightness(1.25) drop-shadow(0 0 6px #fff8)}55%{transform:translate(0,0)}}
 @media (prefers-reduced-motion:reduce){.tile.nudge .st{animation:none;outline:3px dashed #fff;outline-offset:-2px}}
+/* v21: удар врага по отряду */
+.pbar{position:relative}
+.pbar i{position:absolute;left:0;top:0}
+.pbar i#partyHp{transition:width .14s ease-out}
+.pbar i.lag{background:linear-gradient(90deg,#ffd0c0,#fff) !important;transition:width .55s ease-in .45s;opacity:.85}
+.fport.lunge svg{animation:lunge .42s cubic-bezier(.3,0,.2,1)}
+@keyframes lunge{0%{transform:none}30%{transform:translateY(-6px) scale(.94)}55%{transform:translateY(14px) scale(1.18);filter:brightness(1.3) drop-shadow(0 0 10px #ff4a2a)}100%{transform:none}}
+#foeTimer.warn{color:#ff8a6a;font-weight:700;animation:warn 1s ease-in-out infinite}
+@keyframes warn{50%{opacity:.55}}
+.party.hurt{animation:hit .4s}
+.pbar.flashr{box-shadow:0 0 0 2px #ff6a4a,0 0 14px #ff3a1a}
+.herowrap.hurt .hero{animation:hit .4s;border-color:#ff6a4a}
+.claw{position:fixed;pointer-events:none;z-index:60;width:200px;height:150px;margin:-75px 0 0 -100px}
+.claw svg{width:100%;height:100%;display:block}
+.claw path{stroke:#ff4a2a;stroke-width:6;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 6px #ff2a0a);stroke-dasharray:140;stroke-dashoffset:140;animation:claw .38s ease-out forwards}
+.claw path:nth-child(2){animation-delay:.04s}.claw path:nth-child(3){animation-delay:.08s}
+@keyframes claw{60%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.pdmg{position:fixed;pointer-events:none;z-index:61;font:800 28px Cinzel,serif;color:#ff6a4a;-webkit-text-stroke:1px #000a;text-shadow:0 2px 0 #000,0 0 12px #ff2a0a;transform:translate(-50%,-50%);animation:pdmg 1s cubic-bezier(.2,.9,.3,1) forwards}
+.pdmg.blk{color:#9fd8ff;text-shadow:0 2px 0 #000,0 0 12px #3a8fd8;font-size:24px}
+@keyframes pdmg{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}20%{transform:translate(-50%,-90%) scale(1.25);opacity:1}100%{transform:translate(-50%,-180%) scale(1);opacity:0}}
+.vign{position:fixed;inset:0;pointer-events:none;z-index:59;box-shadow:inset 0 0 120px 30px #c0200a;opacity:0;animation:vign .5s ease-out}
+@keyframes vign{25%{opacity:.75}100%{opacity:0}}
+.bubble{position:fixed;pointer-events:none;z-index:60;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid #9fd8ff;box-shadow:0 0 18px #3a8fd8,inset 0 0 22px #9fd8ff88;animation:bubble .5s ease-out forwards}
+@keyframes bubble{0%{transform:scale(.4);opacity:0}40%{transform:scale(1.05);opacity:1}100%{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fport.lunge svg,.party.hurt,.herowrap.hurt .hero,#foeTimer.warn{animation:none}}
 </style>
 
 </head>
@@ -402,9 +427,9 @@ header p{margin:0;color:var(--mute)}
       </div>
     </div>
 
-    <div class="party">
+    <div class="party" id="partyRow">
       <span class="stat">Отряд</span>
-      <div class="bar"><i id="partyHp" style="width:100%"></i></div>
+      <div class="bar pbar" id="pbar"><i class="lag" id="partyLag" style="width:100%"></i><i id="partyHp" style="width:100%"></i></div>
       <span class="stat" id="partyTxt"></span>
       <span class="stat" id="shieldTxt"></span>
       <span class="stat">Ходы <b id="moves"></b></span>

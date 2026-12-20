@@ -441,12 +441,15 @@
 
     endTurn(msgs) {
       const L = this.L;
+      this.strike = null;
       if (this.checkEnd()) return;
       this.timer--;
       if (this.timer <= 0) {
         this.timer = L.every;
-        if (this.shield) { this.shield--; msgs.push(`${L.name} бьёт, но <em>щит Ника</em> держит удар.`); }
-        else { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; msgs.push(`${L.name} наносит ${d} урона.`); }
+        // Для анимации: что сделал враг этим ударом.
+        this.strike = {dmg: 0, blocked: false};
+        if (this.shield) { this.shield--; this.strike.blocked = true; msgs.push(`${L.name} бьёт, но <em>щит Ника</em> держит удар.`); }
+        else { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; this.strike.dmg = d; msgs.push(`${L.name} наносит ${d} урона.`); }
         if (L.boss) this.addShadow();
         for (let i = 0; i < (L.freeze || 0); i++) { const c = this.freeze(1); if (c && i === 0) msgs.push(`${L.name} <em>сковывает руну льдом.</em>`); }
       }
