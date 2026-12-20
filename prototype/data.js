@@ -69,6 +69,51 @@
         teach: {title: 'Босс главы', text: 'На половине жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.'}}
     ],
 
+    // Глава 2 «Крысиные топи»: новые предметы на доске. rocks — валуны (rockHp слоёв), mines — мины (mineT ходов до взрыва,
+    // mineDmg урона, mineOnStrike — новая мина при ударе врага), pots — котлы (potHp слоёв, potHeal лечения врага за ход),
+    // armor — после удара враг N ходов в броне (урон только от слабости), goal: 'flies' — спасти flies светлячков (fliesAt на доске),
+    // bones — враг поднимает кости при ударе (bonesStart в начале).
+    chapter2: [
+      {name: 'Болотная крыса', art: 'rat', hp: 380, moves: 18, every: 3, dmg: 12, shadow: 0, spread: false, weak: 3, resist: 2, rocks: 4, rockHp: 2, eye: '#8fd16a', body: '#2f3b26', embers: 6,
+        heroes: true, relic: true, boosters: true,
+        teach: {obj: {rock: 2}, title: 'Валун', text: 'Валун нельзя сдвинуть, и руны не падают сквозь него. Каждое совпадение рядом или удар спецруны откалывает кусок. Разбейте его, чтобы открыть столбец.'}},
+      {name: 'Крыса-разбойник', art: 'rat', hp: 420, moves: 18, every: 3, dmg: 12, shadow: 0, spread: false, weak: 0, resist: 1, rocks: 3, rockHp: 2, ice: 3, iceLayers: 1, eye: '#d9502e', body: '#2c3a2a', embers: 6,
+        heroes: true, relic: true, boosters: true},
+      {name: 'Крыса-сапёр', art: 'rat', hp: 420, moves: 18, every: 3, dmg: 10, shadow: 0, spread: false, weak: 4, resist: 0, mines: 2, mineT: 5, mineDmg: 12, mineOnStrike: 1, eye: '#ffb347', body: '#3b3326', embers: 7,
+        heroes: true, relic: true, boosters: true,
+        teach: {obj: {mine: 3}, title: 'Крысиная мина', text: 'Руна с миной тикает: число — сколько ходов до взрыва. Взрыв бьёт отряд. Соберите руну с миной в ряд, и мина обезврежена. Сапёр подкладывает новую каждым ударом.'}},
+      {name: 'Старший сапёр', art: 'rat', hp: 460, moves: 19, every: 3, dmg: 10, shadow: 2, spread: true, weak: 1, resist: 3, mines: 2, mineT: 4, mineDmg: 12, mineOnStrike: 1, eye: '#ffb347', body: '#3b3326', embers: 7,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Мина под Тенью', text: 'Тень может накрыть руну с миной, и её уже не сдвинуть. Выжигайте Тень рядом с минами в первую очередь.'}},
+      {name: 'Болотная крыса-шаманка', art: 'shaman', hp: 400, moves: 19, every: 3, dmg: 12, shadow: 0, spread: false, weak: 3, resist: 2, pots: 1, potHp: 3, potHeal: 8, eye: '#8fd16a', body: '#2f3b26', embers: 7,
+        heroes: true, relic: true, boosters: true,
+        teach: {obj: {pot: 3}, title: 'Котёл шаманки', text: 'Пока котёл цел, он каждый ход лечит врага. Три удара рядом или спецруна разобьют его. Решите, что важнее: котёл или удар по врагу.'}},
+      {name: 'Нетопыри у старой мельницы', art: 'bat', hp: 500, moves: 19, every: 3, dmg: 12, shadow: 2, spread: true, weak: 4, resist: 0, preset: ['row', 'bomb'], eye: '#b07ae0', body: '#1e1630', embers: 7,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Передышка', text: 'Ничего нового: две спецруны уже на доске. Хороший бой, чтобы набрать три звезды.'}},
+      {name: 'Болотные огоньки', art: 'bat', hp: 9999, moves: 30, every: 4, dmg: 10, shadow: 0, spread: false, goal: 'flies', flies: 3, fliesAt: 2, eye: '#fff27a', body: '#1e2a1e', embers: 8,
+        heroes: true, relic: false, boosters: true,
+        teach: {obj: {fly: true}, title: 'Светлячки', text: 'Новая цель: врага бить не нужно. Опустите светлячков в нижний ряд, собирая руны под ними. Светлячок садится и на валун. Нетопыри мешают и бьют отряд.'}},
+      {name: 'Каменный барсук-тролль', art: 'badger', hp: 420, moves: 20, every: 4, dmg: 16, shadow: 0, spread: false, weak: 3, resist: 1, armor: 2, eye: '#e2b23a', body: '#4a4a44', embers: 8,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Броня', text: 'После каждого удара тролль на 2 хода закрывается бронёй: урон проходит только от рун его слабости и героя этого цвета. Копите нужный цвет к этому моменту.'}},
+      {name: 'Шаманка с охраной', art: 'shaman', hp: 480, moves: 20, every: 3, dmg: 12, shadow: 0, spread: false, weak: 0, resist: 4, pots: 2, potHp: 3, potHeal: 6, armor: 1, eye: '#8fd16a', body: '#2f3b26', embers: 8,
+        heroes: true, relic: true, boosters: true},
+      {name: 'Огоньки в топи', art: 'bat', hp: 9999, moves: 30, every: 4, dmg: 12, shadow: 0, spread: false, goal: 'flies', flies: 4, fliesAt: 3, rocks: 4, rockHp: 2, eye: '#fff27a', body: '#1e2a1e', embers: 9,
+        heroes: true, relic: false, boosters: true},
+      {name: 'Крысиный вожак-сапёр', art: 'ratking', hp: 530, moves: 21, every: 3, dmg: 13, shadow: 2, spread: true, weak: 2, resist: 3, rocks: 2, rockHp: 2, ice: 2, iceLayers: 1, mines: 1, mineT: 6, mineDmg: 12, mineOnStrike: 1, eye: '#ff6a3a', body: '#3a2c26', embers: 10,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Экзамен', text: 'Всё, что вы видели в топях, в одном бою. Мины, валуны, лёд и Тень.'}},
+      {name: 'Крысиный некромант', art: 'necro', hp: 560, moves: 23, every: 3, dmg: 14, shadow: 2, spread: true, weak: 4, resist: 2, bonesStart: 4, bones: 2, eye: '#b07ae0', body: '#1e1630', embers: 20, boss: true,
+        heroes: true, relic: true, boosters: true,
+        phase2: {at: 0.5, weak: 1, resist: 4, armor: 2, mineOnStrike: 1, mineT: 5, mineDmg: 12, msg: 'Некромант призывает сапёров! <em>Слабость сменилась на Камень</em>, после ударов он в броне, на доске мины.'},
+        teach: {obj: {bone: 1}, title: 'Некромант', text: 'Некромант превращает руны в кости. Кости не собираются, но падают вместе с рунами и рассыпаются от совпадения рядом. На половине жизней он меняет слабость и зовёт сапёров.'}}
+    ],
+    chapters: [
+      {id: 'chapter1', title: 'Глава 1: Лес волков', bossStars: 27, allStarsEmbers: 40},
+      {id: 'chapter2', title: 'Глава 2: Крысиные топи', bossStars: 27, allStarsEmbers: 50}
+    ],
+
     // Достижения. kind: embers — Угли, unlock — открывает режим или контент, trophy — знак на профиле (не продаётся).
     // stat: счётчик в META.stats, need: сколько нужно. Или check: особое условие (см. ui.js).
     achievements: [
@@ -79,6 +124,7 @@
       {id: 'weak', name: 'Слабое место', desc: 'Нанести 500 урона по слабостям врагов', stat: 'weak', need: 500, reward: {kind: 'embers', n: 20, text: '+20 Углей'}},
       {id: 'team', name: 'Весь отряд', desc: 'Применить умения всех пяти героев в одном бою', stat: 'team', need: 1, reward: {kind: 'embers', n: 15, text: '+15 Углей'}},
       {id: 'ch1', name: 'Глава 1 пройдена', desc: 'Победить Вожака стаи', stat: 'ch1boss', need: 1, reward: {kind: 'unlock', id: 'run', text: 'Открывает режим «Поход»'}},
+      {id: 'ch2', name: 'Глава 2 пройдена', desc: 'Победить Крысиного некроманта', stat: 'ch2boss', need: 1, reward: {kind: 'embers', n: 30, text: '30 Углей памяти'}},
       {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, reward: {kind: 'trophy', text: 'Трофей и рамка портрета «Знаток тропы» + 40 Углей'}},
       {id: 'pure', name: 'Чистые руки', desc: 'Победить Вожака стаи, ни разу не пробудив Реликвию', stat: 'pureBoss', need: 1, reward: {kind: 'trophy', text: 'Трофей «Чистые руки»'}},
       {id: 'run', name: 'Первый Поход', desc: 'Пройти Поход из четырёх боёв', stat: 'runsWon', need: 1, reward: {kind: 'unlock', id: 'ch2', text: 'Открывает Главу 2 (в разработке)'}},
@@ -128,6 +174,7 @@
       hit: {f: 'hit', v: .5}, hitbig: {f: 'hitbig', v: .7},
       claw: {f: 'claw', v: .8, rate: .9}, block: {f: 'block', v: .45, rate: 1.3},
       hero: {f: 'hero', v: .55}, ready: {f: 'ready', v: .4}, relic: {f: 'relic', v: .7, rate: .6},
+      rockhit: {f: 'hit', v: .5, rate: .6}, rockbreak: {f: 'bomb', v: .7, rate: 1.1}, fly: {f: 'star', v: .5, rate: 1.4},
       win: {f: 'win', v: .6, jit: 0}, lose: {f: 'lose', v: .5, jit: 0}, click: {f: 'click', v: .25}
     },
     rules: {

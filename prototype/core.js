@@ -53,6 +53,8 @@
       // Счётчики боя для достижений.
       this.cnt = {row: 0, bomb: 0, falcon: 0, star: 0, ice: 0, weak: 0, heroes: [], relic: 0}; this.free = false; this.fresh = true;
       this.spreadT = 0; this.touched = false; this.status = 'play'; this.reason = '';
+      // Глава 2: броня врага (ходов осталось), светлячки (сколько спасено и сколько уже вышло на доску).
+      this.armorT = 0; this.fliesGot = 0; this.fliesOut = 0; this.heal = 0; this.booms = [];
       this.charge = DATA.heroes.map((h, i) => this.has('songs') ? Math.ceil(this.need(i) * 0.4) : 0);
       this.fill();
     }
@@ -73,6 +75,12 @@
       }
       for (let i = 0; i < this.L.shadow + this.run.whisper; i++) this.addShadow();
       for (let i = 0; i < (this.L.ice || 0); i++) this.freeze(this.L.iceLayers || 1);
+      const L = this.L;
+      for (let i = 0; i < (L.rocks || 0); i++) this.placeObj({rock: L.rockHp || 2});
+      for (let i = 0; i < (L.pots || 0); i++) this.placeObj({pot: L.potHp || 3});
+      for (let i = 0; i < (L.mines || 0); i++) this.placeMine();
+      for (let i = 0; i < (L.bonesStart || 0); i++) this.placeObj({bone: 1});
+      if (L.goal === 'flies') this.spawnFlies(true);
       (this.L.preset || []).forEach(sp => this.placeSpecial(sp));
       if (this.has('dust')) this.placeSpecial('star');
       if (!this.hasMove()) this.shuffle();
@@ -102,11 +110,50 @@
     frozen(x, y) { const t = this.board[y][x]; return !!(t && t.ice); }
     freeze(layers) {
       const free = [];
-      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const t = this.board[y][x]; if (t && !t.sp && !t.ice && !this.shadow[y][x]) free.push([x, y]); }
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const t = this.board[y][x]; if (t && t.c >= 0 && !t.sp && !t.ice && !this.shadow[y][x]) free.push([x, y]); }
       if (!free.length) return null;
       const [x, y] = this.rand.pick(free); this.board[y][x].ice = layers; return [x, y];
     }
     iceCount() { return this.board.flat().filter(t => t && t.ice).length; }
+
+    /* ----- Глава 2: предметы на доске ----- */
+    // Валун и Котёл стоят на месте и держат столбец, как лёд. Кости и светлячки падают вместе с рунами.
+    obj(t) { return !t ? null : t.rock ? 'rock' : t.pot ? 'pot' : t.bone ? 'bone' : t.fly ? 'fly' : null; }
+    fixed(x, y) { const t = this.board[y][x]; return !!(t && (t.ice || t.rock || t.pot)); }
+    hard(x, y) { const t = this.board[y][x]; return !!(t && (t.ice || t.rock || t.pot || t.bone)); }
+    plain(t) { return t && t.c >= 0 && !t.sp && !t.ice && !t.mine; }
+    freeCells(rows) {
+      const out = [];
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.plain(this.board[y][x]) && !this.shadow[y][x] && (!rows || rows.includes(y))) out.push([x, y]);
+      return out;
+    }
+    placeObj(o, rows) {
+      // Валуны и котлы не ставим в нижний ряд: там садятся светлячки.
+      const free = this.freeCells(rows || (o.rock || o.pot ? [...Array(this.H - 1).keys()] : null));
+      if (!free.length) return null;
+      const [x, y] = this.rand.pick(free); this.board[y][x] = {id: this.nextId++, c: -1, sp: null, ...o}; return [x, y];
+    }
+    placeMine() {
+      const free = this.freeCells(); if (!free.length) return null;
+      const [x, y] = this.rand.pick(free); this.board[y][x].mine = this.L.mineT || 5; return [x, y];
+    }
+    count(kind) { return this.board.flat().filter(t => this.obj(t) === kind).length; }
+    // Светлячки появляются в верхнем ряду, пока не вышли все. На доске одновременно не больше fliesAt.
+    spawnFlies(start) {
+      const L = this.L; if (L.goal !== 'flies') return;
+      let n = Math.min((L.fliesAt || 2) - this.count('fly'), L.flies - this.fliesOut);
+      while (n-- > 0) { if (!this.placeObj({fly: true}, start ? [0, 1] : [0])) break; this.fliesOut++; }
+    }
+    // Светлячок спасён, когда опустился в нижний ряд или сел на валун или котёл.
+    collectFlies() {
+      let got = 0;
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+        const t = this.board[y][x];
+        if (t && t.fly && (y === this.H - 1 || this.board[y + 1][x]?.rock || this.board[y + 1][x]?.pot)) { this.board[y][x] = null; got++; }
+      }
+      this.fliesGot += got; return got;
+    }
+    done() { return this.L.goal === 'flies' ? this.fliesGot >= this.L.flies : this.foeHp <= 0; }
 
     shadowCount() { return this.shadow.flat().filter(Boolean).length; }
 
@@ -146,7 +193,7 @@
       const out = [], used = new Set(), k = (x, y) => x + ',' + y, count = new Map();
       runs.filter(r => r.dir !== 'sq').forEach(r => r.cells.forEach(([x, y]) => count.set(k(x, y), (count.get(k(x, y)) || 0) + 1)));
       const spot = r => {
-        const ok = ([x, y]) => !this.frozen(x, y);
+        const ok = ([x, y]) => !this.fixed(x, y) && this.board[y][x].c >= 0;
         const p = prefer && prefer.find(([px, py]) => r.cells.some(([x, y]) => x === px && y === py));
         if (p && ok(p)) return p;
         const mid = r.cells[Math.floor(r.cells.length / 2)];
@@ -177,7 +224,7 @@
 
     commonColor() {
       const n = [0, 0, 0, 0, 0];
-      this.board.flat().forEach(t => { if (t && !t.sp) n[t.c]++; });
+      this.board.flat().forEach(t => { if (t && !t.sp && t.c >= 0) n[t.c]++; });
       return n.indexOf(Math.max(...n));
     }
 
@@ -215,7 +262,8 @@
       const far = ([a, b]) => Math.abs(a - x) + Math.abs(b - y) > 1 && !(taken && taken.has(a + ',' + b));
       const all = []; this.eachTile((t, a, b) => all.push([a, b]));
       const pick = arr => arr.length ? this.rand.pick(arr) : null;
-      return pick(all.filter(c => far(c) && this.frozen(c[0], c[1])))
+      return pick(all.filter(c => far(c) && (this.board[c[1]][c[0]].pot || this.board[c[1]][c[0]].mine)))
+        || pick(all.filter(c => far(c) && this.hard(c[0], c[1])))
         || pick(all.filter(c => far(c) && this.shadow[c[1]][c[0]]))
         || pick(all.filter(c => far(c) && this.L.weak != null && this.board[c[1]][c[0]].c === this.L.weak && !this.board[c[1]][c[0]].sp))
         || pick(all.filter(far)) || [x, y];
@@ -242,7 +290,7 @@
         let bottom = this.H - 1;
         while (bottom >= 0) {
           let top = bottom;
-          while (top > 0 && !this.frozen(x, top - 1)) top--;
+          while (top > 0 && !this.fixed(x, top - 1)) top--;
           let write = bottom;
           for (let y = bottom; y >= top; y--) if (this.board[y][x]) { const t = this.board[y][x]; this.board[y][x] = null; this.board[write][x] = t; write--; }
           let k = 1; const from = top === 0 ? 0 : top - 1;
@@ -257,11 +305,11 @@
 
     hasMove() {
       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
-        if (this.shadow[y][x] || this.frozen(x, y)) continue;
+        if (this.shadow[y][x] || this.fixed(x, y)) continue;
         if (this.board[y][x].sp && this.board[y][x].sp !== 'used' && (this.spMode !== 'cc' || this.board[y][x].sp === 'star')) return true;
         for (const [dx, dy] of [[1, 0], [0, 1]]) {
           const nx = x + dx, ny = y + dy;
-          if (!this.inside(nx, ny) || this.shadow[ny][nx] || this.frozen(nx, ny)) continue;
+          if (!this.inside(nx, ny) || this.shadow[ny][nx] || this.fixed(nx, ny)) continue;
           if (this.board[y][x].sp && this.board[ny][nx].sp) return true;
           this.swapRaw(x, y, nx, ny); const ok = this.findRuns().length > 0; this.swapRaw(x, y, nx, ny);
           if (ok) return true;
@@ -272,7 +320,7 @@
 
     shuffle() {
       for (let i = 0; i < 60; i++) {
-        this.eachTile(t => { if (!t.sp) { t.c = this.rand.int(5); t.id = this.nextId++; } });
+        this.eachTile(t => { if (!t.sp && t.c >= 0) { t.c = this.rand.int(5); t.id = this.nextId++; } });
         if (!this.findRuns().length && this.hasMove()) return;
       }
     }
@@ -300,10 +348,23 @@
         const keep = new Set(specials.map(s => s.x + ',' + s.y));
         let dmg = 0, wk = 0, burned = 0;
         const cracked = [], inCells = new Set(cells.map(([x, y]) => x + ',' + y));
-        const crack = (x, y) => { const t = this.board[y][x]; t.ice--; cracked.push({x, y, left: t.ice}); keep.add(x + ',' + y); };
+        const crack = (x, y) => { const t = this.board[y][x]; t.ice--; cracked.push({x, y, left: t.ice, kind: 'ice'}); keep.add(x + ',' + y); };
+        // Валун, котёл, кость: удар снимает слой; на нуле предмет исчезает. Светлячка удар не трогает.
+        const stay = new Set();
+        const hitObj = (x, y, adj) => {
+          const t = this.board[y][x], k = this.obj(t);
+          if (k === 'fly') { keep.add(x + ',' + y); stay.add(t.id); return; }
+          const left = k === 'bone' ? 0 : --t[k];
+          cracked.push({x, y, left, kind: k});
+          if (left > 0) { keep.add(x + ',' + y); stay.add(t.id); }
+          else if (adj) { gone.push(t.id); this.board[y][x] = null; }
+          if (!left) this.cnt[k] = (this.cnt[k] || 0) + 1;
+        };
+        const gone = [];
         for (const [x, y] of cells) {
           const t = this.board[y][x];
           if (t && t.ice) { crack(x, y); continue; }
+          if (t && t.c < 0) { hitObj(x, y, false); continue; }
           if (this.shadow[y][x]) { this.shadow[y][x] = false; burned++; continue; }
           if (t.sp !== 'star' && t.sp !== 'used') { this.charge[t.c]++; const d = (t.c === 2 && this.has('forge') ? 1.5 : 1) * this.mult(t.c); dmg += d; if (t.c === this.L.weak) wk += d; }
         }
@@ -311,24 +372,30 @@
           const nx = x + dx, ny = y + dy;
           if (this.inside(nx, ny) && this.shadow[ny][nx]) { this.shadow[ny][nx] = false; burned++; }
         }
-        // Совпадение рядом со льдом откалывает один слой (один раз за шаг).
+        // Совпадение рядом со льдом, валуном, котлом или костью снимает один слой (один раз за шаг).
         for (const [x, y] of matched) for (const [dx, dy] of DIRS) {
           const nx = x + dx, ny = y + dy, key = nx + ',' + ny;
-          if (this.inside(nx, ny) && this.frozen(nx, ny) && !inCells.has(key)) { inCells.add(key); crack(nx, ny); }
+          if (!this.inside(nx, ny) || inCells.has(key) || !this.hard(nx, ny)) continue;
+          inCells.add(key);
+          if (this.frozen(nx, ny)) crack(nx, ny); else hitObj(nx, ny, true);
         }
-        if (cracked.length) this.cnt.ice += cracked.filter(c => !c.left).length;
+        if (cracked.length) this.cnt.ice += cracked.filter(c => c.kind === 'ice' && !c.left).length;
         if (burned) { this.touched = true; if (this.has('blood')) this.party = Math.min(this.maxP, this.party + 3 * burned); }
         const cm = 1 + R.cascadeBonus * (cascade - 1); dmg *= cm; wk *= cm; this.cnt.weak += wk;
         if (!this.relicSpent()) this.relic = Math.min(100, this.relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.length * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (this.has('bond') ? 1.5 : 1));
         cells.forEach(([x, y]) => { if (!keep.has(x + ',' + y)) this.board[y][x] = null; });
         specials.forEach(s => { this.board[s.y][s.x] = this.tile(s.sp === 'star' ? 0 : s.c, s.sp); });
         this.foeHp -= dmg;
-        const iceIds = new Set(cracked.map(c => this.board[c.y][c.x].id));
+        const iceIds = new Set([...cracked.filter(c => c.kind === 'ice').map(c => this.board[c.y][c.x].id), ...stay]);
         const spawn = this.gravity();
+        // Светлячки: спасённые улетают, руны досыпаются, наверху появляются новые.
+        let flown = 0;
+        for (let g = this.collectFlies(); g; g = this.collectFlies()) { flown += g; Object.assign(spawn, this.gravity()); }
+        if (flown) { this.spawnFlies(); if (msgs) msgs.push(flown > 1 ? `Спасено светлячков: ${flown}!` : 'Светлячок спасён!'); }
         if (cascade === 3 && this.has('eye')) this.placeSpecial(this.rand.pick(['row', 'col']));
         const fx = this.fx || []; this.fx = [];
-        steps.push({pop: pop.filter(id => !iceIds.has(id)), dmg, wk, cascade, cracked, fx, ...this.snapshot(spawn)});
-        if (this.foeHp <= 0) break;
+        steps.push({pop: [...pop.filter(id => !iceIds.has(id)), ...gone], dmg, wk, cascade, cracked, fx, flown, ...this.snapshot(spawn)});
+        if (this.done()) break;
       }
       if (cascade >= 3 && msgs) msgs.push(`Каскад ×${cascade}!`);
       return steps;
@@ -341,6 +408,7 @@
       if (!this.inside(x1, y1) || !this.inside(x2, y2)) return 'outside';
       if (this.shadow[y1][x1] || this.shadow[y2][x2]) return 'shadow';
       if (this.frozen(x1, y1) || this.frozen(x2, y2)) return 'ice';
+      if (this.fixed(x1, y1) || this.fixed(x2, y2)) return 'rock';
       if (Math.abs(x1 - x2) + Math.abs(y1 - y2) !== 1 && !this.free) return 'far';
       return null;
     }
@@ -394,7 +462,7 @@
       else if (t1.sp === 'star' || t2.sp === 'star') {
         const other = t1.sp === 'star' ? t2 : t1, star = t1.sp === 'star' ? [x2, y2] : [x1, y1];
         first = [star];
-        this.eachTile((t, xx, yy) => { if (t.sp !== 'star' && t.c === other.c) first.push([xx, yy]); });
+        this.eachTile((t, xx, yy) => { if (t.sp !== 'star' && t.c === other.c && this.obj(t) === this.obj(other)) first.push([xx, yy]); });
         this.board[star[1]][star[0]].sp = 'used';
       }
       else if (!cc && (MOVABLE(t1.sp) || MOVABLE(t2.sp))) {
@@ -441,15 +509,28 @@
 
     endTurn(msgs) {
       const L = this.L;
-      this.strike = null;
+      this.strike = null; this.heal = 0; this.booms = [];
+      if (this.checkEnd()) return;
+      // Крысиные мины: каждый ход таймер −1, на нуле взрыв бьёт отряд.
+      let boom = 0;
+      this.eachTile((t, x, y) => { if (t.mine && --t.mine <= 0) { delete t.mine; boom += L.mineDmg || 12; this.booms.push([x, y]); } });
+      if (boom) { this.party -= boom; this.strike = {dmg: boom, blocked: false, mine: true}; msgs.push(`Крысиная мина взорвалась: <em>${boom} урона отряду.</em>`); }
+      // Котёл шаманки лечит врага каждый ход, пока цел.
+      const pots = this.count('pot');
+      if (pots && this.foeHp < this.foeMax) { const h = Math.min(this.foeMax - this.foeHp, pots * (L.potHeal || 6)); this.foeHp += h; this.heal = h; msgs.push(`Котёл булькает: враг <em>лечится на ${h}</em>.`); }
+      if (this.armorT > 0) this.armorT--;
       if (this.checkEnd()) return;
       this.timer--;
       if (this.timer <= 0) {
         this.timer = L.every;
         // Для анимации: что сделал враг этим ударом.
-        this.strike = {dmg: 0, blocked: false};
-        if (this.shield) { this.shield--; this.strike.blocked = true; msgs.push(`${L.name} бьёт, но <em>щит Ника</em> держит удар.`); }
-        else { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; this.strike.dmg = d; msgs.push(`${L.name} наносит ${d} урона.`); }
+        const prev = this.strike;
+        this.strike = {dmg: prev ? prev.dmg : 0, blocked: false};
+        if (this.shield) { this.shield--; this.strike.blocked = !prev; msgs.push(`${L.name} бьёт, но <em>щит Ника</em> держит удар.`); }
+        else if (L.dmg) { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; this.strike.dmg += d; msgs.push(`${L.name} наносит ${d} урона.`); }
+        if (L.armor) { this.armorT = L.armor; msgs.push(`${L.name} <em>закрывается бронёй</em>: ${L.armor} хода её пробивает только слабость.`); }
+        for (let i = 0; i < (L.mineOnStrike || 0); i++) if (this.placeMine() && i === 0) msgs.push('Крыса-сапёр <em>подкладывает мину</em>.');
+        for (let i = 0; i < (L.bones || 0); i++) if (this.placeObj({bone: 1}) && i === 0) msgs.push(`${L.name} <em>поднимает кости</em>: руны мертвеют.`);
         if (L.boss) this.addShadow();
         for (let i = 0; i < (L.freeze || 0); i++) { const c = this.freeze(1); if (c && i === 0) msgs.push(`${L.name} <em>сковывает руну льдом.</em>`); }
       }
@@ -475,14 +556,14 @@
     }
 
     checkEnd() {
-      if (this.foeHp <= 0) { this.status = 'win'; return true; }
+      if (this.done()) { this.status = 'win'; return true; }
       if (this.party <= 0) { this.status = 'lose'; this.reason = 'Отряд выбился из сил.'; return true; }
-      if (this.moves <= 0) { this.status = 'lose'; this.reason = 'Ходы закончились, враг ещё стоит.'; return true; }
+      if (this.moves <= 0) { this.status = 'lose'; this.reason = this.L.goal === 'flies' ? 'Ходы закончились, не все светлячки спасены.' : 'Ходы закончились, враг ещё стоит.'; return true; }
       return false;
     }
 
     /* ----- Слабость и устойчивость врага к цветам рун ----- */
-    mult(c) { return c === this.L.weak ? R.weakMul : c === this.L.resist ? R.resistMul : 1; }
+    mult(c) { if (this.armorT > 0 && c !== this.L.weak) return 0; return c === this.L.weak ? R.weakMul : c === this.L.resist ? R.resistMul : 1; }
 
     /* ----- Умения героев ----- */
     heroDesc(i) {
@@ -605,13 +686,22 @@
         if (runs.length > 1) s += 6;
         cells.forEach(k => {
           const [x, y] = k.split(',').map(Number);
-          if (b.board[y][x].sp) s += 8;
-          s += b.mult(b.board[y][x].c) - 1;
-          for (const [dx, dy] of DIRS) if (b.inside(x + dx, y + dy) && (b.shadow[y + dy][x + dx] || b.frozen(x + dx, y + dy))) s += 2;
+          const t = b.board[y][x];
+          if (t.sp) s += 8;
+          if (t.mine) s += 6 + Math.max(0, 4 - t.mine) * 4;
+          s += b.mult(t.c) - 1;
+          for (const [dx, dy] of DIRS) if (b.inside(x + dx, y + dy)) {
+            const u = b.board[y + dy][x + dx];
+            if (b.shadow[y + dy][x + dx] || b.hard(x + dx, y + dy)) s += u && u.pot ? 5 : 2;
+          }
+          // Светлячки: выгодно расчищать под ними столбец.
+          if (b.L.goal === 'flies') for (let yy = 0; yy < y; yy++) if (b.board[yy][x] && b.board[yy][x].fly) s += 5;
           s += y / b.H;
         });
       }
       b.swapRaw(x1, y1, x2, y2);
+      // Светлячок, которого опустили на клетку ниже, ближе к спасению.
+      if (runs.length && b.L.goal === 'flies' && ((t1.fly && y2 > y1) || (t2.fly && y1 > y2))) s += 8;
       return runs.length ? s : 0;
     },
 
