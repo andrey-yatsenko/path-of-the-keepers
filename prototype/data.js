@@ -63,7 +63,7 @@
       {name: 'Стая серых волков', art: 'wolf', hp: 520, moves: 19, every: 3, dmg: 15, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 1, freeze: 1, eye: '#e2b23a', body: '#3a3f46', embers: 8,
         heroes: true, relic: true, boosters: true,
         teach: {title: 'Всё вместе', text: 'Волки замораживают руну каждым ударом. Появились бустеры: Молот, Факел и другие. Ими можно помочь себе, но пройти бой можно и без них.'}},
-      {name: 'Вожак стаи', art: 'wolfboss', hp: 690, moves: 22, every: 3, dmg: 16, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 2, freeze: 1, eye: '#ff6a3a', body: '#2a2e35', embers: 15, boss: true,
+      {name: 'Вожак стаи', art: 'wolfboss', hp: 540, moves: 22, every: 3, dmg: 16, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 2, freeze: 1, eye: '#ff6a3a', body: '#2a2e35', embers: 15, boss: true,
         heroes: true, relic: true, boosters: true,
         phase2: {at: 0.5, weak: 4, resist: 2, freeze: 2, msg: 'Вожак в ярости! <em>Слабость сменилась: теперь бейте Звездой.</em> Удары замораживают 2 руны.'},
         teach: {title: 'Босс главы', text: 'На половине жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.'}}
