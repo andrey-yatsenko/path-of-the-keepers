@@ -226,7 +226,7 @@ function chargeOrb(tileEl, c) {
   if (reduce || B.L.heroes === false) return;
   const to = document.querySelector(`.hero[data-h="${c}"] .ring`); if (!to) return;
   const a = tileEl.getBoundingClientRect(), b = to.getBoundingClientRect();
-  const o = document.createElement('div'); o.className = 'orb'; o.style.background = COL[c];
+  const o = document.createElement('div'); o.className = 'corb'; o.style.background = COL[c];
   o.style.left = (a.left + a.width / 2) + 'px'; o.style.top = (a.top + a.height / 2) + 'px';
   document.body.appendChild(o);
   requestAnimationFrame(() => { o.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.5)`; o.style.opacity = '.2'; });
@@ -440,11 +440,12 @@ function uiCore() {
     const need = B.need(i), have = Math.min(need, B.charge[i]), p = have / need * 100, ready = have >= need;
     const tag = i === B.L.weak ? '<i class="tag weak">×2</i>' : i === B.L.resist ? '<i class="tag res">×½</i>' : '';
     const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
+    const lit = ready && B.status === 'play';
     const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} урона` : i === 2 ? `взрыв + ${8 * B.mult(2)}` : h.short;
-    return `<button class="hero${ready ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
+    return `<button class="hero${lit ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
       <span class="ring"><span class="por">${window.ART && ART[h.art] ? ART[h.art] : `<svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</span><i class="src">${gem(i)}</i></span>
       <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
-      ${ready ? '<span class="go">Нажми!</span>' : `<span class="cnt">${have}/${need}</span>`}
+      ${lit ? '<span class="go">Нажми!</span>' : `<span class="cnt">${have}/${need}</span>`}
       <span class="ab">${short}</span>${tag}</button>`;
   }).join('');
   $('relicBar').style.width = B.relic + '%';
