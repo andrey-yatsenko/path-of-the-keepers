@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#1f3a2b,#0f1d17);color:#efe6cf;font:14px/1.35 "Alegreya Sans",sans-serif;padding:24px 28px;width:1120px}
+h1{font:700 30px Cinzel,serif;color:#e2b23a;margin:0 0 4px}h2{font:700 19px Cinzel,serif;color:#e2b23a;margin:22px 0 10px}p.s{color:#b4ad97;margin:0}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}.g.e{grid-template-columns:repeat(6,1fr)}.c{text-align:center}.c svg{width:100%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px #e2b23a66,0 6px 18px #000a}.c b{display:block;margin-top:6px;font-size:16px}.c small{color:#b4ad97}
+.pal{display:flex;gap:8px;margin-top:6px}.pal i{width:54px;height:34px;border-radius:8px;display:block}.pal span{font-size:11px;color:#b4ad97;display:block;text-align:center}</style></head><body>
+<h1>Тропа Хранителей — арт-ориентиры v1</h1><p class="s">Стиль: рисованный 2D в духе «Балто» — живая анатомия зверей, мягкий объём, выразительные глаза, тёплый свет против холодной Тени. Это векторные наброски для силуэтов, цветов и характеров; финальный арт рисуется по фото питомцев.</p>
+<h2>Отряд — питомцы Андрея</h2><div class="g" id="h"></div>
+<h2>Враги — крысы, звери Тени и чудища</h2><div class="g e" id="e"></div>
+<h2>Палитра стихий и мира</h2><div class="pal" id="p"></div>
+<script src="../prototype/art.js"></script><script>
+const H=[['jeff','Джеф','йорк-следопыт · Лист'],['nick','Ник','овчарка-страж · Камень'],['sem','Сем','британец, кот-волшебник · Пламя'],['jessica','Джессика','йорк-целительница · Вода'],['charles','Чарльз','шотландец, кот-плут · Звезда']];
+const E=[['rat','Крыса-разбойник','орки мира'],['ratking','Крысиный Король','босс Похода'],['shaman','Крыса-шаманка','болота'],['necro','Крысиный некромант','Тень'],['badger','Барсук-тролль','чудище'],['bat','Нетопырь','лазутчик Тени'],['wolf','Серый волк','стая'],['wolfboss','Вожак стаи','босс главы 1'],['boar','Лесной кабан','чудище'],['crow','Ворон-разведчик','лазутчик Тени'],['frost','Морозный дух','лёд'],['scarecrow','Соломенное чучело','обучение']];
+const c=([k,n,d])=>`<div class="c">${ART[k]}<b>${n}</b><small>${d}</small></div>`;
+h.innerHTML=H.map(c).join('');e.innerHTML=E.map(c).join('');
+p.innerHTML=[['#4f9a46','Лист'],['#848a94','Камень'],['#e8562c','Пламя'],['#3a8fd8','Вода'],['#e2ac2c','Звезда'],['#1f3a2b','Лес'],['#e2b23a','Золото UI'],['#3a1f4d','Тень'],['#b07ae0','Магия Тени'],['#efe6cf','Пергамент']].map(([c,n])=>`<div><i style="background:${c}"></i><span>${n}</span></div>`).join('');
+</script></body></html>

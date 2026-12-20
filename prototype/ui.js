@@ -322,7 +322,7 @@ function ui() {
     const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
     const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} урона` : i === 2 ? `взрыв + ${8 * B.mult(2)}` : h.short;
     return `<button class="hero${ready ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${ok ? '' : 'disabled'} style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
-      <span class="ring"><span class="por"><svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><i class="src">${gem(i)}</i></span>
+      <span class="ring"><span class="por">${window.ART && ART[h.art] ? ART[h.art] : `<svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</span><i class="src">${gem(i)}</i></span>
       <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
       ${ready ? '<span class="go">Нажми!</span>' : `<span class="cnt">${have}/${need}</span>`}
       <span class="ab">${short}</span>${tag}</button>`;
@@ -362,7 +362,10 @@ function startBattle() {
   $('boost').style.display = L.boosters === false ? 'none' : '';
   $('boons').style.display = ch ? 'none' : '';
   renderMap();
-  $('eyeL').setAttribute('fill', L.eye); $('eyeR').setAttribute('fill', L.eye); $('foeBody').setAttribute('fill', L.body);
+  // Портрет врага из art.js; без него — старый силуэт.
+  if (!$('fport').dataset.base) $('fport').dataset.base = $('fport').innerHTML;
+  $('fport').innerHTML = window.ART && ART[L.art] ? ART[L.art] : $('fport').dataset.base;
+  if ($('eyeL')) { $('eyeL').setAttribute('fill', L.eye); $('eyeR').setAttribute('fill', L.eye); $('foeBody').setAttribute('fill', L.body); }
   if (ch) say(L.teach ? `<em>Новое: ${L.teach.title}.</em> ${L.teach.text}` : `Впереди: <em>${L.name}</em>.`);
   else say(run.level === 0 ? 'Отряд выходит из деревни корги. <em>Соберите три руны в ряд</em>, чтобы ударить.' : `Впереди: <em>${L.name}</em>.` + (run.whisper ? ` Шёпот Тени: ${run.whisper}, Тени на старте больше.` : ''));
   render(); busy = false; ui();
