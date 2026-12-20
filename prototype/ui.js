@@ -430,6 +430,54 @@ function achPage() {
 
 /* ---------- Глава 1 ---------- */
 const R = D.rules;
+
+/* ---------- Жизни (монетизация): -1 за проигрыш или выход из начатого боя, +1 каждые 30 минут ---------- */
+const LIFE_MS = R.lifeRefillMin * 60000;
+if (META.lives == null) { META.lives = R.livesMax; META.lifeTs = 0; }
+let lockedGo = null;
+function refill() {
+  const now = Date.now();
+  if (META.lives >= R.livesMax) { META.lifeTs = 0; return; }
+  if (!META.lifeTs) META.lifeTs = now;
+  const n = Math.floor((now - META.lifeTs) / LIFE_MS);
+  if (n > 0) { META.lives = Math.min(R.livesMax, META.lives + n); META.lifeTs = META.lives >= R.livesMax ? 0 : META.lifeTs + n * LIFE_MS; saveMeta(); }
+}
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function livesUI() {
+  refill();
+  const full = META.lives >= R.livesMax, el = $('lives');
+  el.classList.toggle('full', full);
+  el.innerHTML = `<span class="hrt${META.lives ? '' : ' empty'}">♥</span>${META.lives}/${R.livesMax}<small>${full ? 'полные' : '+1 через ' + mmss(META.lifeTs + LIFE_MS - Date.now())}</small>`;
+  el.setAttribute('aria-label', `Жизни: ${META.lives} из ${R.livesMax}` + (full ? '' : `, следующая через ${mmss(META.lifeTs + LIFE_MS - Date.now())}`));
+  // Ждали жизнь — как только она появилась, продолжаем.
+  if (lockedGo && META.lives > 0) { const g = lockedGo; lockedGo = null; closeModal(); g(); }
+}
+function loseLife(why) {
+  refill();
+  if (META.lives >= R.livesMax) META.lifeTs = Date.now();
+  META.lives = Math.max(0, META.lives - 1); META.stats.livesLost = (META.stats.livesLost || 0) + 1; saveMeta();
+  const el = $('lives'); el.classList.remove('bump'); el.offsetWidth; el.classList.add('bump');
+  toast(`<b>−1 ♥</b> ${why}. Осталось ${META.lives} из ${R.livesMax}.`);
+  livesUI();
+}
+// Начать бой можно, только если есть жизнь. Иначе — окно «Жизни кончились».
+function withLife(go) {
+  refill();
+  if (META.lives > 0) return go();
+  if (!B) go();
+  noLives(go);
+}
+function noLives(go) {
+  busy = true; lockedGo = go;
+  const next = mmss(META.lifeTs + LIFE_MS - Date.now());
+  modal('Жизни кончились', '♡♡♡♡♡', `Новая жизнь через ${next}, все ${R.livesMax} восстановятся за ${Math.round((R.livesMax - META.lives) * R.lifeRefillMin / 60 * 10) / 10} ч. Можно подождать или пополнить жизни.`,
+    [{html: `<b>Пополнить до ${R.livesMax} ♥</b>в игре за Самоцветы, здесь бесплатно`, fn: () => { META.lives = R.livesMax; META.lifeTs = 0; META.stats.livesBought = (META.stats.livesBought || 0) + 1; saveMeta(); livesUI(); }},
+     {html: '<b>Попросить жизнь у друзей</b>будет в игре; здесь даёт 1 ♥', fn: () => { META.lives = 1; saveMeta(); livesUI(); }}],
+    {label: 'Подождать', ghost: true, fn: () => { closeModal(); say(`Отряд отдыхает. <em>Новая жизнь через ${mmss(META.lifeTs + LIFE_MS - Date.now())}</em>, бой начнётся сам.`); }});
+}
+// Выход из начатого боя тоже стоит жизнь (как в Candy Crush), чтобы не сбрасывать неудачную доску бесплатно.
+function abandonCheck() { if (B && B.status === 'play' && !B.fresh && !lockedGo) loseLife('за выход из начатого боя'); }
+setInterval(livesUI, 1000);
 function starsFor(b) { return b.moves >= b.L.moves * R.starMoves[1] ? 3 : b.moves >= b.L.moves * R.starMoves[0] ? 2 : 1; }
 // Звёзды главы; withoutBoss — только уровни до босса.
 function chStars(withoutBoss) { return D.chapter1.slice(0, withoutBoss ? -1 : undefined).reduce((a, _, k) => a + (META.ch1stars[k] || 0), 0); }
@@ -439,11 +487,14 @@ function startChapterLevel(i) {
     modal('Вожак ждёт', '', `Вожак стаи не выйдет к слабому отряду. Нужно ${R.ch1BossStars}★ на уровнях 1–${D.chapter1.length - 1}, сейчас ${chStars(true)}★. Три звезды дают уровни, пройденные с запасом ходов.`, [], {label: 'Понятно', fn: closeModal});
     return;
   }
-  META.mode = 'chapter'; saveMeta();
-  runCfg = {...DEFAULT_CFG};
-  run = newRun(META.up); run.track = 'chapter1'; run.level = i;
-  modeTabs();
-  startBattle();
+  abandonCheck();
+  withLife(() => {
+    META.mode = 'chapter'; saveMeta();
+    runCfg = {...DEFAULT_CFG};
+    run = newRun(META.up); run.track = 'chapter1'; run.level = i;
+    modeTabs();
+    startBattle();
+  });
 }
 function renderMap() {
   const box = $('chMap');
@@ -463,11 +514,14 @@ function modeTabs() {
 }
 
 function startRun() {
-  META.mode = 'run'; saveMeta(); modeTabs();
-  runCfg = cfg();
-  run = newRun(META.up);
-  META.stats.runs++; saveMeta();
-  startBattle();
+  abandonCheck();
+  withLife(() => {
+    META.mode = 'run'; saveMeta(); modeTabs();
+    runCfg = cfg();
+    run = newRun(META.up);
+    META.stats.runs++; saveMeta();
+    startBattle();
+  });
 }
 
 async function doSwap(a, b) {
@@ -577,12 +631,12 @@ function lose() {
     const i = run.level;
     return modal('Не вышло', '', B.reason + ' Попробуйте ещё раз: на этом уровне всё решает навык.' + (B.L.teach ? ` Подсказка: ${B.L.teach.text}` : ''),
       B.L.boosters === false ? [] : [n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: '<b>Второе дыхание</b>в игре за Самоцветы, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}],
-      {label: 'Ещё раз', fn: () => { closeModal(); startChapterLevel(i); }});
+      {label: `Ещё раз (−1 ♥, осталось ${Math.max(0, META.lives - 1)})`, fn: () => { closeModal(); loseLife('за проигрыш'); startChapterLevel(i); }});
   }
   modal('Отряд дрогнул', '', B.reason + ' Можно продолжить бой Вторым дыханием или закончить Поход: Угли памяти останутся.', [
     n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья, бой продолжается`, fn: breath}
           : {html: '<b>Купить Второе дыхание</b>в игре за Самоцветы или рекламу, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}
-  ], {label: 'Закончить Поход', fn: endRun});
+  ], {label: 'Закончить Поход (−1 ♥)', fn: () => { loseLife('за проигранный Поход'); endRun(); }});
 }
 
 function endRun() {
@@ -797,6 +851,7 @@ renderVariants();
 
 /* ---------- запуск и сохранение при обновлении страницы ---------- */
 const boot = d => {
+  livesUI();
   if (d && d.run) { run = d.run; runCfg = {...DEFAULT_CFG, ...d.cfg}; modeTabs(); startBattle(); }
   else if (META.mode === 'run') startRun();
   else startChapterLevel(Math.min(META.ch1, D.chapter1.length - 1));

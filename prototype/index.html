@@ -292,6 +292,13 @@ header p{margin:0;color:var(--mute)}
 .spmode button{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13.5px;min-height:32px}
 .spmode button[aria-checked="true"]{background:#e2b23a26;border-color:var(--gold);color:var(--gold);font-weight:700}
 .beam.part{transform-origin:var(--o,left center)}
+.lives{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--ink);font-weight:700;min-height:40px}
+.lives .hrt{color:#e5484d;font-size:18px;line-height:1}
+.lives .hrt.empty{color:#5a3a3a}
+.lives small{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+.lives.full small{color:var(--gold)}
+.lives.bump{animation:hit .4s}
+.modes{margin-left:8px !important}
 </style>
 
 </head>
@@ -301,7 +308,7 @@ header p{margin:0;color:var(--mute)}
   <header>
     <h1>Тропа Хранителей</h1>
     <p>Прототип: Глава 1 с обучением, Поход из четырёх боёв, Дары, Убежище и лаборатория механик</p>
-    <nav class="modes" aria-label="Режим"><button id="modeCh">Глава 1</button><button id="modeRun">Поход</button><button id="achBtn">🏆 Достижения</button></nav>
+    <button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="modeCh">Глава 1</button><button id="modeRun">Поход</button><button id="achBtn">🏆 Достижения</button></nav>
   </header>
 
   <section class="game" aria-label="Игровое поле">

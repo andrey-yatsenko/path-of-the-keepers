@@ -118,6 +118,8 @@
     startBoosters: {torch: 1, banner: 1, elixir: 1, hammer: 2, staff: 1, breath: 0},
 
     rules: {
+      // Жизни: проигрыш или выход из начатого боя стоит 1 жизнь; 1 жизнь восстанавливается за 30 минут.
+      livesMax: 5, lifeRefillMin: 30,
       partyHp: 100,
       cascadeBonus: 0.5,        // +50% урона за каждый следующий шаг каскада
       relicPerCascade: 9,

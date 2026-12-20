@@ -171,7 +171,8 @@
       });
       // Уровни главы открывают спецруны по одной.
       const allow = this.L.specials;
-      return allow ? out.filter(o => allow.includes(o.sp === 'col' ? 'row' : o.sp)) : out;
+      // Звёздный Свет за пять в ряд доступен всегда: такой ход не должен пропадать даром.
+      return allow ? out.filter(o => o.sp === 'star' || allow.includes(o.sp === 'col' ? 'row' : o.sp)) : out;
     }
 
     commonColor() {
