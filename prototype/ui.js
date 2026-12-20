@@ -8,8 +8,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
 const rand = Rng(Date.now());
 const QUIPS = {
-  combo: ['Ловкач: «Вот это да!»', 'Страж: «Неплохо. Для эльфов.»', 'Волшебник: «Ах, какие искры!»', 'Следопыт: «Держим строй.»'],
-  hurt: ['Целительница: «Держитесь, я рядом!»', 'Ловкач: «Ой. Ой-ой.»', 'Страж: «Царапина.»']
+  combo: ['Чарльз: «Мур-р, вот это да!»', 'Ник: «Неплохо. Для йорков.»', 'Сем: «Ах, какие искры!»', 'Джеф: «Тяв! Держим строй.»'],
+  hurt: ['Джессика: «Держитесь, я рядом!»', 'Чарльз: «Ой. Ой-ой. Шерсть дыбом.»', 'Ник: «Царапина.»']
 };
 
 /* ---------- мета-прогресс: живёт в браузере ---------- */
@@ -323,7 +323,7 @@ function ui() {
     const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} урона` : i === 2 ? `взрыв + ${8 * B.mult(2)}` : h.short;
     return `<button class="hero${ready ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${ok ? '' : 'disabled'} style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
       <span class="ring"><span class="por"><svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><i class="src">${gem(i)}</i></span>
-      <b class="hn">${h.name}</b>
+      <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
       ${ready ? '<span class="go">Нажми!</span>' : `<span class="cnt">${have}/${need}</span>`}
       <span class="ab">${short}</span>${tag}</button>`;
   }).join('');
@@ -364,7 +364,7 @@ function startBattle() {
   renderMap();
   $('eyeL').setAttribute('fill', L.eye); $('eyeR').setAttribute('fill', L.eye); $('foeBody').setAttribute('fill', L.body);
   if (ch) say(L.teach ? `<em>Новое: ${L.teach.title}.</em> ${L.teach.text}` : `Впереди: <em>${L.name}</em>.`);
-  else say(run.level === 0 ? 'Отряд выходит из Тихого Дола. <em>Соберите три руны в ряд</em>, чтобы ударить.' : `Впереди: <em>${L.name}</em>.` + (run.whisper ? ` Шёпот Тени: ${run.whisper}, Тени на старте больше.` : ''));
+  else say(run.level === 0 ? 'Отряд выходит из деревни корги. <em>Соберите три руны в ряд</em>, чтобы ударить.' : `Впереди: <em>${L.name}</em>.` + (run.whisper ? ` Шёпот Тени: ${run.whisper}, Тени на старте больше.` : ''));
   render(); busy = false; ui();
   showGoal();
 }
@@ -380,7 +380,7 @@ function teachHTML(t) {
   let pic = '';
   if (t.sp) pic = `<div class="tpic">${tileHTML({c: 0, sp: t.sp})}</div>`;
   if (t.ice) pic = `<div class="tpic">${tileHTML({c: 3, sp: null, ice: 2})}</div>`;
-  if (t.heroes) pic = `<div class="legend">${D.heroes.map((h, i) => `<div><i>${gem(i)}</i>→ ${h.name}</div>`).join('')}</div>`;
+  if (t.heroes) pic = `<div class="legend">${D.heroes.map((h, i) => `<div><i>${gem(i)}</i>→ ${h.name}, ${h.role}</div>`).join('')}</div>`;
   return `<div class="teach">${pic}<div><b>Новое: ${t.title}</b><p>${t.text}</p></div></div>`;
 }
 function showGoal() {
@@ -860,7 +860,7 @@ $('modeRun').addEventListener('click', () => {
 });
 $('achBtn').addEventListener('click', achPage);
 $('achClose').addEventListener('click', () => $('achPage').classList.remove('on'));
-$('roster').innerHTML = D.heroes.map((h, i) => `<p><b style="color:${COL[i]}">${h.name}</b> · руна «${D.colors[h.color].name}» · ${h.desc}</p>`).join('');
+$('roster').innerHTML = D.heroes.map((h, i) => `<p><b style="color:${COL[i]}">${h.name}</b> (${h.role}) · руна «${D.colors[h.color].name}» · ${h.desc}</p>`).join('');
 renderVariants();
 
 /* ---------- запуск и сохранение при обновлении страницы ---------- */

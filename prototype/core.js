@@ -445,7 +445,7 @@
       this.timer--;
       if (this.timer <= 0) {
         this.timer = L.every;
-        if (this.shield) { this.shield--; msgs.push(`${L.name} бьёт, но <em>щит Стража</em> держит удар.`); }
+        if (this.shield) { this.shield--; msgs.push(`${L.name} бьёт, но <em>щит Ника</em> держит удар.`); }
         else { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; msgs.push(`${L.name} наносит ${d} урона.`); }
         if (L.boss) this.addShadow();
         for (let i = 0; i < (L.freeze || 0); i++) { const c = this.freeze(1); if (c && i === 0) msgs.push(`${L.name} <em>сковывает руну льдом.</em>`); }
@@ -491,7 +491,7 @@
     heroBase(i) {
       if (i === 0 && this.has('aim')) return 'пять стрел по врагу, 30 урона';
       if (i === 4 && this.run.whisper >= 7) return 'крадёт 3 хода и даёт свободный обмен, но приносит клетку Тени';
-      if (i === 4 && this.run.whisper >= 4) return 'крадёт ход у врага и 20% заряда у Целительницы, даёт свободный обмен';
+      if (i === 4 && this.run.whisper >= 4) return 'крадёт ход у врага и 20% заряда у Джессики, даёт свободный обмен';
       return DATA.heroes[i].desc;
     }
 
@@ -500,13 +500,13 @@
       this.charge[i] = 0;
       if (!this.cnt.heroes.includes(i)) this.cnt.heroes.push(i);
       const msgs = [], steps = [], hits = [];
-      if (i === 0) { const n = this.has('aim') ? 5 : 3; const a = 6 * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); } msgs.push(`Следопыт: «${n} стрел — ни одной мимо.» <em>${n * a} урона${this.L.weak === 0 ? ', бьёт по слабости' : ''}.</em>`); }
-      if (i === 1) { this.shield += 2; if (this.has('shoulder')) this.charge[4] += Math.ceil(this.need(4) / 2); msgs.push('Страж поднимает щит: <em>следующие 2 удара врага отражены.</em>'); }
+      if (i === 0) { const n = this.has('aim') ? 5 : 3; const a = 6 * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); } msgs.push(`Джеф: «${n} стрел — ни одной мимо.» <em>${n * a} урона${this.L.weak === 0 ? ', бьёт по слабости' : ''}.</em>`); }
+      if (i === 1) { this.shield += 2; if (this.has('shoulder')) this.charge[4] += Math.ceil(this.need(4) / 2); msgs.push('Ник поднимает щит: <em>следующие 2 удара врага отражены.</em>'); }
       if (i === 2) {
         const cx = 1 + this.rand.int(this.W - 2), cy = 1 + this.rand.int(this.H - 2), cells = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cells.push([cx + dx, cy + dy]);
         const w = 8 * this.mult(2); this.foeHp -= w; hits.push(w);
-        msgs.push('Волшебник: «Фейерверк? Нет. Огненный шар!»');
+        msgs.push('Сем: «Мяу. То есть — огненный шар!»');
         steps.push(...this.resolve(cells, null, msgs), ...this.resolve(null, null, msgs));
       }
       if (i === 3) {
@@ -514,13 +514,13 @@
         let n = 0;
         for (let y = 0; y < this.H && n < 4; y++) for (let x = 0; x < this.W && n < 4; x++) if (this.shadow[y][x]) { this.shadow[y][x] = false; n++; }
         steps.push({pop: [], ...this.snapshot()});
-        msgs.push(`Целительница лечит отряд и выжигает ${n} клетки Тени.`);
+        msgs.push(`Джессика лечит отряд и выжигает ${n} клетки Тени.`);
       }
       if (i === 4) {
         this.free = true;
-        if (this.run.whisper >= 7) { this.timer += 3; this.addShadow(); steps.push({pop: [], ...this.snapshot()}); msgs.push('Ловкач крадёт 3 хода. Его глаза темнеют, и <em>рядом проступает Тень</em>.'); }
-        else if (this.run.whisper >= 4) { this.timer += 1; this.charge[3] = Math.max(0, this.charge[3] - Math.ceil(this.need(3) * 0.2)); msgs.push('Ловкач молча крадёт ход у врага <em>и часть силы у Целительницы</em>.'); }
-        else { this.timer += 2; msgs.push('Ловкач украл у врага 2 хода. <em>Следующий обмен: любые две руны</em>, даже не соседние.'); }
+        if (this.run.whisper >= 7) { this.timer += 3; this.addShadow(); steps.push({pop: [], ...this.snapshot()}); msgs.push('Чарльз крадёт 3 хода. Его глаза темнеют, и <em>рядом проступает Тень</em>.'); }
+        else if (this.run.whisper >= 4) { this.timer += 1; this.charge[3] = Math.max(0, this.charge[3] - Math.ceil(this.need(3) * 0.2)); msgs.push('Чарльз молча крадёт ход у врага <em>и часть силы у Джессики</em>.'); }
+        else { this.timer += 2; msgs.push('Чарльз украл у врага 2 хода. <em>Следующий обмен: любые две руны</em>, даже не соседние.'); }
       }
       this.phaseCheck(msgs);
       if (i === this.L.weak && i !== 0 && i !== 2) { this.foeHp -= R.weakHeroHit; hits.push(R.weakHeroHit); msgs.push(`${DATA.heroes[i].name} знает слабость врага: <em>+${R.weakHeroHit} урона.</em>`); }
