@@ -22,6 +22,41 @@ const upL = id => META.up[id] || 0;
 const cfg = () => ({...DEFAULT_CFG, ...META.cfg});
 
 let run, B, busy = false, sel = null, hammer = false, els = new Map(), runCfg = cfg();
+
+/* ---------- звук (Kenney, CC0) ----------
+   Таблица «событие → файл, громкость» в D.sfx. Web Audio: без задержки, можно менять высоту тона.
+   Браузер разрешает звук только после первого касания, поэтому контекст создаётся лениво. */
+const SND = (() => {
+  let ctx = null, gain = null; const buf = {}, last = {};
+  const list = () => Object.values(D.sfx || {}).flatMap(e => e.f);
+  function init() {
+    if (ctx) return;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); gain = ctx.createGain(); gain.connect(ctx.destination); } catch (e) { ctx = null; return; }
+    list().forEach(f => fetch('sfx/' + f + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { buf[f] = b; }).catch(() => {}));
+  }
+  function play(name, o = {}) {
+    if (META.sound === false || !ctx) return;
+    const e = D.sfx && D.sfx[name]; if (!e) return;
+    const now = performance.now(); if (now - (last[name] || 0) < (o.gap ?? 45)) return; last[name] = now;
+    const f = Array.isArray(e.f) ? e.f[Math.floor(Math.random() * e.f.length)] : e.f, b = buf[f]; if (!b) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = b; src.playbackRate.value = (o.rate || 1) * (e.rate || 1) * (1 + (Math.random() - .5) * (e.jit ?? .06));
+    g.gain.value = (e.v ?? .6) * (o.v ?? 1);
+    src.connect(g); g.connect(gain); src.start(ctx.currentTime + (o.delay || 0) / 1000);
+  }
+  addEventListener('pointerdown', () => { init(); if (ctx && ctx.state === 'suspended') ctx.resume(); }, {capture: true});
+  addEventListener('keydown', () => init(), {capture: true});
+  return {play, init};
+})();
+const sfx = (n, o) => SND.play(n, o);
+let readyPrev = [];
+function checkReady() {
+  if (!B || B.L.heroes === false) return;
+  const now = [0, 1, 2, 3, 4].map(i => B.charge[i] >= B.need(i));
+  if (readyPrev.length && now.some((r, i) => r && !readyPrev[i]) && B.status === 'play') sfx('ready');
+  readyPrev = now;
+}
 const boardEl = $('board');
 
 /* ---------- отрисовка доски ---------- */
@@ -204,9 +239,14 @@ function shake(strength) {
 }
 
 async function play(steps) {
+  let prevBoard = B.snapshot().board;
   for (const s of steps) {
     if (s.pop.length || (s.cracked && s.cracked.length)) {
       (s.fx || []).forEach(beam);
+      // Звук: лопание рун всё выше с каждым каскадом, плюс голос каждой спецруны и льда.
+      if (s.pop.length) sfx('pop', {rate: 1 + Math.min(s.cascade || 0, 6) * .07, gap: 0});
+      new Set((s.fx || []).map(f => f.sp)).forEach(sp => sfx(sp === 'row' || sp === 'col' ? 'arrow' : sp, {gap: 0}));
+      if (s.cracked && s.cracked.length) sfx(s.cracked.some(c => !c.left) ? 'ice' : 'icehit');
       if (s.dmg > 0) strike(s);
       let orbs = 0;
       s.pop.forEach(id => {
@@ -221,6 +261,9 @@ async function play(steps) {
       if (big) shake(s.cascade >= 4 || (s.fx || []).some(f => f.sp === 'star') ? 2 : 1);
       await sleep(s.fx && s.fx.length ? 260 : 200);
     }
+    const spN = b => b ? b.flat().filter(t => t && t.sp && t.sp !== 'used').length : 0;
+    if (s.pop.length && spN(s.board) > spN(prevBoard)) sfx('made', {delay: 60});
+    prevBoard = s.board;
     render(s);
     if (s.dmg > 0 && !s.pop.length) hitFoe(s.dmg, s.wk);
     ui();
@@ -257,7 +300,9 @@ function shot(a, c, big, delay) {
 }
 function hitFoe(d, wk, c) {
   if (d <= 0) return;
-  const weak = wk >= 1, big = weak || d >= 40, col = c != null && ELEM[c] ? ELEM[c].colors[0] : weak ? COL[B.L.weak] : '#ffd2a8';
+  const weak = wk >= 1, big = weak || d >= 40;
+  sfx(big ? 'hitbig' : 'hit', {gap: 60});
+  const col = c != null && ELEM[c] ? ELEM[c].colors[0] : weak ? COL[B.L.weak] : '#ffd2a8';
   B.shownHp = Math.max(B.foeHp, (B.shownHp ?? B.foeMax) - d);
   const f = $('foe'), p = $('fport');
   f.style.setProperty('--hc', col);
@@ -343,6 +388,7 @@ async function enemyStrike(st) {
   const target = document.querySelector('.herowrap .heroes').offsetParent ? document.querySelector('.herowrap') : $('partyRow');
   const [tx, ty] = mid(st.blocked ? $('partyRow') : target);
   const fx = (cls, html, x, y, ms) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), ms); return d; };
+  sfx(st.blocked ? 'block' : 'claw');
   if (st.blocked) {
     fx('bubble', '', tx, ty, 520);
     fx('pdmg blk', 'Блок!', tx, ty - 10, 1000);
@@ -374,7 +420,7 @@ function say(html) { $('log').innerHTML = html; }
 function sayAll(msgs, fallback) { if (msgs && msgs.length) say(msgs.join(' ')); else if (fallback) say(fallback); }
 
 /* ---------- панель состояния ---------- */
-function ui() { uiCore(); drawInfo(); drawRelicInfo(); }
+function ui() { uiCore(); drawInfo(); drawRelicInfo(); checkReady(); }
 function uiCore() {
   const L = B.L;
   $('foeGoal').innerHTML = goalLine(L);
@@ -422,7 +468,7 @@ function startBattle() {
   bank();
   B = new Battle({cfg: runCfg, run, up: META.up, rand, spMode: META.spMode});
   els.forEach(e => e.remove()); els.clear();
-  infoHero = null; hoverHero = null; B.shownParty = B.party;
+  infoHero = null; hoverHero = null; B.shownParty = B.party; readyPrev = [];
   { const lg = $('partyLag'); lg.style.transition = 'none'; lg.style.width = '100%'; lg.offsetWidth; lg.style.transition = ''; }
   B.shownHp = B.foeHp; hpAnim.v = null; $('fport').classList.remove('dead', 'struck', 'struck2');
   { const lag = $('foeHpLag'); lag.style.transition = 'none'; lag.style.width = '100%'; lag.offsetWidth; lag.style.transition = ''; }
@@ -621,6 +667,7 @@ function startRun() {
 async function doSwap(a, b) {
   if (busy) return;
   const why = B.canSwap(a, b);
+  if (why === 'shadow' || why === 'ice') sfx('bad');
   if (why === 'shadow') { say('Тень сковала эту руну. <em>Соберите совпадение рядом</em>, чтобы её выжечь.'); return; }
   if (why === 'ice') {
     say('Руна вмёрзла в лёд. <em>Соберите совпадение рядом</em> или подведите к ней две руны того же цвета: каждый удар откалывает слой.');
@@ -631,7 +678,8 @@ async function doSwap(a, b) {
   if (why) return;
   busy = true; sel = null; $('preview').innerHTML = '';
   const r = B.swap(a, b);
-  if (!r.ok) { render(r.swapped); await sleep(180); render(r.back); await sleep(180); busy = false; ui(); return; }
+  sfx('swap');
+  if (!r.ok) { render(r.swapped); await sleep(180); sfx('bad'); render(r.back); await sleep(180); busy = false; ui(); return; }
   await play(r.steps);
   const cascades = Math.max(0, ...r.steps.map(s => s.cascade || 0));
   sayAll(r.msgs, cascades >= 3 ? rand.pick(QUIPS.combo) : null);
@@ -655,6 +703,7 @@ async function act(res, from) {
   if (!res) return;
   busy = true; ui();
   const hits = res.hits || [], c = from && from.dataset.h != null ? +from.dataset.h : 4;
+  sfx(from && from.id === 'relicBtn' ? 'relic' : 'hero');
   // Удары героя и Реликвии летят от их кнопки, по одному.
   hits.forEach((h, k) => {
     setTimeout(() => { if (from && !reduce) shot(from.getBoundingClientRect(), c, hits.length === 1, 0); setTimeout(() => hitFoe(h, c === B.L.weak ? 1 : 0, c), reduce ? 0 : SHOT_MS); }, k * 150);
@@ -683,6 +732,7 @@ function modal(title, stars, text, choices, btn) {
 const closeModal = () => { $('modal').classList.remove('on'); if (typeof armHint === 'function') setTimeout(armHint, 0); };
 
 function win() {
+  sfx('win');
   busy = true; hammer = false; ui();
   const L = B.L, e = L.embers;
   const stars = starsFor(B);
@@ -720,6 +770,7 @@ function win() {
 }
 
 function lose() {
+  sfx('lose');
   busy = true; hammer = false; ui();
   const n = run.boost.breath || 0;
   const breath = () => { run.boost.breath--; META.stats.boosters++; saveMeta(); B.secondWind(); B.shownParty = B.party; say('Второе дыхание: <em>+5 ходов и +30 здоровья.</em> Бой продолжается.'); closeModal(); busy = false; ui(); };
@@ -984,4 +1035,10 @@ const boot = d => {
 };
 window.claude?.hot?.snapshot?.(() => ({run, cfg: runCfg}));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+
+// Кнопка звука в шапке и тихий щелчок на кнопках интерфейса (у героев и Реликвии свои звуки).
+function soundUI() { const b = $('sndBtn'), on = META.sound !== false; b.textContent = on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Звук включён' : 'Звук выключен'); }
+$('sndBtn').addEventListener('click', () => { META.sound = META.sound === false; saveMeta(); soundUI(); SND.init(); sfx('click'); });
+soundUI();
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('#heroes') && b.id !== 'relicBtn' && b.id !== 'sndBtn') sfx('click', {v: .7}); }, true);
 }

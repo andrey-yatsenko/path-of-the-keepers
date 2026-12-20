@@ -117,6 +117,19 @@
     ],
     startBoosters: {torch: 1, banner: 1, elixir: 1, hammer: 2, staff: 1, breath: 0},
 
+    // Звуки: событие → файл(ы) в sfx/, громкость v (0..1), rate — высота тона, jit — случайный разброс тона.
+    // Источник: Kenney RPG Audio и Interface Sounds, лицензия CC0 (см. sfx/LICENSE-kenney.txt).
+    sfx: {
+      swap: {f: 'swap', v: .35}, bad: {f: 'bad', v: .4},
+      pop: {f: ['pop1', 'pop2', 'pop3', 'pop4'], v: .45, jit: .1},
+      ice: {f: 'ice', v: .6}, icehit: {f: 'icehit', v: .5},
+      made: {f: 'made', v: .5},
+      arrow: {f: 'arrow', v: .6, rate: 1.15}, bomb: {f: 'bomb', v: .8, rate: .7}, falcon: {f: 'falcon', v: .8, rate: 1.2}, star: {f: 'star', v: .6, rate: 1.1},
+      hit: {f: 'hit', v: .5}, hitbig: {f: 'hitbig', v: .7},
+      claw: {f: 'claw', v: .8, rate: .9}, block: {f: 'block', v: .45, rate: 1.3},
+      hero: {f: 'hero', v: .55}, ready: {f: 'ready', v: .4}, relic: {f: 'relic', v: .7, rate: .6},
+      win: {f: 'win', v: .6, jit: 0}, lose: {f: 'lose', v: .5, jit: 0}, click: {f: 'click', v: .25}
+    },
     rules: {
       // Жизни: проигрыш или выход из начатого боя стоит 1 жизнь; 1 жизнь восстанавливается за 30 минут.
       livesMax: 5, lifeRefillMin: 30,

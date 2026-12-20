@@ -169,6 +169,7 @@ header p{margin:0;color:var(--mute)}
 .relic button{grid-row:span 2;border:1px solid var(--gold);background:#3a2a0c;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700}
 .relic button:disabled{opacity:.45;cursor:default}
 .relic button:not(:disabled){animation:glow 1.4s ease-in-out infinite}
+.sndbtn{min-width:40px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:#0b1611;font-size:17px;padding:0 8px;margin-right:6px}
 .relic{position:relative}
 .relic .heroinfo{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:8;--c:var(--gold);grid-template-columns:minmax(0,1fr)}
 .relic .heroinfo .adv{margin-top:6px;padding:6px 8px;border-radius:8px;background:#0b161199;font-size:13.5px}
@@ -420,7 +421,7 @@ header p{margin:0;color:var(--mute)}
   <header>
     <h1>Тропа Хранителей</h1>
     <p>Прототип: Глава 1 с обучением, Поход из четырёх боёв, Дары, Убежище и лаборатория механик</p>
-    <button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="modeCh">Глава 1</button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
+    <button class="sndbtn" id="sndBtn" aria-pressed="true" aria-label="Звук">🔊</button><button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="modeCh">Глава 1</button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
   </header>
 
   <section class="game" aria-label="Игровое поле">
