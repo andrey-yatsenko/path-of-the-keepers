@@ -290,6 +290,24 @@ function floatText(txt, color, big) {
   boardEl.appendChild(f); setTimeout(() => f.remove(), 900);
 }
 
+/* ---------- карточка героя ---------- */
+let infoHero = null, hoverHero = null;
+function heroInfo(i) { infoHero = i; ui(); }
+function drawInfo() {
+  const box = $('heroInfo'), i = infoHero;
+  if (i == null || !B || B.L.heroes === false) { infoHero = null; box.hidden = true; box.innerHTML = ''; syncFocus(); return; }
+  const h = D.heroes[i], need = B.need(i), have = Math.min(need, B.charge[i]), ready = have >= need;
+  const tag = i === B.L.weak ? '<span class="tg w">бьёт по слабости врага</span>' : i === B.L.resist ? '<span class="tg r">враг устойчив к его руне</span>' : '';
+  box.style.setProperty('--c', COL[i]);
+  box.innerHTML = `<div class="pic">${window.ART && ART[h.art] ? ART[h.art] : ''}</div>
+    <div class="tx"><b>${h.name}</b> <small>${h.role}</small>${tag}
+      <p><span class="lb">Умение:</span> ${B.heroDesc(i)}.</p>
+      <p><span class="lb">Заряд:</span> собирайте руны <i class="gm">${gem(i)}</i> ${D.colors[i].name}, сейчас <b>${have} из ${need}</b>.</p>
+      <p class="how">${ready ? 'Готов! Нажмите на героя ещё раз, чтобы применить. Ход не тратится.' : 'Когда кольцо заполнится, нажмите на героя. Ход не тратится. Руны героя подсвечены на доске.'}</p></div>
+    <button class="x" aria-label="Закрыть">✕</button>`;
+  box.hidden = false; syncFocus();
+}
+
 // Число жизней врага «скатывается» к новому значению, а не прыгает.
 let hpAnim = {v: null, raf: 0};
 function countHp(to) {
@@ -303,7 +321,8 @@ function say(html) { $('log').innerHTML = html; }
 function sayAll(msgs, fallback) { if (msgs && msgs.length) say(msgs.join(' ')); else if (fallback) say(fallback); }
 
 /* ---------- панель состояния ---------- */
-function ui() {
+function ui() { uiCore(); drawInfo(); }
+function uiCore() {
   const L = B.L;
   $('foeGoal').innerHTML = goalLine(L);
   const shown = Math.max(0, B.shownHp ?? B.foeHp), w = shown / B.foeMax * 100 + '%';
@@ -321,7 +340,7 @@ function ui() {
     const tag = i === B.L.weak ? '<i class="tag weak">×2</i>' : i === B.L.resist ? '<i class="tag res">×½</i>' : '';
     const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
     const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} урона` : i === 2 ? `взрыв + ${8 * B.mult(2)}` : h.short;
-    return `<button class="hero${ready ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${ok ? '' : 'disabled'} style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
+    return `<button class="hero${ready ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
       <span class="ring"><span class="por">${window.ART && ART[h.art] ? ART[h.art] : `<svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</span><i class="src">${gem(i)}</i></span>
       <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
       ${ready ? '<span class="go">Нажми!</span>' : `<span class="cnt">${have}/${need}</span>`}
@@ -347,6 +366,7 @@ function startBattle() {
   bank();
   B = new Battle({cfg: runCfg, run, up: META.up, rand, spMode: META.spMode});
   els.forEach(e => e.remove()); els.clear();
+  infoHero = null; hoverHero = null;
   B.shownHp = B.foeHp; hpAnim.v = null; $('fport').classList.remove('dead', 'struck', 'struck2');
   { const lag = $('foeHpLag'); lag.style.transition = 'none'; lag.style.width = '100%'; lag.offsetWidth; lag.style.transition = ''; }
   boardEl.style.setProperty('--w', B.W); boardEl.style.setProperty('--h', B.H);
@@ -839,11 +859,20 @@ function setTab(on) { document.body.classList.toggle('tab-set', on); $('setBtn')
 $('setBtn').addEventListener('click', () => setTab(!document.body.classList.contains('tab-set')));
 ['modeCh', 'modeRun', 'achBtn'].forEach(id => $(id).addEventListener('click', () => setTab(false)));
 mobile.addEventListener('change', placeTest); placeTest();
-$('heroes').addEventListener('mouseover', e => { const b = e.target.closest('[data-h]'); boardEl.dataset.focus = b ? b.dataset.h : ''; });
-$('heroes').addEventListener('mouseleave', () => { boardEl.dataset.focus = ''; });
-$('heroes').addEventListener('focusin', e => { const b = e.target.closest('[data-h]'); if (b) boardEl.dataset.focus = b.dataset.h; });
-$('heroes').addEventListener('focusout', () => { boardEl.dataset.focus = ''; });
-$('heroes').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b && !busy) act(B.useHero(+b.dataset.h), b); });
+// Наведение мышью подсвечивает руны героя. На касание подсветка не «залипает»: её включает и выключает карточка героя.
+const syncFocus = () => { boardEl.dataset.focus = infoHero != null ? infoHero : hoverHero != null ? hoverHero : ''; };
+$('heroes').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('[data-h]'); hoverHero = b ? +b.dataset.h : null; syncFocus(); });
+$('heroes').addEventListener('pointerleave', () => { hoverHero = null; syncFocus(); });
+// Заряженный герой — нажатие применяет умение. Незаряженный — открывает карточку «что делает и чем заряжается».
+$('heroes').addEventListener('click', e => {
+  const b = e.target.closest('[data-h]'); if (!b || b.disabled) return;
+  const i = +b.dataset.h, ok = b.getAttribute('aria-disabled') === 'false';
+  if (ok && !busy) { heroInfo(null); act(B.useHero(i), b); return; }
+  heroInfo(infoHero === i ? null : i);
+});
+$('heroInfo').addEventListener('click', e => { if (e.target.closest('.x')) heroInfo(null); });
+// Тап в любое другое место закрывает карточку.
+addEventListener('pointerdown', e => { if (infoHero != null && !e.target.closest('#heroes, #heroInfo')) heroInfo(null); }, true);
 $('relicBtn').addEventListener('click', () => {
   if (busy) return;
   const r = B.useRelic();

@@ -356,6 +356,24 @@ header p{margin:0;color:var(--mute)}
   .log{min-height:0;font-size:13px;padding:6px 10px;max-height:3.2em;overflow:hidden}
   .hint{display:none}
 }
+/* v19: карточка героя */
+.herowrap{position:relative}
+.herowrap .heroinfo{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:8}
+.heroinfo{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;background:linear-gradient(135deg,#1b3226,#14261c);border:1px solid var(--c,var(--gold));border-radius:14px;padding:10px 34px 10px 10px;box-shadow:0 0 14px color-mix(in srgb,var(--c) 35%,transparent)}
+.heroinfo[hidden]{display:none}
+.heroinfo .pic svg{width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 2px var(--c)}
+.heroinfo b{color:var(--ink);font-size:16px}
+.heroinfo small{color:var(--mute)}
+.heroinfo p{margin:4px 0 0;font-size:14px;color:var(--ink);line-height:1.3}
+.heroinfo .lb{color:var(--c);font-weight:700}
+.heroinfo .how{color:var(--mute);font-size:13px}
+.heroinfo .gm svg{width:16px;height:16px;vertical-align:-3px}
+.heroinfo .tg{display:inline-block;margin-left:6px;font-size:11.5px;border-radius:999px;padding:1px 8px}
+.heroinfo .tg.w{background:#2f7f4a55;color:#9fe08f}.heroinfo .tg.r{background:#a3281a44;color:#ffb0a0}
+.heroinfo .x{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:#0b1611;border:1px solid var(--line);color:var(--mute);font-size:14px}
+.hero[aria-disabled="true"]{cursor:help}
+.hero[aria-expanded="true"]{border-color:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 50%,transparent)}
+@media (max-width:899px){.heroinfo{grid-template-columns:48px minmax(0,1fr);padding:8px 32px 8px 8px}.heroinfo .pic svg{width:48px;height:48px}.heroinfo p{font-size:13px}}
 </style>
 
 </head>
@@ -397,7 +415,10 @@ header p{margin:0;color:var(--mute)}
       <div class="fxl" id="fx"></div>
     </div>
 
-    <div class="heroes" id="heroes"></div>
+    <div class="herowrap">
+      <div class="heroinfo" id="heroInfo" hidden aria-live="polite"></div>
+      <div class="heroes" id="heroes"></div>
+    </div>
 
     <div class="relic">
       <div>
