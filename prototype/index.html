@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тропа Хранителей — прототип</title>
+<meta name="claude:search" content="Играбельный прототип фэнтезийной игры «три в ряд»: отряд из пяти героев сражается с врагами на доске из рун, проходит Поход из четырёх боёв, выбирает Дары и прокачивается в Убежище. Есть лаборатория механик: варианты правил переключаются, а бот прогоняет сотни боёв и показывает процент побед. Тёмно-зелёная ночная палитра с золотом, похоже на match-3 RPG с элементами roguelite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1d17;--bg2:#16291f;--panel:#1b3226;--line:#2f4a3a;--ink:#efe6cf;--mute:#b4ad97;--gold:#e2b23a;--shadow:#3a1f4d;--red:#d9502e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#1f3a2b 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1{font:700 clamp(26px,5vw,40px)/1.05 Cinzel,serif;margin:0;color:var(--gold)}
+h2{font:600 18px/1.2 Cinzel,serif;margin:0 0 8px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}
+header p{margin:0;color:var(--mute)}
+.game{display:grid;gap:12px}
+.bar{height:12px;border-radius:6px;background:#0a140f;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;transition:width .3s}
+.foe{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.foe svg{width:64px;height:64px}
+.foe .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}
+.foe b{color:var(--ink);font-weight:700;font-size:17px}
+.foe .bar i{background:linear-gradient(90deg,#a3281a,var(--red))}
+.foe.hit{animation:hit .3s}
+@keyframes hit{30%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
+.party{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.party .bar{flex:1}
+.party .bar i{background:linear-gradient(90deg,#2f7f4a,#5fbf6a)}
+.stat{white-space:nowrap}
+.stat b{color:var(--ink)}
+.board{position:relative;width:100%;aspect-ratio:var(--w)/var(--h);border-radius:16px;background:repeating-linear-gradient(45deg,#203a2c 0 2px,#1c3427 2px 6px);border:2px solid #3d5c48;box-shadow:inset 0 0 40px #0008,0 10px 30px #0006;touch-action:none;user-select:none;overflow:hidden}
+.cellbg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--w),1fr);grid-template-rows:repeat(var(--h),1fr);padding:0}
+.cellbg div{border:1px solid #ffffff08}
+.tile{position:absolute;width:calc(100%/var(--w));height:calc(100%/var(--h));padding:4px;transition:top var(--fall,.22s) cubic-bezier(.45,.05,.55,1.25),left .17s cubic-bezier(.3,.7,.4,1),transform .18s;will-change:top,left}
+.tile .st{width:100%;height:100%;border-radius:12px;display:grid;place-items:center;position:relative;box-shadow:inset 0 -4px 0 #0004,inset 0 2px 0 #fff3,0 2px 4px #0006}
+.tile svg{width:62%;height:62%}
+.tile.sel .st{outline:3px solid var(--gold);outline-offset:-1px;transform:scale(1.06)}
+.tile.pop{animation:pop .2s ease-in forwards}
+@keyframes pop{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.22);filter:brightness(1.8)}100%{transform:scale(.1);opacity:0;filter:brightness(2.4)}}
+.tile.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.tile.crack .st{animation:crack .3s}
+@keyframes crack{40%{transform:scale(.9) rotate(-3deg)}}
+.ice{position:absolute;inset:-2px;border-radius:13px;pointer-events:none;background:linear-gradient(140deg,#e9f8ffcc,#9fd6f2aa 45%,#cdeefe99 55%,#7fbfe0bb);box-shadow:inset 0 0 0 2px #e6f7ff,inset 0 0 10px #ffffffaa}
+.ice.l1{background:linear-gradient(140deg,#e9f8ff88,#9fd6f255 45%,#cdeefe44 55%,#7fbfe066);box-shadow:inset 0 0 0 2px #e6f7ffbb}
+.ice svg{position:absolute;inset:0;width:100%;height:100%}
+.fxl{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.shard{position:absolute;width:9px;height:9px;margin:-4px 0 0 -4px;border-radius:2px;animation:shard .6s cubic-bezier(.2,.7,.3,1) forwards;box-shadow:0 0 6px #fff8}
+.shard.frost{width:7px;height:11px;border-radius:1px;background:#e6f7ff}
+@keyframes shard{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.3);opacity:0}}
+.beam{position:absolute;background:linear-gradient(var(--d,90deg),transparent,#fff6d8 30%,#fff 50%,#fff6d8 70%,transparent);box-shadow:0 0 18px #ffe9a0;animation:beam .45s ease-out forwards}
+.beam.h{left:0;right:0;--d:0deg;transform-origin:center}
+.beam.v{top:0;bottom:0;--d:90deg}
+@keyframes beam{0%{opacity:0;transform:scale(.2)}25%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.ring{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #fff3c0;box-shadow:0 0 24px #ffd36a,inset 0 0 18px #ffd36a;animation:ring .45s ease-out forwards}
+@keyframes ring{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+.streak{position:absolute;background:linear-gradient(var(--dir),#ffffff00,#ffffffcc 60%,#fff);box-shadow:0 0 20px #fff8;animation:streak .45s ease-out forwards}
+@keyframes streak{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,#fff8 0%,#ffe9a044 40%,transparent 70%);animation:streak .5s ease-out forwards}
+.board.shake{animation:shake .28s}
+.board.shake2{animation:shake2 .42s}
+@keyframes shake{25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}}
+@keyframes shake2{15%{transform:translate(-6px,3px)}30%{transform:translate(6px,-4px)}45%{transform:translate(-5px,2px)}60%{transform:translate(4px,-2px)}80%{transform:translate(-2px,1px)}}
+@media (prefers-reduced-motion: reduce){.tile{transition:none}.tile.pop{animation:none;opacity:0}.board.shake,.board.shake2{animation:none}}
+.tile .sp{position:absolute;inset:0;pointer-events:none}
+.tile.star .st{background:conic-gradient(#e2b23a,#4f9a46,#2f7fc9,#d9502e,#e2b23a);animation:spin 4s linear infinite}
+@keyframes spin{to{filter:hue-rotate(360deg)}}
+.shade{position:absolute;inset:0;pointer-events:none}
+.shade div{position:absolute;width:calc(100%/var(--w));height:calc(100%/var(--h));background:radial-gradient(circle at 50% 50%,#2a0f3acc 0%,#1a0826ee 70%);border-radius:10px;box-shadow:0 0 12px #6a2d8a88;animation:pulse 2.4s ease-in-out infinite;transition:opacity .3s}
+@keyframes pulse{50%{box-shadow:0 0 20px #8a3db0aa}}
+.heroes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 2px 6px;display:grid;justify-items:center;gap:2px;min-height:44px;font-size:12.5px;line-height:1.15;text-align:center}
+.hero .ring{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#0a140f 0)}
+.hero .ring span{width:34px;height:34px;border-radius:50%;background:var(--bg2);display:grid;place-items:center}
+.hero svg{width:20px;height:20px}
+.hero.ready{border-color:var(--gold);box-shadow:0 0 14px #e2b23a66}
+.hero.ready .ring span{background:var(--c)}
+.hero[disabled]{cursor:default}
+.relic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;background:linear-gradient(90deg,#2a1d0c,#1b3226);border:1px solid #5c4a22;border-radius:14px;padding:10px 12px}
+.relic .bar i{background:linear-gradient(90deg,#8a6a1a,var(--gold))}
+.relic button{grid-row:span 2;border:1px solid var(--gold);background:#3a2a0c;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700}
+.relic button:disabled{opacity:.45;cursor:default}
+.relic button:not(:disabled){animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 18px #e2b23a99}}
+.whisper{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute)}
+.whisper i{width:12px;height:12px;border-radius:50%;background:#0a140f;border:1px solid #4a3360}
+.whisper i.on{background:#8a3db0;border-color:#c07ae0}
+.log{min-height:48px;background:#0b1611;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+.log em{color:var(--gold);font-style:normal;font-weight:700}
+.side{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card p,.card li{color:var(--mute);margin:4px 0}
+.card ul{margin:0;padding-left:18px}
+.card b{color:var(--ink)}
+.small{font-size:13px;color:var(--mute)}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.modal .box{background:var(--bg2);border:1px solid var(--gold);border-radius:18px;padding:24px;max-width:420px;width:100%;text-align:center;display:grid;gap:12px}
+.modal h2{font-size:26px;color:var(--gold)}
+.modal p{margin:0;color:var(--mute)}
+.modal button{background:var(--gold);color:#1a1405;border:0;border-radius:12px;min-height:48px;font-weight:700;font-size:17px}
+.stars{font:700 30px Cinzel,serif;color:var(--gold);letter-spacing:6px}
+.foeGoal{font-size:13.5px;margin:2px 0 4px;color:var(--ink)}
+.foeGoal .rs{margin-left:8px;opacity:.85}
+.foeGoal b{font-size:14px}
+.hero{position:relative}
+.hero .tag{position:absolute;top:2px;right:4px;font:700 11px/1 sans-serif;font-style:normal;padding:2px 4px;border-radius:6px;background:#2d6a2a;color:#fff}
+.hero .tag.res{background:#5a4a3a}
+.hero.isweak{border-color:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 50%,transparent)}
+.goal{margin:6px 0;text-align:left}
+.goal.weakp{font-size:1.05em}
+.goal.small{opacity:.75;font-size:.9em}
+.float.big{font-size:26px}
+.float{position:absolute;pointer-events:none;font:700 20px Cinzel,serif;color:#fff;text-shadow:0 2px 4px #000;animation:up .9s forwards;z-index:5}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.boost{display:flex;flex-wrap:wrap;gap:6px}
+.boost button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:4px 10px;font-size:14px;display:flex;gap:6px;align-items:center}
+.boost button b{color:var(--gold)}
+.boost button:disabled{opacity:.4;cursor:default}
+.boost button.on{border-color:var(--gold);box-shadow:0 0 10px #e2b23a66}
+.boost .buy{border-style:dashed;color:var(--mute)}
+.boons{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.boons span{background:#2a2410;border:1px solid #5c4a22;border-radius:999px;padding:2px 10px}
+.choices{display:grid;gap:8px;text-align:left}
+.choices button{background:var(--panel)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:12px;padding:10px 14px;font-weight:400!important;font-size:15px!important;line-height:1.35;text-align:left}
+.choices button b{display:block;color:var(--gold);font-size:16px}
+.choices button:disabled{opacity:.45;cursor:default}
+.board.w3 .tile .st[style*="d6a52c"]{filter:saturate(.35) brightness(.75)}
+.board.w6 .tile .st::after{content:"";position:absolute;inset:0;border-radius:12px;background:linear-gradient(135deg,transparent 46%,#0009 47%,#0009 50%,transparent 51%),linear-gradient(60deg,transparent 60%,#0007 61%,#0007 63%,transparent 64%)}
+.board.hammer{cursor:crosshair;box-shadow:0 0 0 3px var(--gold),0 10px 30px #0006}
+.stats{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px;color:var(--mute)}
+.stats b{color:var(--ink);text-align:right}
+.lab label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center;margin:6px 0;font-size:14px;color:var(--mute)}
+.lab select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:4px 8px}
+.lab .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lab .btns button,.hint{background:var(--bg2);border:1px solid var(--gold);border-radius:10px;min-height:44px;padding:6px 14px;font-weight:700}
+.lab .btns button:disabled{opacity:.5;cursor:default}
+.res{display:grid;gap:6px;margin-top:12px;font-size:14px}
+.res .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center}
+.res .r b{text-align:right;color:var(--ink)}
+.res .track{height:12px;border-radius:6px;background:#0a140f;border:1px solid var(--line);overflow:hidden;position:relative}
+.res .track i{display:block;height:100%;background:linear-gradient(90deg,#2f7f4a,#5fbf6a)}
+.res .track i.low{background:linear-gradient(90deg,#a3281a,var(--red))}
+.res .track s{position:absolute;top:-2px;bottom:-2px;left:60%;width:2px;background:var(--gold)}
+.preview{position:absolute;inset:0;pointer-events:none;z-index:4}
+.preview .pv{position:absolute;width:calc(100%/var(--w));height:calc(100%/var(--h));background:#fff3c066;box-shadow:inset 0 0 0 3px #ffe9a0;border-radius:12px}
+.preview .pv.faint{background:#fff3c030;box-shadow:inset 0 0 0 2px #ffe9a0aa}
+.preview .pa{position:absolute;width:calc(100%/var(--w));height:calc(100%/var(--h));display:grid;place-items:center}
+.preview .pa b{width:58%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#0f1d17e6;border:2px solid var(--gold);color:var(--gold);font:700 22px/1 sans-serif;box-shadow:0 2px 8px #000a}
+.preview .pa.on b{background:var(--gold);color:#1a1405;transform:scale(1.12)}
+.tile.hintme .st{outline:3px dashed #fff;outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Тропа Хранителей</h1>
+    <p>Прототип: Поход из четырёх боёв, Дары, Убежище и лаборатория механик</p>
+  </header>
+
+  <section class="game" aria-label="Игровое поле">
+    <div class="foe" id="foe">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0b1611" stroke="#3d5c48"/><path id="foeBody" d="M14 58c0-20 6-38 18-42 12 4 18 22 18 42z" fill="#24382c"/><path d="M20 30c4-12 20-12 24 0-3-4-21-4-24 0z" fill="#0b1611"/><circle id="eyeL" cx="26" cy="32" r="2.6" fill="#d9502e"/><circle id="eyeR" cx="38" cy="32" r="2.6" fill="#d9502e"/></svg>
+      <div>
+        <div class="row"><b id="foeName">Разбойник</b><span id="foeTimer">удар через 3</span></div>
+        <div class="foeGoal" id="foeGoal"></div>
+        <div class="bar" style="margin:6px 0 4px"><i id="foeHp" style="width:100%"></i></div>
+        <div class="row"><span id="foeHpTxt"></span><span id="lvlName"></span></div>
+      </div>
+    </div>
+
+    <div class="party">
+      <span class="stat">Отряд</span>
+      <div class="bar"><i id="partyHp" style="width:100%"></i></div>
+      <span class="stat" id="partyTxt"></span>
+      <span class="stat" id="shieldTxt"></span>
+      <span class="stat">Ходы <b id="moves"></b></span>
+    </div>
+
+    <div class="board" id="board">
+      <div class="cellbg" id="cellbg"></div>
+      <div id="tiles"></div>
+      <div class="shade" id="shade"></div>
+      <div class="preview" id="preview"></div>
+      <div class="fxl" id="fx"></div>
+    </div>
+
+    <div class="heroes" id="heroes"></div>
+
+    <div class="relic">
+      <div>
+        <div class="row" style="display:flex;justify-content:space-between;font-size:14px;color:var(--mute)"><span><b style="color:var(--ink)">Реликвия</b> копит силу от каскадов</span><span id="relicTxt">0%</span></div>
+        <div class="bar" style="margin-top:6px"><i id="relicBar" style="width:0"></i></div>
+      </div>
+      <button id="relicBtn" disabled>Пробудить</button>
+      <div class="whisper" id="whisper" title="Шёпот Тени"></div>
+    </div>
+
+    <div class="boost" id="boost" aria-label="Бустеры"></div>
+    <div class="boons" id="boons"></div>
+
+    <div class="log" id="log" aria-live="polite"></div>
+    <div><button class="hint" id="hintBtn">Подсказка бота</button></div>
+  </section>
+
+  <aside class="side">
+    <div class="card lab">
+      <h2>Лаборатория механик</h2>
+      <p>Выберите варианты правил. Они применяются к новому Походу и к прогону бота. Бот играет жадно, без Даров, улучшений и бустеров. Цель по GDD: <b>60%+ побед в каждом бою</b> на базовом наборе.</p>
+      <div id="variants"></div>
+      <div class="btns">
+        <button id="simBtn">Прогнать бота: 100 боёв на уровень</button>
+        <button id="labRun">Новый Поход с этими правилами</button>
+      </div>
+      <div class="res" id="simRes"></div>
+    </div>
+    <div class="card">
+      <h2>Как играть</h2>
+      <ul>
+        <li><b>Меняйте соседние руны</b> свайпом или двумя нажатиями. Три в ряд бьют врага и заряжают героя того же цвета.</li>
+        <li><b>Цель боя</b>: снизить жизни врага до нуля, пока не кончились ходы. У каждого врага есть <b>слабость</b>: руны этого цвета бьют ×2, а герой того же цвета бьёт по слабости. Руны цвета <b>устойчивости</b> бьют вдвое слабее. Цель и слабость видны перед боем и под именем врага.</li>
+        <li><b>4 в ряд</b> дают Стрелу: сдвиньте её влево или вправо, и она очистит ряд; вверх или вниз, и она очистит столбец. <b>Буквы L и T</b> дают Печать: сдвиньте её в любую сторону, и она взорвётся 3×3 на новом месте. Совпадение тоже их запускает. <b>5 в ряд</b> дают Звёздный Свет (убирает весь цвет), <b>квадрат 2×2</b> даёт Сокола: сдвиньте его в любую сторону, и он полетит туда до края доски, сметая полосу шириной 3. Нажмите на спецруну, чтобы увидеть стрелки направлений; наведите на стрелку, и подсветятся клетки, которые она заденет. Поменяйте две спецруны местами ради комбо: <b>две Стрелы</b> бьют крестом (ряд и столбец), <b>Сокол + Стрела</b> сметают три ряда при сдвиге по горизонтали или три столбца по вертикали. Сдвиг спецруны всегда считается ходом.</li>
+        <li><b>Лёд</b>: руна вмёрзла, её нельзя двигать, и она держит свой столбец. Совпадение рядом или совпадение с её участием (подведите две руны того же цвета) откалывает слой; спецруны тоже. Толстый лёд в 2 слоя. Волки, Великан и Призрак замораживают руну каждым ударом.</li>
+        <li><b>Тень</b> сковывает руны: их нельзя двигать, и они не дают заряд. Если не трогать её, она расползается. Совпадение рядом с Тенью выжигает её.</li>
+        <li><b>Герои</b>: нажмите на заряженного героя, чтобы применить умение. Ход не тратится.</li>
+        <li><b>Реликвия</b> бьёт по врагу на 45 и выжигает всю Тень. Цена: +1 Шёпот Тени до конца Похода. С каждым Шёпотом Тень сильнее, руны тусклее, а Ловкач мрачнее.</li>
+        <li><b>Поход</b>: 4 боя подряд, после победы выбираете Дар. Поражение заканчивает Поход, но Угли памяти остаются для улучшений в Убежище.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Отряд</h2>
+      <div id="roster"></div>
+    </div>
+    <div class="card">
+      <h2>Статистика плейтеста</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="box">
+    <h2 id="mTitle"></h2>
+    <div class="stars" id="mStars"></div>
+    <div id="mText"></div>
+    <div class="choices" id="mChoices"></div>
+    <button id="mBtn"></button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

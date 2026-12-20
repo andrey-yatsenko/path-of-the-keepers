@@ -1,0 +1,605 @@
+/* Логика боя и Похода без отрисовки и без DOM.
+   Каждый метод синхронный и возвращает шаги для анимации.
+   Структура повторяет будущие C#-классы: Rng, Battle, Run, Bot. */
+(function (root) {
+  const DATA = root.DATA || require('./data.js');
+  const R = DATA.rules;
+  const MOVABLE = sp => sp === 'row' || sp === 'col' || sp === 'bomb';
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  /* ---------- Rng: детерминированный генератор (mulberry32) ---------- */
+  function Rng(seed) {
+    let a = (seed >>> 0) || 1;
+    const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.int = n => Math.floor(f() * n);
+    f.pick = arr => arr[f.int(arr.length)];
+    f.shuffle = arr => { const b = arr.slice(); for (let i = b.length - 1; i > 0; i--) { const j = f.int(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    return f;
+  }
+
+  const DEFAULT_CFG = {size: '7x8', spread: 2, burn: 'adjacent', relic: 'whisper', hpMul: 1};
+
+  /* ---------- Run: состояние одного Похода ---------- */
+  function newRun(up) {
+    const boost = {...DATA.startBoosters};
+    boost.torch += (up && up.pack) || 0;
+    return {level: 0, whisper: 0, boons: [], boost, runEmbers: 0};
+  }
+
+  function boonChoices(run, up, rand) {
+    const pool = DATA.boons.filter(b => !run.boons.includes(b.id));
+    return rand.shuffle(pool).slice(0, 3 + ((up && up.lib) || 0));
+  }
+
+  /* ---------- Battle: один бой ---------- */
+  class Battle {
+    constructor({cfg, run, up, rand}) {
+      this.cfg = {...DEFAULT_CFG, ...cfg};
+      [this.W, this.H] = this.cfg.size.split('x').map(Number);
+      this.run = run; this.up = up || {}; this.rand = rand || Rng(Date.now());
+      this.L = DATA.levels[run.level];
+      this.nextId = 1;
+      const upL = id => this.up[id] || 0;
+      this.maxP = R.partyHp + 10 * upL('hp');
+      this.party = this.maxP;
+      this.foeMax = Math.round(this.L.hp * this.cfg.hpMul);
+      this.foeHp = this.foeMax;
+      this.timer = this.L.every;
+      this.moves = this.L.moves + upL('moves') + (this.has('hands') ? 3 : 0);
+      this.shield = 0; this.relic = 0; this.free = false; this.fresh = true;
+      this.spreadT = 0; this.touched = false; this.status = 'play'; this.reason = '';
+      this.charge = DATA.heroes.map((h, i) => this.has('songs') ? Math.ceil(this.need(i) * 0.4) : 0);
+      this.fill();
+    }
+
+    has(id) { return this.run.boons.includes(id); }
+    need(i) { return Math.round(DATA.heroes[i].need * (1 - 0.1 * (this.up.train || 0))); }
+    tile(c, sp) { return {id: this.nextId++, c, sp: sp || null}; }
+    inside(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H; }
+
+    fill() {
+      const {W, H} = this;
+      this.board = []; this.shadow = [];
+      for (let y = 0; y < H; y++) { this.board.push(Array(W).fill(null)); this.shadow.push(Array(W).fill(false)); }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        let c;
+        do { c = this.rand.int(5); } while ((x > 1 && this.board[y][x - 1].c === c && this.board[y][x - 2].c === c) || (y > 1 && this.board[y - 1][x].c === c && this.board[y - 2][x].c === c) || (x > 0 && y > 0 && this.board[y][x - 1].c === c && this.board[y - 1][x].c === c && this.board[y - 1][x - 1].c === c));
+        this.board[y][x] = this.tile(c);
+      }
+      for (let i = 0; i < this.L.shadow + this.run.whisper; i++) this.addShadow();
+      for (let i = 0; i < (this.L.ice || 0); i++) this.freeze(this.L.iceLayers || 1);
+      if (this.has('dust')) this.placeSpecial('star');
+      if (!this.hasMove()) this.shuffle();
+    }
+
+    snapshot(spawn) {
+      return {board: this.board.map(r => r.map(t => t && {...t})), shadow: this.shadow.map(r => r.slice()), spawn: spawn || {}};
+    }
+
+    /* ----- Тень ----- */
+    addShadow() {
+      const free = [];
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (!this.shadow[y][x] && this.board[y][x].sp !== 'star') free.push([x, y]);
+      if (!free.length) return;
+      const [x, y] = this.rand.pick(free); this.shadow[y][x] = true;
+    }
+    spreadShadow() {
+      const src = [];
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.shadow[y][x]) src.push([x, y]);
+      if (!src.length) { this.addShadow(); return; }
+      for (let t = 0; t < 30; t++) {
+        const [x, y] = this.rand.pick(src), [dx, dy] = this.rand.pick(DIRS), nx = x + dx, ny = y + dy;
+        if (this.inside(nx, ny) && !this.shadow[ny][nx]) { this.shadow[ny][nx] = true; return; }
+      }
+    }
+    /* ----- Лёд: руна вмёрзла, её нельзя двигать, она держит столбец. Слои: 1–2. ----- */
+    frozen(x, y) { const t = this.board[y][x]; return !!(t && t.ice); }
+    freeze(layers) {
+      const free = [];
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const t = this.board[y][x]; if (t && !t.sp && !t.ice && !this.shadow[y][x]) free.push([x, y]); }
+      if (!free.length) return null;
+      const [x, y] = this.rand.pick(free); this.board[y][x].ice = layers; return [x, y];
+    }
+    iceCount() { return this.board.flat().filter(t => t && t.ice).length; }
+
+    shadowCount() { return this.shadow.flat().filter(Boolean).length; }
+
+    placeSpecial(sp) {
+      for (let t = 0; t < 60; t++) {
+        const x = this.rand.int(this.W), y = this.rand.int(this.H);
+        if (!this.shadow[y][x] && !this.board[y][x].sp) { this.board[y][x] = this.tile(sp === 'star' ? 0 : this.board[y][x].c, sp); return; }
+      }
+    }
+
+    /* ----- Совпадения ----- */
+    colorAt(x, y) { const t = this.board[y][x]; return !t || t.sp === 'star' || t.sp === 'used' ? -1 : t.c; }
+
+    findRuns() {
+      const runs = [], {W, H} = this;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W;) {
+        const c = this.colorAt(x, y); let n = 1;
+        while (c >= 0 && x + n < W && this.colorAt(x + n, y) === c) n++;
+        if (c >= 0 && n >= 3) runs.push({dir: 'h', c, cells: Array.from({length: n}, (_, i) => [x + i, y])});
+        x += n;
+      }
+      for (let x = 0; x < W; x++) for (let y = 0; y < H;) {
+        const c = this.colorAt(x, y); let n = 1;
+        while (c >= 0 && y + n < H && this.colorAt(x, y + n) === c) n++;
+        if (c >= 0 && n >= 3) runs.push({dir: 'v', c, cells: Array.from({length: n}, (_, i) => [x, y + i])});
+        y += n;
+      }
+      for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+        const c = this.colorAt(x, y);
+        if (c >= 0 && this.colorAt(x + 1, y) === c && this.colorAt(x, y + 1) === c && this.colorAt(x + 1, y + 1) === c)
+          runs.push({dir: 'sq', c, cells: [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]});
+      }
+      return runs;
+    }
+
+    planSpecials(runs, prefer) {
+      const out = [], used = new Set(), k = (x, y) => x + ',' + y, count = new Map();
+      runs.filter(r => r.dir !== 'sq').forEach(r => r.cells.forEach(([x, y]) => count.set(k(x, y), (count.get(k(x, y)) || 0) + 1)));
+      const spot = r => {
+        const ok = ([x, y]) => !this.frozen(x, y);
+        const p = prefer && prefer.find(([px, py]) => r.cells.some(([x, y]) => x === px && y === py));
+        if (p && ok(p)) return p;
+        const mid = r.cells[Math.floor(r.cells.length / 2)];
+        return ok(mid) ? mid : (r.cells.find(ok) || mid);
+      };
+      const mark = r => r.cells.forEach(([a, b]) => used.add(k(a, b)));
+      runs.filter(r => r.dir !== 'sq' && r.cells.length >= 5).forEach(r => { const [x, y] = spot(r); out.push({x, y, c: r.c, sp: 'star'}); mark(r); });
+      count.forEach((n, key) => {
+        if (n > 1 && !used.has(key)) {
+          const [x, y] = key.split(',').map(Number);
+          out.push({x, y, c: this.board[y][x].c, sp: 'bomb'});
+          runs.forEach(r => { if (r.cells.some(([a, b]) => a === x && b === y)) mark(r); });
+        }
+      });
+      runs.filter(r => r.dir === 'sq' && !r.cells.some(([a, b]) => used.has(k(a, b)))).forEach(r => { const [x, y] = spot(r); out.push({x, y, c: r.c, sp: 'falcon'}); mark(r); });
+      runs.filter(r => r.dir !== 'sq' && r.cells.length === 4 && !r.cells.some(([a, b]) => used.has(k(a, b)))).forEach(r => {
+        const [x, y] = spot(r); out.push({x, y, c: r.c, sp: r.dir === 'h' ? 'row' : 'col'});
+      });
+      return out;
+    }
+
+    commonColor() {
+      const n = [0, 0, 0, 0, 0];
+      this.board.flat().forEach(t => { if (t && !t.sp) n[t.c]++; });
+      return n.indexOf(Math.max(...n));
+    }
+
+    expand(cells) {
+      const k = (x, y) => x + ',' + y, set = new Map(), q = cells.slice();
+      let fired = 0;
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (!this.inside(x, y) || set.has(k(x, y)) || !this.board[y][x]) continue;
+        set.set(k(x, y), [x, y]);
+        const t = this.board[y][x];
+        if (!t.sp || t.sp === 'used') continue;
+        fired++;
+        (this.fx = this.fx || []).push({sp: t.sp, x, y});
+        if (t.sp === 'row') for (let i = 0; i < this.W; i++) q.push([i, y]);
+        if (t.sp === 'col') for (let i = 0; i < this.H; i++) q.push([x, i]);
+        if (t.sp === 'bomb') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) q.push([x + dx, y + dy]);
+        if (t.sp === 'falcon') { const [dx, dy] = this.rand.pick(DIRS); this.ray(x, y, dx, dy).forEach(c => q.push(c)); }
+        if (t.sp === 'star') { const c = this.commonColor(); this.eachTile((u, xx, yy) => { if (u.c === c && !u.sp) q.push([xx, yy]); }); }
+      }
+      return {cells: [...set.values()], fired};
+    }
+
+    // Полёт Сокола: от клетки до края доски, полосой шириной 3.
+    ray(x, y, dx, dy) {
+      const out = [];
+      for (let k = 0; ; k++) {
+        const cx = x + dx * k, cy = y + dy * k;
+        if (!this.inside(cx, cy)) break;
+        for (let p = -1; p <= 1; p++) out.push(dy ? [cx + p, cy] : [cx, cy + p]);
+      }
+      return out.filter(([a, b]) => this.inside(a, b));
+    }
+
+    eachTile(fn) { for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.board[y][x]) fn(this.board[y][x], x, y); }
+
+    gravity() {
+      const spawn = {};
+      for (let x = 0; x < this.W; x++) {
+        // Столбец режется льдом на отрезки. Вмёрзшая руна стоит на месте,
+        // под ней новые руны выходят из льда, над ней ложатся на лёд.
+        let bottom = this.H - 1;
+        while (bottom >= 0) {
+          let top = bottom;
+          while (top > 0 && !this.frozen(x, top - 1)) top--;
+          let write = bottom;
+          for (let y = bottom; y >= top; y--) if (this.board[y][x]) { const t = this.board[y][x]; this.board[y][x] = null; this.board[write][x] = t; write--; }
+          let k = 1; const from = top === 0 ? 0 : top - 1;
+          for (let y = write; y >= top; y--) { const t = this.tile(this.rand.int(5)); this.board[y][x] = t; spawn[t.id] = top === 0 ? -k : from; k++; }
+          bottom = top - 2;   // перепрыгиваем вмёрзшую руну
+        }
+      }
+      return spawn;
+    }
+
+    swapRaw(x1, y1, x2, y2) { const t = this.board[y1][x1]; this.board[y1][x1] = this.board[y2][x2]; this.board[y2][x2] = t; }
+
+    hasMove() {
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+        if (this.shadow[y][x] || this.frozen(x, y)) continue;
+        if (this.board[y][x].sp && this.board[y][x].sp !== 'used') return true;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (!this.inside(nx, ny) || this.shadow[ny][nx] || this.frozen(nx, ny)) continue;
+          if (this.board[y][x].sp && this.board[ny][nx].sp) return true;
+          this.swapRaw(x, y, nx, ny); const ok = this.findRuns().length > 0; this.swapRaw(x, y, nx, ny);
+          if (ok) return true;
+        }
+      }
+      return false;
+    }
+
+    shuffle() {
+      for (let i = 0; i < 60; i++) {
+        this.eachTile(t => { if (!t.sp) { t.c = this.rand.int(5); t.id = this.nextId++; } });
+        if (!this.findRuns().length && this.hasMove()) return;
+      }
+    }
+
+    /* ----- Каскад: возвращает шаги для анимации ----- */
+    resolve(first, prefer, msgs) {
+      const steps = [];
+      let cascade = 0;
+      for (;;) {
+        let base, specials = [], matched = [];
+        if (first) { base = first; first = null; }
+        else {
+          const runs = this.findRuns(); if (!runs.length) break;
+          runs.forEach(r => matched.push(...r.cells));
+          specials = this.planSpecials(runs, cascade === 0 ? prefer : null);
+          base = matched;
+        }
+        cascade++;
+        const {cells, fired} = this.expand(base);
+        const pop = cells.map(([x, y]) => this.board[y][x].id);
+        const keep = new Set(specials.map(s => s.x + ',' + s.y));
+        let dmg = 0, wk = 0, burned = 0;
+        const cracked = [], inCells = new Set(cells.map(([x, y]) => x + ',' + y));
+        const crack = (x, y) => { const t = this.board[y][x]; t.ice--; cracked.push({x, y, left: t.ice}); keep.add(x + ',' + y); };
+        for (const [x, y] of cells) {
+          const t = this.board[y][x];
+          if (t && t.ice) { crack(x, y); continue; }
+          if (this.shadow[y][x]) { this.shadow[y][x] = false; burned++; continue; }
+          if (t.sp !== 'star' && t.sp !== 'used') { this.charge[t.c]++; const d = (t.c === 2 && this.has('forge') ? 1.5 : 1) * this.mult(t.c); dmg += d; if (t.c === this.L.weak) wk += d; }
+        }
+        if (this.cfg.burn === 'adjacent') for (const [x, y] of matched) for (const [dx, dy] of DIRS) {
+          const nx = x + dx, ny = y + dy;
+          if (this.inside(nx, ny) && this.shadow[ny][nx]) { this.shadow[ny][nx] = false; burned++; }
+        }
+        // Совпадение рядом со льдом откалывает один слой (один раз за шаг).
+        for (const [x, y] of matched) for (const [dx, dy] of DIRS) {
+          const nx = x + dx, ny = y + dy, key = nx + ',' + ny;
+          if (this.inside(nx, ny) && this.frozen(nx, ny) && !inCells.has(key)) { inCells.add(key); crack(nx, ny); }
+        }
+        if (cracked.length) this.iceBroken = (this.iceBroken || 0) + cracked.filter(c => !c.left).length;
+        if (burned) { this.touched = true; if (this.has('blood')) this.party = Math.min(this.maxP, this.party + 3 * burned); }
+        const cm = 1 + R.cascadeBonus * (cascade - 1); dmg *= cm; wk *= cm;
+        this.relic = Math.min(100, this.relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.length * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (this.has('bond') ? 1.5 : 1));
+        cells.forEach(([x, y]) => { if (!keep.has(x + ',' + y)) this.board[y][x] = null; });
+        specials.forEach(s => { this.board[s.y][s.x] = this.tile(s.sp === 'star' ? 0 : s.c, s.sp); });
+        this.foeHp -= dmg;
+        const iceIds = new Set(cracked.map(c => this.board[c.y][c.x].id));
+        const spawn = this.gravity();
+        if (cascade === 3 && this.has('eye')) this.placeSpecial(this.rand.pick(['row', 'col']));
+        const fx = this.fx || []; this.fx = [];
+        steps.push({pop: pop.filter(id => !iceIds.has(id)), dmg, wk, cascade, cracked, fx, ...this.snapshot(spawn)});
+        if (this.foeHp <= 0) break;
+      }
+      if (cascade >= 3 && msgs) msgs.push(`Каскад ×${cascade}!`);
+      return steps;
+    }
+
+    /* ----- Ход игрока ----- */
+    canSwap(a, b) {
+      if (this.status !== 'play') return 'over';
+      const [x1, y1] = a, [x2, y2] = b;
+      if (!this.inside(x1, y1) || !this.inside(x2, y2)) return 'outside';
+      if (this.shadow[y1][x1] || this.shadow[y2][x2]) return 'shadow';
+      if (this.frozen(x1, y1) || this.frozen(x2, y2)) return 'ice';
+      if (Math.abs(x1 - x2) + Math.abs(y1 - y2) !== 1 && !this.free) return 'far';
+      return null;
+    }
+
+    swap(a, b) {
+      const why = this.canSwap(a, b);
+      if (why) return {ok: false, reason: why};
+      const [x1, y1] = a, [x2, y2] = b, msgs = [];
+      const adj = Math.abs(x1 - x2) + Math.abs(y1 - y2) === 1;
+      const t1 = this.board[y1][x1], t2 = this.board[y2][x2];
+      this.swapRaw(x1, y1, x2, y2);
+      const swapped = this.snapshot();
+      let first = null;
+      if (t1.sp === 'falcon' || t2.sp === 'falcon') {
+        // Сокол летит в сторону свайпа из клетки, куда его передвинули.
+        const f1 = t1.sp === 'falcon', sx = Math.sign(x2 - x1), sy = Math.sign(y2 - y1);
+        let [dx, dy] = Math.abs(x2 - x1) >= Math.abs(y2 - y1) ? [sx, 0] : [0, sy];
+        if (!f1) { dx = -dx; dy = -dy; }
+        const [fx, fy] = f1 ? [x2, y2] : [x1, y1];
+        const other = f1 ? t2 : t1;
+        this.board[fy][fx].sp = 'used';
+        this.fx = [{sp: 'falcon', x: fx, y: fy, dx, dy}];
+        first = this.ray(fx, fy, dx, dy);
+        if (other.sp && other.sp !== 'used') first.push(f1 ? [x1, y1] : [x2, y2]);
+        if (other.sp === 'row' || other.sp === 'col') {
+          // Сокол + Стрела: три полные линии по направлению сдвига (горизонталь: 3 ряда, вертикаль: 3 столбца).
+          other.sp = 'used'; first = [];
+          for (let d = -1; d <= 1; d++) {
+            if (dx) { for (let i = 0; i < this.W; i++) first.push([i, fy + d]); }
+            else { for (let i = 0; i < this.H; i++) first.push([fx + d, i]); }
+          }
+          first = first.filter(([a, b]) => this.inside(a, b));
+          msgs.push(dx ? 'Сокол и Стрела: <em>три ряда сметены.</em>' : 'Сокол и Стрела: <em>три столбца сметены.</em>');
+        }
+        else if (other.sp === 'falcon') { other.sp = 'used'; first.push(...this.ray(f1 ? x1 : x2, f1 ? y1 : y2, -dx, -dy)); msgs.push('Два Сокола: <em>летят в разные стороны.</em>'); }
+        else msgs.push(other.sp ? 'Сокол уносит спецруну в полёт.' : 'Сокол летит, <em>сметая полосу рун.</em>');
+      }
+      else if (t1.sp && t2.sp && adj) first = this.comboCells(t1, t2, x2, y2, msgs);
+      else if (t1.sp === 'star' || t2.sp === 'star') {
+        const other = t1.sp === 'star' ? t2 : t1, star = t1.sp === 'star' ? [x2, y2] : [x1, y1];
+        first = [star];
+        this.eachTile((t, xx, yy) => { if (t.sp !== 'star' && t.c === other.c) first.push([xx, yy]); });
+        this.board[star[1]][star[0]].sp = 'used';
+      }
+      else if (MOVABLE(t1.sp) || MOVABLE(t2.sp)) {
+        // Стрела и Печать срабатывают от сдвига в любую сторону.
+        // Горизонтальный свайп: Стрела бьёт по ряду; вертикальный: по столбцу. Печать взрывается на новом месте.
+        const m1 = MOVABLE(t1.sp), m = m1 ? t1 : t2, pos = m1 ? [x2, y2] : [x1, y1];
+        if (m.sp !== 'bomb') m.sp = y1 === y2 ? 'row' : 'col';
+        first = [pos];
+        msgs.push(m.sp === 'bomb' ? 'Печать сорвана: <em>взрыв 3×3.</em>' : m.sp === 'row' ? 'Стрела летит <em>по ряду.</em>' : 'Стрела летит <em>по столбцу.</em>');
+      }
+      if (!first && !this.findRuns().length && !this.free) {
+        this.swapRaw(x1, y1, x2, y2);
+        return {ok: false, reason: 'nomatch', swapped, back: this.snapshot()};
+      }
+      this.free = false; this.fresh = false; this.moves--; this.touched = false;
+      const steps = [{pop: [], ...swapped}];
+      if (first) steps.push(...this.resolve(first, null, msgs));
+      steps.push(...this.resolve(null, [a, b], msgs));
+      this.endTurn(msgs);
+      return {ok: true, steps, msgs};
+    }
+
+    comboCells(t1, t2, x, y, msgs) {
+      const s = [t1.sp, t2.sp].sort().join('+'), out = [[x, y]];
+      const other = t1.sp === 'star' ? t2 : t1;
+      t1.sp = t2.sp = 'used';
+      const row = yy => { for (let i = 0; i < this.W; i++) out.push([i, yy]); }, col = xx => { for (let i = 0; i < this.H; i++) out.push([xx, i]); };
+      if (s === 'star+star') { this.eachTile((t, xx, yy) => out.push([xx, yy])); msgs.push('Звёздный Свет и Звёздный Свет! <em>Доска очищена.</em>'); }
+      else if (s.includes('star')) { this.eachTile((t, xx, yy) => { if (t.c === other.c) out.push([xx, yy]); }); msgs.push('Звёздный Свет со спецруной: <em>весь цвет сметён.</em>'); }
+      else if (s === 'bomb+bomb') { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) out.push([x + dx, y + dy]); msgs.push('Две Печати: <em>взрыв 5×5.</em>'); }
+      else if (s.includes('bomb')) { for (let d = -1; d <= 1; d++) { if (y + d >= 0 && y + d < this.H) row(y + d); if (x + d >= 0 && x + d < this.W) col(x + d); } msgs.push('Стрела и Печать: <em>огненный крест!</em>'); }
+      else { row(y); col(x); msgs.push('Две Стрелы: <em>ряд и столбец крестом.</em>'); }
+      return out.filter(([a, b]) => this.inside(a, b));
+    }
+
+    endTurn(msgs) {
+      const L = this.L;
+      if (this.checkEnd()) return;
+      this.timer--;
+      if (this.timer <= 0) {
+        this.timer = L.every;
+        if (this.shield) { this.shield--; msgs.push(`${L.name} бьёт, но <em>щит Стража</em> держит удар.`); }
+        else { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; msgs.push(`${L.name} наносит ${d} урона.`); }
+        if (L.boss) this.addShadow();
+        for (let i = 0; i < (L.freeze || 0); i++) { const c = this.freeze(1); if (c && i === 0) msgs.push(`${L.name} <em>сковывает руну льдом.</em>`); }
+      }
+      if (this.touched) this.spreadT = 0;
+      else if (++this.spreadT >= this.cfg.spread) {
+        this.spreadT = 0;
+        for (let i = 0; i < 1 + Math.floor(this.run.whisper / 2); i++) this.spreadShadow();
+      }
+      if (this.checkEnd()) return;
+      if (!this.hasMove()) { this.shuffle(); msgs.push('Руны перемешались: ходов не осталось.'); }
+    }
+
+    checkEnd() {
+      if (this.foeHp <= 0) { this.status = 'win'; return true; }
+      if (this.party <= 0) { this.status = 'lose'; this.reason = 'Отряд выбился из сил.'; return true; }
+      if (this.moves <= 0) { this.status = 'lose'; this.reason = 'Ходы закончились, враг ещё стоит.'; return true; }
+      return false;
+    }
+
+    /* ----- Слабость и устойчивость врага к цветам рун ----- */
+    mult(c) { return c === this.L.weak ? R.weakMul : c === this.L.resist ? R.resistMul : 1; }
+
+    /* ----- Умения героев ----- */
+    heroDesc(i) {
+      const base = this.heroBase(i), L = this.L;
+      if (i === L.weak) return base + (i === 0 || i === 2 ? '. Бьёт по слабости врага: урон ×2' : `. Знает слабость врага: +${R.weakHeroHit} урона`);
+      return base;
+    }
+
+    heroBase(i) {
+      if (i === 0 && this.has('aim')) return 'пять стрел по врагу, 30 урона';
+      if (i === 4 && this.run.whisper >= 7) return 'крадёт 3 хода и даёт свободный обмен, но приносит клетку Тени';
+      if (i === 4 && this.run.whisper >= 4) return 'крадёт ход у врага и 20% заряда у Целительницы, даёт свободный обмен';
+      return DATA.heroes[i].desc;
+    }
+
+    useHero(i) {
+      if (this.status !== 'play' || this.charge[i] < this.need(i)) return null;
+      this.charge[i] = 0;
+      const msgs = [], steps = [], hits = [];
+      if (i === 0) { const n = this.has('aim') ? 5 : 3; const a = 6 * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); } msgs.push(`Следопыт: «${n} стрел — ни одной мимо.» <em>${n * a} урона${this.L.weak === 0 ? ', бьёт по слабости' : ''}.</em>`); }
+      if (i === 1) { this.shield += 2; if (this.has('shoulder')) this.charge[4] += Math.ceil(this.need(4) / 2); msgs.push('Страж поднимает щит: <em>следующие 2 удара врага отражены.</em>'); }
+      if (i === 2) {
+        const cx = 1 + this.rand.int(this.W - 2), cy = 1 + this.rand.int(this.H - 2), cells = [];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cells.push([cx + dx, cy + dy]);
+        const w = 8 * this.mult(2); this.foeHp -= w; hits.push(w);
+        msgs.push('Волшебник: «Фейерверк? Нет. Огненный шар!»');
+        steps.push(...this.resolve(cells, null, msgs), ...this.resolve(null, null, msgs));
+      }
+      if (i === 3) {
+        this.party = Math.min(this.maxP, this.party + 30);
+        let n = 0;
+        for (let y = 0; y < this.H && n < 4; y++) for (let x = 0; x < this.W && n < 4; x++) if (this.shadow[y][x]) { this.shadow[y][x] = false; n++; }
+        steps.push({pop: [], ...this.snapshot()});
+        msgs.push(`Целительница лечит отряд и выжигает ${n} клетки Тени.`);
+      }
+      if (i === 4) {
+        this.free = true;
+        if (this.run.whisper >= 7) { this.timer += 3; this.addShadow(); steps.push({pop: [], ...this.snapshot()}); msgs.push('Ловкач крадёт 3 хода. Его глаза темнеют, и <em>рядом проступает Тень</em>.'); }
+        else if (this.run.whisper >= 4) { this.timer += 1; this.charge[3] = Math.max(0, this.charge[3] - Math.ceil(this.need(3) * 0.2)); msgs.push('Ловкач молча крадёт ход у врага <em>и часть силы у Целительницы</em>.'); }
+        else { this.timer += 2; msgs.push('Ловкач украл у врага 2 хода. <em>Следующий обмен: любые две руны</em>, даже не соседние.'); }
+      }
+      if (i === this.L.weak && i !== 0 && i !== 2) { this.foeHp -= R.weakHeroHit; hits.push(R.weakHeroHit); msgs.push(`${DATA.heroes[i].name} знает слабость врага: <em>+${R.weakHeroHit} урона.</em>`); }
+      this.checkEnd();
+      return {steps, msgs, hits};
+    }
+
+    useRelic() {
+      if (this.status !== 'play' || this.relic < 100) return null;
+      this.relic = 0;
+      const d = R.relicDamage, msgs = [];
+      if (this.cfg.relic === 'health') { this.party -= R.relicHealthCost; msgs.push(`Реликвия вспыхивает: <em>${d} урона</em>, вся Тень выжжена. Отряд платит ${R.relicHealthCost} здоровья.`); }
+      else { this.run.whisper = Math.min(10, this.run.whisper + 1); msgs.push(`Реликвия вспыхивает: <em>${d} урона</em>, вся Тень выжжена. Шёпот Тени растёт до ${this.run.whisper}.`); }
+      this.shadow.forEach(r => r.fill(false));
+      this.foeHp -= d;
+      this.checkEnd();
+      return {steps: [{pop: [], ...this.snapshot()}], msgs, hits: [d]};
+    }
+
+    /* ----- Бустеры ----- */
+    canBoost(id) {
+      const b = DATA.boosters.find(x => x.id === id);
+      return this.status === 'play' && (this.run.boost[id] || 0) > 0 && id !== 'breath' && (!b.pre || this.fresh);
+    }
+
+    useBooster(id) {
+      if (!this.canBoost(id) || id === 'hammer') return null;
+      this.run.boost[id]--;
+      const msgs = [];
+      if (id === 'torch') { this.placeSpecial(this.rand.pick(['row', 'col', 'bomb'])); this.placeSpecial(this.rand.pick(['row', 'col', 'bomb'])); msgs.push('Факел освещает доску: <em>две спецруны.</em>'); }
+      if (id === 'banner') { let i = 0; this.charge.forEach((c, k) => { if (c / this.need(k) < this.charge[i] / this.need(i)) i = k; }); this.charge[i] = this.need(i); msgs.push(`Знамя поднято: <em>${DATA.heroes[i].name} готов к бою.</em>`); }
+      if (id === 'elixir') { this.moves += 5; msgs.push('Эликсир: <em>+5 ходов.</em>'); }
+      if (id === 'staff') { this.shuffle(); msgs.push('Посох ветра перемешал руны.'); }
+      return {steps: [{pop: [], ...this.snapshot()}], msgs};
+    }
+
+    hammer(c) {
+      if (!this.canBoost('hammer')) return null;
+      const [x, y] = c;
+      this.run.boost.hammer--;
+      const msgs = [];
+      if (this.shadow[y][x]) { this.shadow[y][x] = false; msgs.push('Молот гнома раскалывает Тень.'); return {steps: [{pop: [], ...this.snapshot()}], msgs}; }
+      const steps = [...this.resolve([c], null, msgs), ...this.resolve(null, null, msgs)];
+      this.checkEnd();
+      return {steps, msgs};
+    }
+
+    secondWind() {
+      if (this.status !== 'lose') return false;
+      this.moves = Math.max(0, this.moves) + 5;
+      this.party = Math.min(this.maxP, Math.max(0, this.party) + 30);
+      this.status = 'play'; this.reason = '';
+      return true;
+    }
+  }
+
+  /* ---------- Bot: жадный бот для автотеста баланса ---------- */
+  const Bot = {
+    scoreSwap(b, a, c) {
+      const [x1, y1] = a, [x2, y2] = c;
+      const t1 = b.board[y1][x1], t2 = b.board[y2][x2];
+      if (t1.sp === 'falcon' || t2.sp === 'falcon') return 26 + (t1.sp && t2.sp ? 14 : 0);
+      if (t1.sp && t2.sp) return 40;
+      if (MOVABLE(t1.sp) || MOVABLE(t2.sp)) return 18;
+      if (t1.sp && t2.sp) return 40;
+      if (t1.sp === 'star' || t2.sp === 'star') return 30;
+      b.swapRaw(x1, y1, x2, y2);
+      const runs = b.findRuns();
+      let s = 0;
+      if (runs.length) {
+        const cells = new Set();
+        runs.forEach(r => { r.cells.forEach(([x, y]) => cells.add(x + ',' + y)); s += r.cells.length >= 5 ? 14 : r.cells.length === 4 ? 6 : 0; });
+        s += cells.size;
+        if (runs.length > 1) s += 6;
+        cells.forEach(k => {
+          const [x, y] = k.split(',').map(Number);
+          if (b.board[y][x].sp) s += 8;
+          s += b.mult(b.board[y][x].c) - 1;
+          for (const [dx, dy] of DIRS) if (b.inside(x + dx, y + dy) && (b.shadow[y + dy][x + dx] || b.frozen(x + dx, y + dy))) s += 2;
+          s += y / b.H;
+        });
+      }
+      b.swapRaw(x1, y1, x2, y2);
+      return runs.length ? s : 0;
+    },
+
+    bestMove(b) {
+      let best = null, bestS = 0;
+      for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const a = [x, y], c = [x + dx, y + dy];
+        if (b.canSwap(a, c)) continue;
+        const s = Bot.scoreSwap(b, a, c);
+        if (s > bestS) { bestS = s; best = [a, c]; }
+      }
+      return best;
+    },
+
+    // Один бой до конца. useRelic: тратить ли Реликвию.
+    playBattle(b, {useRelic = true} = {}) {
+      let guard = 0;
+      while (b.status === 'play' && guard++ < 200) {
+        for (let i = 0; i < 5; i++) {
+          if (b.charge[i] < b.need(i)) continue;
+          if (i === 3 && b.party > b.maxP * 0.7 && b.shadowCount() < 4) continue;
+          b.useHero(i);
+        }
+        if (b.status !== 'play') break;
+        if (useRelic && b.relic >= 100) {
+          const ok = b.cfg.relic === 'health' ? b.party > 45 : (b.run.whisper < 3 || b.foeHp > b.foeMax * 0.5);
+          if (ok) { b.useRelic(); if (b.status !== 'play') break; }
+        }
+        const m = Bot.bestMove(b);
+        if (!m) { b.shuffle(); continue; }
+        b.swap(m[0], m[1]);
+      }
+      return b.status === 'win';
+    }
+  };
+
+  /* ---------- Симуляции для «Лаборатории» ---------- */
+  // Каждый бой отдельно, базовый набор: без Даров, улучшений и бустеров.
+  function simulateLevel(cfg, level, n, seed) {
+    let wins = 0, movesLeft = 0;
+    const rand = Rng(seed);
+    for (let i = 0; i < n; i++) {
+      const run = {...newRun({}), level};
+      const b = new Battle({cfg, run, up: {}, rand});
+      if (Bot.playBattle(b)) { wins++; movesLeft += b.moves; }
+    }
+    return {wins, n, rate: wins / n, avgMovesLeft: wins ? movesLeft / wins : 0};
+  }
+
+  // Целые Походы: бот берёт случайный Дар после каждой победы, Шёпот копится.
+  function simulateRuns(cfg, n, seed) {
+    const rand = Rng(seed), reached = [0, 0, 0, 0, 0];
+    let whisper = 0;
+    for (let i = 0; i < n; i++) {
+      const run = newRun({});
+      for (;;) {
+        const b = new Battle({cfg, run, up: {}, rand});
+        if (!Bot.playBattle(b)) break;
+        run.level++;
+        if (run.level >= DATA.levels.length) break;
+        run.boons.push(rand.pick(boonChoices(run, {}, rand)).id);
+      }
+      reached[run.level]++; whisper += run.whisper;
+    }
+    return {n, reached, full: reached[DATA.levels.length] / n, avgWhisper: whisper / n};
+  }
+
+  const Core = {Rng, Battle, Bot, newRun, boonChoices, simulateLevel, simulateRuns, DEFAULT_CFG};
+  root.Core = Core;
+  if (typeof module !== 'undefined') module.exports = Core;
+})(typeof window !== 'undefined' ? window : globalThis);
