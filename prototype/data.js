@@ -10,20 +10,79 @@
     ],
 
     heroes: [
-      {id: 'ranger', name: 'Следопыт', color: 0, need: 10, desc: 'три стрелы по врагу, 18 урона'},
-      {id: 'guard', name: 'Страж', color: 1, need: 10, desc: 'щит от 2 ударов врага'},
-      {id: 'wizard', name: 'Волшебник', color: 2, need: 12, desc: 'огненный шар 3×3 по доске и 8 урона'},
-      {id: 'healer', name: 'Целительница', color: 3, need: 10, desc: 'лечит 30 и выжигает 4 клетки Тени'},
-      {id: 'thief', name: 'Ловкач', color: 4, need: 10, desc: 'крадёт 2 хода у врага и даёт свободный обмен любых двух рун'}
+      {id: 'ranger', name: 'Следопыт', color: 0, need: 10, desc: 'три стрелы по врагу, 18 урона', short: '18 урона', icon: 'M7 3c7 3 7 15 0 18M7 3v18M3 12h17M17 9l3 3-3 3'},
+      {id: 'guard', name: 'Страж', color: 1, need: 10, desc: 'щит от 2 ударов врага', short: 'щит ×2', icon: 'M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z'},
+      {id: 'wizard', name: 'Волшебник', color: 2, need: 12, desc: 'огненный шар 3×3 по доске и 8 урона', short: 'взрыв 3×3', icon: 'M4 20h16M7 20l5-17 5 17M10 12h4'},
+      {id: 'healer', name: 'Целительница', color: 3, need: 10, desc: 'лечит 30 и выжигает 4 клетки Тени', short: '+30 жизни', icon: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'},
+      {id: 'thief', name: 'Ловкач', color: 4, need: 10, desc: 'крадёт 2 хода у врага и даёт свободный обмен любых двух рун', short: '+2 хода', icon: 'M15 3l4 4-9 9-3 1 1-3zM6 17l-3 3M8 13l3 3'}
     ],
 
     // Один Поход = 4 боя подряд.
     // ice: вмёрзших рун на старте, iceLayers: слоёв льда у каждой, freeze: сколько рун враг замораживает каждым ударом.
     levels: [
       {name: 'Разбойник с большой дороги', ice: 3, iceLayers: 1, freeze: 0, weak: 0, resist: 1, hp: 300, moves: 15, every: 3, dmg: 12, shadow: 1, eye: '#d9502e', body: '#24382c', embers: 15},
-      {name: 'Стая серых волков', ice: 5, iceLayers: 1, freeze: 1, weak: 2, resist: 3, hp: 465, moves: 17, every: 3, dmg: 15, shadow: 2, eye: '#e2b23a', body: '#3a3f46', embers: 20},
-      {name: 'Каменный великан', ice: 6, iceLayers: 2, freeze: 1, weak: 3, resist: 1, hp: 575, moves: 19, every: 4, dmg: 24, shadow: 3, eye: '#7fd0ff', body: '#4a4a44', embers: 25},
-      {name: 'Призрак Кургана', ice: 4, iceLayers: 2, freeze: 1, weak: 4, resist: 2, hp: 690, moves: 21, every: 3, dmg: 18, shadow: 5, eye: '#b07ae0', body: '#1e1630', embers: 45, boss: true}
+      {name: 'Стая серых волков', ice: 5, iceLayers: 1, freeze: 1, weak: 2, resist: 3, hp: 540, moves: 17, every: 3, dmg: 15, shadow: 2, eye: '#e2b23a', body: '#3a3f46', embers: 20},
+      {name: 'Каменный великан', ice: 6, iceLayers: 2, freeze: 1, weak: 3, resist: 1, hp: 640, moves: 19, every: 4, dmg: 24, shadow: 3, eye: '#7fd0ff', body: '#4a4a44', embers: 25},
+      {name: 'Призрак Кургана', ice: 4, iceLayers: 2, freeze: 1, weak: 4, resist: 2, hp: 810, moves: 21, every: 3, dmg: 18, shadow: 5, eye: '#b07ae0', body: '#1e1630', embers: 45, boss: true}
+    ],
+
+    // Глава 1 кампании: каждый уровень вводит одну механику (Костер: новый паттерн, потом сочетание, потом поворот).
+    // specials: какие спецруны можно создать ('row' = Стрела). preset: спецруны на доске в начале.
+    // heroes / relic / boosters: показывать ли эти системы. spread: растёт ли Тень. phase2: поворот босса.
+    chapter1: [
+      {name: 'Соломенное чучело', hp: 40, moves: 12, every: 99, dmg: 0, shadow: 0, spread: false, eye: '#c9a86a', body: '#6b5a33', embers: 3,
+        specials: [], heroes: false, relic: false, boosters: false,
+        teach: {title: 'Три в ряд', text: 'Меняйте местами соседние руны, чтобы собрать три одинаковые в ряд или столбец. Каждая собранная руна бьёт врага.'}},
+      {name: 'Лесной кабан', hp: 90, moves: 14, every: 4, dmg: 8, shadow: 0, spread: false, eye: '#d9502e', body: '#4a3526', embers: 3,
+        specials: ['row'], preset: ['row'], heroes: false, relic: false, boosters: false,
+        teach: {sp: 'row', title: 'Стрела', text: 'Четыре в ряд дают Стрелу. Соберите её в ряд с рунами того же цвета, и она очистит линию по своим стрелкам: ↔ весь ряд, ↕ весь столбец. Одна Стрела уже ждёт на доске.'}},
+      {name: 'Ворон-разведчик', hp: 120, moves: 14, every: 4, dmg: 8, shadow: 0, spread: false, eye: '#e2b23a', body: '#1c1c24', embers: 4,
+        specials: ['row'], heroes: true, relic: false, boosters: false,
+        teach: {heroes: true, title: 'Герои', text: 'Каждая руна заряжает своего героя: зелёный Лист — Следопыта, серый Камень — Стража, красное Пламя — Волшебника, синяя Вода — Целительницу, жёлтая Звезда — Ловкача. Наведите на героя, и на доске подсветятся его руны. Когда кольцо заполнится, нажмите на героя: умение не тратит ход.'}},
+      {name: 'Лесной разбойник', hp: 150, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, eye: '#d9502e', body: '#2c3a2a', embers: 4,
+        specials: ['row', 'falcon'], preset: ['falcon'], heroes: true, relic: false, boosters: false,
+        teach: {sp: 'falcon', title: 'Сокол', text: 'Квадрат 2×2 даёт Сокола. Соберите его в ряд, и он улетит к краю доски, сметая полосу шириной 3. Две спецруны рядом можно просто поменять местами: выйдет комбо.'}},
+      {name: 'Разбойник с большой дороги', hp: 220, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, weak: 0, resist: 1, eye: '#d9502e', body: '#24382c', embers: 5,
+        specials: ['row', 'falcon'], heroes: true, relic: false, boosters: false,
+        teach: {title: 'Слабость врага', text: 'У каждого врага есть слабость. Руны этого цвета бьют вдвое сильнее, а герой того же цвета бьёт по слабости. Смотрите строку под именем врага.'}},
+      {name: 'Болотник', hp: 285, moves: 16, every: 3, dmg: 11, shadow: 0, spread: false, weak: 3, resist: 2, eye: '#8fd16a', body: '#2f3b26', embers: 5,
+        specials: ['row', 'falcon', 'bomb'], preset: ['bomb'], heroes: true, relic: false, boosters: false,
+        teach: {sp: 'bomb', title: 'Печать', text: 'Руны буквой L или T дают Печать. Соберите её в ряд, и она взорвётся 3×3.'}},
+      {name: 'Тень у старого колодца', hp: 330, moves: 16, every: 3, dmg: 11, shadow: 2, spread: true, weak: 4, resist: 0, eye: '#b07ae0', body: '#1e1630', embers: 5,
+        specials: ['row', 'falcon', 'bomb'], heroes: true, relic: false, boosters: false,
+        teach: {title: 'Тень', text: 'Тень сковывает руны: их нельзя двигать, и они не дают заряд. Если её не трогать, она расползается. Совпадение рядом выжигает её.'}},
+      {name: 'Морозный дух', hp: 345, moves: 17, every: 3, dmg: 12, shadow: 0, spread: false, weak: 2, resist: 3, ice: 5, iceLayers: 1, eye: '#7fd0ff', body: '#2a3a4a', embers: 6,
+        specials: ['row', 'falcon', 'bomb'], heroes: true, relic: false, boosters: false,
+        teach: {ice: true, title: 'Лёд', text: 'Вмёрзшую руну нельзя двигать, и она держит свой столбец. Совпадение рядом или с её участием откалывает слой льда.'}},
+      {name: 'Каменный страж', hp: 370, moves: 18, every: 4, dmg: 16, shadow: 0, spread: false, weak: 3, resist: 1, ice: 3, iceLayers: 1, eye: '#e2b23a', body: '#4a4a44', embers: 6,
+        specials: ['row', 'falcon', 'bomb', 'star'], preset: ['star'], heroes: true, relic: false, boosters: false,
+        teach: {sp: 'star', title: 'Звёздный Свет', text: 'Пять в ряд дают Звёздный Свет. Поменяйте его с любой руной, и он уберёт все руны её цвета. Один уже на доске.'}},
+      {name: 'Курганный призрак', hp: 420, moves: 18, every: 3, dmg: 14, shadow: 3, spread: true, weak: 4, resist: 2, eye: '#b07ae0', body: '#1e1630', embers: 7,
+        heroes: true, relic: true, relicStart: 100, boosters: false,
+        teach: {relic: true, title: 'Реликвия', text: 'Реликвия заряжена. Нажмите «Пробудить»: 45 урона и вся Тень выжжена. Цена: +1 Шёпот Тени, и следующие бои станут мрачнее.'}},
+      {name: 'Стая серых волков', hp: 545, moves: 19, every: 3, dmg: 15, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 1, freeze: 1, eye: '#e2b23a', body: '#3a3f46', embers: 8,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Всё вместе', text: 'Волки замораживают руну каждым ударом. Появились бустеры: Молот, Факел и другие. Ими можно помочь себе, но пройти бой можно и без них.'}},
+      {name: 'Вожак стаи', hp: 740, moves: 22, every: 3, dmg: 16, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 2, freeze: 1, eye: '#ff6a3a', body: '#2a2e35', embers: 15, boss: true,
+        heroes: true, relic: true, boosters: true,
+        phase2: {at: 0.5, weak: 4, resist: 2, freeze: 2, msg: 'Вожак в ярости! <em>Слабость сменилась: теперь бейте Звездой.</em> Удары замораживают 2 руны.'},
+        teach: {title: 'Босс главы', text: 'На половине жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.'}}
+    ],
+
+    // Достижения. kind: embers — Угли, unlock — открывает режим или контент, trophy — знак на профиле (не продаётся).
+    // stat: счётчик в META.stats, need: сколько нужно. Или check: особое условие (см. ui.js).
+    achievements: [
+      {id: 'first', name: 'Первые шаги', desc: 'Пройти первый уровень главы', stat: 'ch1won', need: 1, reward: {kind: 'embers', n: 5, text: '+5 Углей'}},
+      {id: 'arrows', name: 'Меткий глаз', desc: 'Запустить 15 Стрел', stat: 'row', need: 15, reward: {kind: 'embers', n: 10, text: '+10 Углей'}},
+      {id: 'falcons', name: 'Сокольничий', desc: 'Запустить 10 Соколов', stat: 'falcon', need: 10, reward: {kind: 'embers', n: 10, text: '+10 Углей'}},
+      {id: 'ice', name: 'Ледокол', desc: 'Разбить 30 льдин до конца', stat: 'ice', need: 30, reward: {kind: 'embers', n: 15, text: '+15 Углей'}},
+      {id: 'weak', name: 'Слабое место', desc: 'Нанести 500 урона по слабостям врагов', stat: 'weak', need: 500, reward: {kind: 'embers', n: 20, text: '+20 Углей'}},
+      {id: 'team', name: 'Весь отряд', desc: 'Применить умения всех пяти героев в одном бою', stat: 'team', need: 1, reward: {kind: 'embers', n: 15, text: '+15 Углей'}},
+      {id: 'ch1', name: 'Глава 1 пройдена', desc: 'Победить Вожака стаи', stat: 'ch1boss', need: 1, reward: {kind: 'unlock', id: 'run', text: 'Открывает режим «Поход»'}},
+      {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, reward: {kind: 'trophy', text: 'Трофей и рамка портрета «Знаток тропы» + 40 Углей'}},
+      {id: 'pure', name: 'Чистые руки', desc: 'Победить Вожака стаи, ни разу не пробудив Реликвию', stat: 'pureBoss', need: 1, reward: {kind: 'trophy', text: 'Трофей «Чистые руки»'}},
+      {id: 'run', name: 'Первый Поход', desc: 'Пройти Поход из четырёх боёв', stat: 'runsWon', need: 1, reward: {kind: 'unlock', id: 'ch2', text: 'Открывает Главу 2 (в разработке)'}},
+      {id: 'shadow', name: 'Тронутый Тенью', desc: 'Пройти Поход с Шёпотом Тени 8 и выше', stat: 'darkRun', need: 1, reward: {kind: 'trophy', text: 'Скин отряда «Тронутые Тенью» (не продаётся)'}}
     ],
 
     boons: [
@@ -69,7 +128,10 @@
       weakHeroHit: 15,         // герой без атаки бьёт по слабости врага
       relicDamage: 45,           // фиксированный удар, иначе жизни врагов не влияют на баланс
       relicHealthCost: 25,      // вариант «Реликвия платит здоровьем»
-      runConsolationEmbers: 10
+      runConsolationEmbers: 10,
+      starMoves: [0.12, 0.3],   // доля оставшихся ходов для ★★ и ★★★
+      ch1BossStars: 27,         // звёзд на уровнях 1–11, чтобы открыть босса главы (из 33)
+      ch1AllStarsEmbers: 40     // награда за все 36 звёзд главы
     },
 
     // Варианты механик для панели «Лаборатория». Первый вариант каждого — базовый.

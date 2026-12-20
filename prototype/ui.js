@@ -13,8 +13,10 @@ const QUIPS = {
 };
 
 /* ---------- мета-прогресс: живёт в браузере ---------- */
-let META = {embers: 0, up: {}, stats: {runs: 0, levels: 0, best: 0, boosters: 0, bought: 0, relic: 0}, cfg: {}};
+let META = {embers: 0, up: {}, stats: {runs: 0, levels: 0, best: 0, boosters: 0, bought: 0, relic: 0}, cfg: {}, mode: 'chapter', ch1: 0, ch1stars: []};
 try { const m = JSON.parse(localStorage.getItem('tropa-meta') || 'null'); if (m) META = {...META, ...m, stats: {...META.stats, ...m.stats}, cfg: m.cfg || {}}; } catch (e) {}
+// С v13 основа — правила Candy Crush; старые режимы остаются в переключателе для сравнения.
+if (META.spBase !== 13) { META.spMode = 'cc'; META.spBase = 13; }
 const saveMeta = () => { try { localStorage.setItem('tropa-meta', JSON.stringify(META)); } catch (e) {} };
 const upL = id => META.up[id] || 0;
 const cfg = () => ({...DEFAULT_CFG, ...META.cfg});
@@ -23,16 +25,39 @@ let run, B, busy = false, sel = null, hammer = false, els = new Map(), runCfg = 
 const boardEl = $('board');
 
 /* ---------- отрисовка доски ---------- */
+/* ---------- руны-самоцветы ----------
+   У каждой стихии своя форма (её узнают и без цвета), объём через градиент, блик и резной знак.
+   Градиенты gg0..gg4 лежат в скрытом <svg> в index.html. */
+const GEM = [
+  {shape: 'M24 3C39 10 45 25 24 45C3 25 9 10 24 3Z', mark: 'M24 11V37M24 19l-6-5M24 26l7-5M24 32l-6-4'},                  // Лист: лист-изумруд
+  {shape: 'M24 3L42 13.5V34.5L24 45L6 34.5V13.5Z', mark: 'M13 32l7.5-12 5 7 3-4 6.5 9'},                                 // Камень: гранёный шестигранник
+  {shape: 'M24 2C31 11 41 18 39 31C37.5 40 31 45.5 24 45.5S10.5 40 9 31C8 23 14 19 17.5 11.5C20 17 22 19 24.5 19.5C23 13 22 8 24 2Z', mark: 'M24 41c-5 0-8-3.5-7.5-8 .4-3.5 3-5 4.5-8 1 3 3.5 4 4 2 3 3 5 5.5 4.5 8.5-.5 3.5-2.5 5.5-5.5 5.5z'}, // Пламя: огненный кристалл
+  {shape: 'M24 4A20 20 0 1 1 23.99 4Z', mark: 'M11 22q3.25-4 6.5 0t6.5 0 6.5 0 6.5 0M11 29q3.25-4 6.5 0t6.5 0 6.5 0 6.5 0'}, // Вода: жемчужина
+  {shape: 'M24 2.5L30.5 17L46 18.5L34.2 29L37.5 44.5L24 36.5L10.5 44.5L13.8 29L2 18.5L17.5 17Z', mark: 'M24 13l3 7 7.5.7-5.6 5 1.6 7.3L24 29.3 17.5 33l1.6-7.3-5.6-5 7.5-.7z'} // Звезда: звезда-топаз
+];
+function gem(c, dim) {
+  const g = GEM[c];
+  return `<svg class="gem" viewBox="0 0 48 48" aria-hidden="true"><path d="${g.shape}" fill="url(#gg${c})" stroke="url(#gr${c})" stroke-width="1.6" stroke-linejoin="round"/>`
+    + `<path d="${g.mark}" fill="${c === 2 || c === 4 ? '#fff5' : 'none'}" stroke="#0005" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 1)"/>`
+    + `<path d="${g.mark}" fill="${c === 2 || c === 4 ? '#ffffff40' : 'none'}" stroke="#ffffffd0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<ellipse cx="17" cy="14" rx="7" ry="4" fill="#fff" opacity=".45" transform="rotate(-30 17 14)"/>${dim ? '<path d="' + g.shape + '" fill="#0006"/>' : ''}</svg>`;
+}
 function tileHTML(t) {
-  if (t.sp === 'star') return `<div class="st"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#fff"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3" stroke="#fff" stroke-width="2"/></svg></div>`;
-  let sp = '';
-  // Стрела: направление выбирает свайп, поэтому значок показывает обе оси.
-  if (t.sp === 'row' || t.sp === 'col') sp = `<svg class="sp" viewBox="0 0 24 24"><path d="M1.5 12h21M12 1.5v21M4.5 9l-3 3 3 3M19.5 9l3 3-3 3M9 4.5l3-3 3 3M9 19.5l3 3 3-3" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  if (t.sp === 'bomb') sp = `<svg class="sp" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="#fff" stroke-width="1.8" fill="none" stroke-dasharray="3 2"/><path d="M12 .5v3M12 20.5v3M.5 12h3M20.5 12h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-  if (t.sp === 'falcon') return `<div class="st" style="background:${COL[t.c]}"><svg viewBox="0 0 24 24"><path d="M2 9c3 0 6 1 8 3 1-3 4-6 9-7-1 3-3 5-5 6 3 0 6 1 8 3-4 1-8 1-11 0l-3 5-1-5C5 13 3 11 2 9z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg><svg class="sp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" stroke="#fff" stroke-width="1.4" fill="none" stroke-dasharray="2 3"/></svg></div>`;
-  const fill = t.c === 2 || t.c === 4 ? '#fff' : 'none';
   const ice = t.ice ? `<div class="ice l${t.ice}"><svg viewBox="0 0 24 24"><path d="M4 6l5 4-2 6M20 5l-6 5 3 7M12 2v6" stroke="#fff" stroke-width=".9" fill="none" opacity="${t.ice > 1 ? .35 : .9}"/></svg></div>` : '';
-  return `<div class="st" style="background:${COL[t.c]}"><svg viewBox="0 0 24 24"><path d="${D.colors[t.c].glyph}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" fill="${fill}" fill-opacity=".85"/></svg>${sp}${ice}</div>`;
+  // Звёздный Свет: радужная сфера с лучами.
+  if (t.sp === 'star') return `<div class="st orb"><svg class="gem" viewBox="0 0 48 48"><defs><radialGradient id="orbHi" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff0"/></radialGradient></defs><circle cx="24" cy="24" r="17" fill="url(#orbHi)"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>${ice}</div>`;
+  let sp = '';
+  // Стрела: направление выбирает свайп, поэтому стрелы смотрят во все четыре стороны.
+  if ((t.sp === 'row' || t.sp === 'col') && META.spMode === 'cc') {
+    // В режиме Candy Crush направление зафиксировано: рисуем двойную стрелу по оси.
+    const d = t.sp === 'row' ? 'M6 24h36M11 19l-5 5 5 5M37 19l5 5-5 5M6 16h36M6 32h36' : 'M24 6v36M19 11l5-5 5 5M19 37l5 5 5-5M16 6v36M32 6v36';
+    sp = `<svg class="sp arrows" viewBox="0 0 48 48"><g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${d}" stroke="#1a1405" stroke-width="6"/><path d="${d}" stroke="#ffe9a0" stroke-width="3"/></g></svg>`;
+  } else if (t.sp === 'row' || t.sp === 'col') sp = `<svg class="sp arrows" viewBox="0 0 48 48"><g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 24h36M24 6v36M11 19l-5 5 5 5M37 19l5 5-5 5M19 11l5-5 5 5M19 37l5 5 5-5" stroke="#1a1405" stroke-width="6"/><path d="M6 24h36M24 6v36M11 19l-5 5 5 5M37 19l5 5-5 5M19 11l5-5 5 5M19 37l5 5 5-5" stroke="#ffe9a0" stroke-width="3"/></g><circle cx="24" cy="24" r="4" fill="#ffe9a0" stroke="#1a1405" stroke-width="2"/></svg>`;
+  // Печать: каменное кольцо-печать с насечками вокруг самоцвета.
+  if (t.sp === 'bomb') sp = `<svg class="sp seal" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="#1a1405" stroke-width="6"/><circle cx="24" cy="24" r="21" fill="none" stroke="#e2b23a" stroke-width="3.2" stroke-dasharray="6 3.2"/><g fill="#ffe9a0" stroke="#1a1405" stroke-width="1.5"><path d="M24 0l3 5h-6z"/><path d="M24 48l-3-5h6z"/><path d="M0 24l5-3v6z"/><path d="M48 24l-5 3v-6z"/></g></svg>`;
+  // Сокол: птица поверх притушенного самоцвета.
+  if (t.sp === 'falcon') return `<div class="st">${gem(t.c, true)}<svg class="sp bird2" viewBox="0 0 24 24"><path d="M2 9c3 0 6 1 8 3 1-3 4-6 9-7-1 3-3 5-5 6 3 0 6 1 8 3-4 1-8 1-11 0l-3 5-1-5C5 13 3 11 2 9z" fill="#fff" stroke="#1a1405" stroke-width="1.2" stroke-linejoin="round"/></svg>${ice}</div>`;
+  return `<div class="st">${gem(t.c)}${sp}${ice}</div>`;
 }
 
 function render(snap) {
@@ -42,7 +67,7 @@ function render(snap) {
     const t = snap.board[y][x]; if (!t) continue;
     seen.add(t.id);
     let e = els.get(t.id);
-    const key = t.c + ':' + t.sp + ':' + (t.ice || 0);
+    const key = t.c + ':' + t.sp + ':' + (t.ice || 0) + (t.sp === 'row' || t.sp === 'col' ? ':' + (META.spMode === 'cc' ? 'cc' : '') : '');
     if (!e) {
       e = document.createElement('div'); e.className = 'tile';
       e.style.left = (x * 100 / W) + '%';
@@ -50,11 +75,17 @@ function render(snap) {
       box.appendChild(e); els.set(t.id, e);
       e.offsetHeight;
     }
-    if (e.dataset.k !== key) { e.innerHTML = tileHTML(t); e.dataset.k = key; e.classList.toggle('star', t.sp === 'star'); }
+    if (e.dataset.k !== key) {
+      e.innerHTML = tileHTML(t); e.dataset.k = key; e.classList.toggle('star', t.sp === 'star');
+      // Спецруна «живёт» по своей стихии: пламя мерцает, вода колышется, лист качается.
+      const live = t.sp && t.sp !== 'star' && t.sp !== 'used';
+      e.classList.toggle('spc', !!live);
+      for (let k = 0; k < 5; k++) e.classList.toggle('el' + k, !!live && t.c === k);
+    }
     const fromY = e.dataset.y != null ? +e.dataset.y : (snap.spawn[t.id] ?? y);
     // Чем дальше падает руна, тем дольше летит: так каскад читается глазом.
     e.style.setProperty('--fall', (0.16 + 0.055 * Math.max(0, y - fromY)).toFixed(3) + 's');
-    e.dataset.y = y; e.dataset.x = x;
+    e.dataset.y = y; e.dataset.x = x; e.dataset.c = t.sp === 'star' ? -1 : t.c;
     e.style.left = (x * 100 / W) + '%';
     e.style.top = (y * 100 / H) + '%';
     e.classList.toggle('sel', !!sel && sel[0] === x && sel[1] === y);
@@ -70,30 +101,91 @@ function render(snap) {
 // Каждый эффект здесь — заготовка под Unity: см. раздел GDD «Визуальные эффекты и перенос на Unity».
 const fxEl = () => $('fx');
 function cellPos(x, y) { return {l: (x + 0.5) * 100 / B.W, t: (y + 0.5) * 100 / B.H}; }
-function burst(x, y, color, n, kind) {
-  if (reduce) return;
-  const {l, t} = cellPos(x, y);
-  for (let i = 0; i < n; i++) {
-    const d = document.createElement('div'); d.className = 'shard' + (kind ? ' ' + kind : '');
-    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 40;
-    d.style.cssText = `left:${l}%;top:${t}%;background:${color};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px;--rot:${Math.random() * 360}deg`;
-    fxEl().appendChild(d); setTimeout(() => d.remove(), 650);
-  }
+// Стихии рун: у каждой свои частицы и своё «облачко» при разрушении.
+// Лист — листья кружатся и опадают, Камень — камешки и пыль, Пламя — искры летят вверх,
+// Вода — капли по дуге и круги, Звезда — мерцающая пыль. Лёд — осколки и иней.
+const ELEM = [
+  {cls: 'leaf', colors: ['#7fd86a', '#3f8f36', '#b6ea8a'], puff: null},
+  {cls: 'pebble', colors: ['#a3a9b1', '#6e737b', '#cfd3d8'], puff: 'dust'},
+  {cls: 'ember', colors: ['#ffe17a', '#ff9a3a', '#ff5a2a'], puff: 'glow'},
+  {cls: 'drop', colors: ['#9fdcff', '#3f9be0', '#e0f5ff'], puff: 'ripple'},
+  {cls: 'spark', colors: ['#fff6c0', '#ffd35a', '#ffffff'], puff: 'twinkle'}
+];
+const FROST = {cls: 'frost', colors: ['#e6f7ff', '#bfe6ff', '#ffffff'], puff: 'mist'};
+const rnd = (a, b) => a + Math.random() * (b - a);
+function particle(l, t, el, power) {
+  const d = document.createElement('div'), k = el.cls;
+  let dx, dy;
+  if (k === 'ember') { dx = rnd(-18, 18); dy = rnd(-70, -35) * power; }
+  else if (k === 'pebble') { dx = rnd(-40, 40) * power; dy = rnd(-25, 10); }
+  else { const a = rnd(0, Math.PI * 2), r = rnd(25, 55) * power; dx = Math.cos(a) * r; dy = Math.sin(a) * r; }
+  d.className = 'pt ' + k;
+  d.style.cssText = `left:${l}%;top:${t}%;--col:${el.colors[Math.floor(Math.random() * el.colors.length)]};--dx:${dx}px;--dy:${dy}px;--rot:${rnd(-360, 360)}deg;--s:${rnd(.7, 1.3)}`;
+  fxEl().appendChild(d); setTimeout(() => d.remove(), 1000);
 }
+function puff(l, t, el, size) {
+  if (!el.puff) return;
+  const d = document.createElement('div'); d.className = 'puff ' + el.puff;
+  d.style.cssText = `left:${l}%;top:${t}%;width:${(size || 1) * 100 / B.W}%;--col:${el.colors[1]}`;
+  fxEl().appendChild(d); setTimeout(() => d.remove(), 800);
+}
+function elemBurst(x, y, c, n, opt = {}) {
+  if (reduce) return;
+  const el = c === 'frost' ? FROST : ELEM[c] || ELEM[4], {l, t} = cellPos(x, y);
+  for (let i = 0; i < n; i++) particle(l, t, el, opt.power || 1);
+  if (!opt.noPuff) puff(l, t, el, opt.size);
+}
+// Старое имя оставлено для вызовов из других мест.
+function burst(x, y, color, n, kind) { elemBurst(x, y, kind === 'frost' ? 'frost' : COL.indexOf(color), n); }
 function beam(f) {
-  const d = document.createElement('div'), W = B.W, H = B.H;
-  if (f.sp === 'row') { d.className = 'beam h'; d.style.cssText = `top:${f.y * 100 / H}%;height:${100 / H}%`; }
-  else if (f.sp === 'col') { d.className = 'beam v'; d.style.cssText = `left:${f.x * 100 / W}%;width:${100 / W}%`; }
-  else if (f.sp === 'bomb') { const {l, t} = cellPos(f.x, f.y); d.className = 'ring'; d.style.cssText = `left:${l}%;top:${t}%;width:${300 / W}%`; }
-  else if (f.sp === 'falcon') {
-    d.className = 'streak';
+  const d = document.createElement('div'), W = B.W, H = B.H, el = ELEM[f.c] || ELEM[4];
+  d.style.setProperty('--ec', el.colors[0]); d.style.setProperty('--ec2', el.colors[1]);
+  // Вдоль линии удара летят частицы стихии спецруны.
+  const trail = cells => { if (!reduce) cells.forEach(([x, y], k) => setTimeout(() => elemBurst(x, y, f.c, 2, {noPuff: true, power: .7}), k * 18)); };
+  if ((f.sp === 'row' || f.sp === 'col') && (f.dx || f.dy)) {
+    // Стрела, пущенная в одну сторону: луч от клетки до края.
+    const path = []; for (let k = 0; B.inside(f.x + f.dx * k, f.y + f.dy * k); k++) path.push([f.x + f.dx * k, f.y + f.dy * k]);
+    const x0 = Math.min(f.x, path.at(-1)[0]), x1 = Math.max(f.x, path.at(-1)[0]) + 1, y0 = Math.min(f.y, path.at(-1)[1]), y1 = Math.max(f.y, path.at(-1)[1]) + 1;
+    d.className = 'beam part ' + (f.dx ? 'h' : 'v') + ' el' + f.c;
+    d.style.cssText += `;left:${x0 * 100 / W}%;top:${y0 * 100 / H}%;width:${(x1 - x0) * 100 / W}%;height:${(y1 - y0) * 100 / H}%;--o:${f.dx > 0 ? 'left' : f.dx < 0 ? 'right' : 'center'} ${f.dy > 0 ? 'top' : f.dy < 0 ? 'bottom' : 'center'}`;
+    trail(path);
+  }
+  else if (f.sp === 'row') { d.className = 'beam h el' + f.c; d.style.cssText += `;top:${f.y * 100 / H}%;height:${100 / H}%`; trail(Array.from({length: W}, (_, x) => [x, f.y]).sort((a, b) => Math.abs(a[0] - f.x) - Math.abs(b[0] - f.x))); }
+  else if (f.sp === 'col') { d.className = 'beam v el' + f.c; d.style.cssText += `;left:${f.x * 100 / W}%;width:${100 / W}%`; trail(Array.from({length: H}, (_, y) => [f.x, y]).sort((a, b) => Math.abs(a[1] - f.y) - Math.abs(b[1] - f.y))); }
+  else if (f.sp === 'bomb') {
+    const {l, t} = cellPos(f.x, f.y); d.className = 'shock el' + f.c; d.style.cssText += `;left:${l}%;top:${t}%;width:${300 / W}%`;
+    if (!reduce) { for (let k = 0; k < 10; k++) particle(l, t, el, 1.6); puff(l, t, el, 3); }
+  }
+  else if (f.sp === 'falcon' && (f.dx || f.dy)) {
+    d.className = 'streak el' + f.c;
     const x0 = f.dx > 0 ? f.x : f.dx < 0 ? 0 : f.x - 1, x1 = f.dx > 0 ? W : f.dx < 0 ? f.x + 1 : f.x + 2;
     const y0 = f.dy > 0 ? f.y : f.dy < 0 ? 0 : f.y - 1, y1 = f.dy > 0 ? H : f.dy < 0 ? f.y + 1 : f.y + 2;
-    d.style.cssText = `left:${Math.max(0, x0) * 100 / W}%;top:${Math.max(0, y0) * 100 / H}%;width:${(Math.min(W, x1) - Math.max(0, x0)) * 100 / W}%;height:${(Math.min(H, y1) - Math.max(0, y0)) * 100 / H}%;--dir:${f.dx ? (f.dx > 0 ? 'to right' : 'to left') : (f.dy > 0 ? 'to bottom' : 'to top')}`;
+    d.style.cssText += `;left:${Math.max(0, x0) * 100 / W}%;top:${Math.max(0, y0) * 100 / H}%;width:${(Math.min(W, x1) - Math.max(0, x0)) * 100 / W}%;height:${(Math.min(H, y1) - Math.max(0, y0)) * 100 / H}%;--dir:${f.dx ? (f.dx > 0 ? 'to right' : 'to left') : (f.dy > 0 ? 'to bottom' : 'to top')}`;
+    const path = []; for (let k = 0; ; k++) { const x = f.x + f.dx * k, y = f.y + f.dy * k; if (!B.inside(x, y)) break; path.push([x, y]); }
+    trail(path);
+    // Сам сокол пролетает по полосе.
+    if (!reduce) {
+      const bird = document.createElement('div'); bird.className = 'bird';
+      const a = cellPos(f.x, f.y), b = cellPos(path.at(-1)[0] + f.dx, path.at(-1)[1] + f.dy);
+      bird.style.cssText = `left:${a.l}%;top:${a.t}%;--tx:${(b.l - a.l)}cqw;--ty:${(b.t - a.t)}cqh;--r:${f.dx > 0 ? 0 : f.dx < 0 ? 180 : f.dy > 0 ? 90 : -90}deg`;
+      bird.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 9c3 0 6 1 8 3 1-3 4-6 9-7-1 3-3 5-5 6 3 0 6 1 8 3-4 1-8 1-11 0l-3 5-1-5C5 13 3 11 2 9z" fill="#fff"/></svg>';
+      fxEl().appendChild(bird); setTimeout(() => bird.remove(), 500);
+    }
   }
-  else if (f.sp === 'star') { d.className = 'flash'; }
+  else if (f.sp === 'star') { d.className = 'flash'; if (!reduce) for (let k = 0; k < 24; k++) particle(rnd(5, 95), rnd(5, 95), ELEM[4], .8); }
   else return;
-  fxEl().appendChild(d); setTimeout(() => d.remove(), 600);
+  fxEl().appendChild(d); setTimeout(() => d.remove(), 650);
+}
+// Заряд летит с руны к её герою: так видно, кого заряжает какой цвет.
+function chargeOrb(tileEl, c) {
+  if (reduce || B.L.heroes === false) return;
+  const to = document.querySelector(`.hero[data-h="${c}"] .ring`); if (!to) return;
+  const a = tileEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const o = document.createElement('div'); o.className = 'orb'; o.style.background = COL[c];
+  o.style.left = (a.left + a.width / 2) + 'px'; o.style.top = (a.top + a.height / 2) + 'px';
+  document.body.appendChild(o);
+  requestAnimationFrame(() => { o.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.5)`; o.style.opacity = '.2'; });
+  setTimeout(() => { o.remove(); to.classList.remove('gain'); to.offsetWidth; to.classList.add('gain'); }, 480);
 }
 function shake(strength) {
   if (reduce) return;
@@ -105,29 +197,78 @@ async function play(steps) {
   for (const s of steps) {
     if (s.pop.length || (s.cracked && s.cracked.length)) {
       (s.fx || []).forEach(beam);
+      if (s.dmg > 0) strike(s);
+      let orbs = 0;
       s.pop.forEach(id => {
         const e = els.get(id); if (!e) return;
         e.classList.add('pop');
         const c = +e.dataset.k.split(':')[0];
-        burst(+e.dataset.x, +e.dataset.y, COL[c], s.pop.length > 12 ? 2 : 4);
+        if (orbs++ < 10 && !e.dataset.k.includes('star')) chargeOrb(e, c);
+        elemBurst(+e.dataset.x, +e.dataset.y, c, s.pop.length > 12 ? 2 : 5, {noPuff: s.pop.length > 8 && Math.random() < .6});
       });
-      (s.cracked || []).forEach(c => { burst(c.x, c.y, '#d8f3ff', 7, 'frost'); const e = [...els.values()].find(el => +el.dataset.x === c.x && +el.dataset.y === c.y); e?.classList.add('crack'); setTimeout(() => e?.classList.remove('crack'), 300); });
+      (s.cracked || []).forEach(c => { elemBurst(c.x, c.y, 'frost', c.left ? 6 : 10, {power: c.left ? .8 : 1.2}); const e = [...els.values()].find(el => +el.dataset.x === c.x && +el.dataset.y === c.y); e?.classList.add('crack'); setTimeout(() => e?.classList.remove('crack'), 300); });
       const big = (s.fx || []).some(f => f.sp === 'star' || f.sp === 'falcon' || f.sp === 'bomb') || s.cascade >= 3;
       if (big) shake(s.cascade >= 4 || (s.fx || []).some(f => f.sp === 'star') ? 2 : 1);
       await sleep(s.fx && s.fx.length ? 260 : 200);
     }
     render(s);
-    if (s.dmg > 0) hitFoe(s.dmg, s.wk);
+    if (s.dmg > 0 && !s.pop.length) hitFoe(s.dmg, s.wk);
     ui();
     await sleep(s.pop.length ? 230 : 160);
   }
 }
 
-function hitFoe(d, wk) {
-  const f = $('foe'); f.classList.remove('hit'); f.offsetWidth; f.classList.add('hit');
-  // Урон по слабости показываем цветом слабой руны, чтобы связь цвета и урона была видна сразу.
-  if (wk >= 1) floatText(`-${Math.round(d)} ×2!`, COL[B.L.weak], true);
-  else floatText('-' + Math.round(d));
+// Удар по врагу (Swink: снаряд, вспышка, отдача, цифра, полоска HP с «хвостом»).
+const SHOT_MS = 340;
+function strike(s) {
+  const counts = {}, tiles = [];
+  s.pop.forEach(id => { const e = els.get(id); if (!e) return; const c = +e.dataset.k.split(':')[0]; if (c >= 0 && c < 5) { counts[c] = (counts[c] || 0) + 1; tiles.push([e, c]); } });
+  const main = s.wk >= 1 ? B.L.weak : +(Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || [4])[0];
+  const big = s.wk >= 1 || s.dmg >= 40;
+  if (!reduce) {
+    // Не больше четырёх снарядов: из каждой стихии, которая участвовала в ударе.
+    const pick = [], seen = new Set();
+    tiles.forEach(t => { if (!seen.has(t[1])) { seen.add(t[1]); pick.push(t); } });
+    for (const t of tiles) { if (pick.length >= 4) break; if (!pick.includes(t)) pick.push(t); }
+    pick.slice(0, 4).forEach(([e, c], k) => shot(e.getBoundingClientRect(), c, big && c === main, k * 40));
+  }
+  setTimeout(() => hitFoe(s.dmg, s.wk, main), reduce ? 0 : SHOT_MS);
+}
+function shot(a, c, big, delay) {
+  const to = $('fport').getBoundingClientRect();
+  const o = document.createElement('div'); o.className = 'shot' + (big ? ' big' : ''); o.style.setProperty('--hc', ELEM[c] ? ELEM[c].colors[0] : COL[c]);
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = to.left + to.width / 2 + rnd(-8, 8), y1 = to.top + to.height / 2 + rnd(-8, 8);
+  o.style.left = x0 + 'px'; o.style.top = y0 + 'px';
+  document.body.appendChild(o);
+  // Дуга: снаряд сначала уходит вбок, потом летит в портрет.
+  const mx = (x1 - x0) / 2 + rnd(-60, 60), my = (y1 - y0) / 2 - 40;
+  o.animate([{transform: 'translate(0,0) scale(.6)', opacity: .9}, {transform: `translate(${mx}px,${my}px) scale(1.1)`, opacity: 1, offset: .45}, {transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.7)`, opacity: 1}],
+    {duration: SHOT_MS - delay, delay, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'both'}).onfinish = () => o.remove();
+}
+function hitFoe(d, wk, c) {
+  if (d <= 0) return;
+  const weak = wk >= 1, big = weak || d >= 40, col = c != null && ELEM[c] ? ELEM[c].colors[0] : weak ? COL[B.L.weak] : '#ffd2a8';
+  B.shownHp = Math.max(B.foeHp, (B.shownHp ?? B.foeMax) - d);
+  const f = $('foe'), p = $('fport');
+  f.style.setProperty('--hc', col);
+  f.classList.remove('hit', 'hit2'); p.classList.remove('struck', 'struck2'); f.offsetWidth;
+  f.classList.add(big ? 'hit2' : 'hit'); p.classList.add(big ? 'struck2' : 'struck');
+  const bar = $('foeHp').parentElement; bar.classList.add('flash'); setTimeout(() => bar.classList.remove('flash'), 160);
+  if (!reduce) {
+    const sl = document.createElement('div'); sl.className = 'slash'; sl.style.setProperty('--a', rnd(-55, -20) * (Math.random() < .5 ? 1 : -1) + 'deg');
+    p.appendChild(sl); setTimeout(() => sl.remove(), 400);
+    for (let k = 0; k < (big ? 10 : 5); k++) {
+      const sp = document.createElement('div'), a = Math.random() * 6.28, r = rnd(22, big ? 52 : 36);
+      sp.className = 'spark2'; sp.style.setProperty('--sx', Math.cos(a) * r + 'px'); sp.style.setProperty('--sy', Math.sin(a) * r + 'px');
+      p.appendChild(sp); setTimeout(() => sp.remove(), 500);
+    }
+  }
+  const n = document.createElement('div'); n.className = 'fdmg' + (big ? ' big' : '');
+  n.innerHTML = `−${Math.round(d)}${weak ? '<small>×2!</small>' : ''}`;
+  n.style.left = (40 + rand.int(30)) + '%';
+  p.appendChild(n); setTimeout(() => n.remove(), 950);
+  ui();
+  if (B.shownHp <= 0) setTimeout(() => p.classList.add('dead'), 120);
 }
 
 function floatText(txt, color, big) {
@@ -136,24 +277,42 @@ function floatText(txt, color, big) {
   boardEl.appendChild(f); setTimeout(() => f.remove(), 900);
 }
 
+// Число жизней врага «скатывается» к новому значению, а не прыгает.
+let hpAnim = {v: null, raf: 0};
+function countHp(to) {
+  const el = $('foeHpTxt'), from = hpAnim.v == null || reduce ? to : hpAnim.v;
+  cancelAnimationFrame(hpAnim.raf);
+  const t0 = performance.now(), dur = 380;
+  const step = () => { const k = Math.max(0, Math.min(1, (performance.now() - t0) / dur)); hpAnim.v = from + (to - from) * (1 - (1 - k) ** 3); el.textContent = `${Math.ceil(hpAnim.v)} / ${B.foeMax}`; if (k < 1) hpAnim.raf = requestAnimationFrame(step); };
+  if (from === to) { hpAnim.v = to; el.textContent = `${Math.ceil(to)} / ${B.foeMax}`; } else hpAnim.raf = requestAnimationFrame(step);
+}
 function say(html) { $('log').innerHTML = html; }
 function sayAll(msgs, fallback) { if (msgs && msgs.length) say(msgs.join(' ')); else if (fallback) say(fallback); }
 
 /* ---------- панель состояния ---------- */
 function ui() {
   const L = B.L;
-  $('foeHp').style.width = Math.max(0, B.foeHp / B.foeMax * 100) + '%';
-  $('foeHpTxt').textContent = `${Math.max(0, Math.ceil(B.foeHp))} / ${B.foeMax}`;
-  $('foeTimer').textContent = B.timer <= 1 ? 'ударит после хода' : `удар через ${B.timer}`;
+  $('foeGoal').innerHTML = goalLine(L);
+  const shown = Math.max(0, B.shownHp ?? B.foeHp), w = shown / B.foeMax * 100 + '%';
+  $('foeHp').style.width = w; $('foeHpLag').style.width = w;
+  countHp(shown);
+  $('foeTimer').textContent = !L.dmg ? 'не бьёт' : B.timer <= 1 ? 'ударит после хода' : `удар через ${B.timer}`;
   $('partyHp').style.width = Math.max(0, B.party / B.maxP * 100) + '%';
   $('partyTxt').innerHTML = `<b>${Math.max(0, Math.round(B.party))}</b>`;
   $('shieldTxt').textContent = B.shield ? `Щит ×${B.shield}` : '';
   $('moves').textContent = B.moves;
   boardEl.classList.toggle('w3', run.whisper >= 3); boardEl.classList.toggle('w6', run.whisper >= 6); boardEl.classList.toggle('hammer', hammer);
+  // Герой = портрет + руна, которая его заряжает, + счётчик + что даст нажатие.
   $('heroes').innerHTML = D.heroes.map((h, i) => {
-    const p = Math.min(100, B.charge[i] / B.need(i) * 100), ready = p >= 100;
+    const need = B.need(i), have = Math.min(need, B.charge[i]), p = have / need * 100, ready = have >= need;
     const tag = i === B.L.weak ? '<i class="tag weak">×2</i>' : i === B.L.resist ? '<i class="tag res">×½</i>' : '';
-    return `<button class="hero${ready ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${ready && !busy && B.status === 'play' ? '' : 'disabled'} style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: ${B.heroDesc(i)}" title="${B.heroDesc(i)}"><span class="ring"><span><svg viewBox="0 0 24 24"><path d="${D.colors[i].glyph}" stroke="#fff" stroke-width="2" fill="none"/></svg></span></span>${tag}${h.name}</button>`;
+    const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
+    const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} урона` : i === 2 ? `взрыв + ${8 * B.mult(2)}` : h.short;
+    return `<button class="hero${ready ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${ok ? '' : 'disabled'} style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
+      <span class="ring"><span class="por"><svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><i class="src">${gem(i)}</i></span>
+      <b class="hn">${h.name}</b>
+      ${ready ? '<span class="go">Нажми!</span>' : `<span class="cnt">${have}/${need}</span>`}
+      <span class="ab">${short}</span>${tag}</button>`;
   }).join('');
   $('relicBar').style.width = B.relic + '%';
   $('relicTxt').textContent = Math.floor(B.relic) + '%';
@@ -171,17 +330,27 @@ function ui() {
 
 /* ---------- бой ---------- */
 function startBattle() {
-  B = new Battle({cfg: runCfg, run, up: META.up, rand});
+  bank();
+  B = new Battle({cfg: runCfg, run, up: META.up, rand, spMode: META.spMode});
   els.forEach(e => e.remove()); els.clear();
+  B.shownHp = B.foeHp; hpAnim.v = null; $('fport').classList.remove('dead', 'struck', 'struck2');
+  { const lag = $('foeHpLag'); lag.style.transition = 'none'; lag.style.width = '100%'; lag.offsetWidth; lag.style.transition = ''; }
   boardEl.style.setProperty('--w', B.W); boardEl.style.setProperty('--h', B.H);
   $('cellbg').innerHTML = '<div></div>'.repeat(B.W * B.H);
   sel = null; hammer = false; $('preview').innerHTML = '';
   const L = B.L;
   $('foeName').textContent = L.name;
-  $('foeGoal').innerHTML = goalLine(L);
-  $('lvlName').textContent = `Бой ${run.level + 1} из ${D.levels.length}`;
+  const ch = !!run.track;
+  $('lvlName').textContent = ch ? `Глава 1 · уровень ${run.level + 1} из ${D.chapter1.length}` : `Бой ${run.level + 1} из ${D.levels.length}`;
+  // Уровни главы показывают только те системы, которые игрок уже изучил.
+  $('heroes').style.display = L.heroes === false ? 'none' : '';
+  document.querySelector('.relic').style.display = L.relic === false ? 'none' : '';
+  $('boost').style.display = L.boosters === false ? 'none' : '';
+  $('boons').style.display = ch ? 'none' : '';
+  renderMap();
   $('eyeL').setAttribute('fill', L.eye); $('eyeR').setAttribute('fill', L.eye); $('foeBody').setAttribute('fill', L.body);
-  say(run.level === 0 ? 'Отряд выходит из Тихого Дола. <em>Соберите три руны в ряд</em>, чтобы ударить.' : `Впереди: <em>${L.name}</em>.` + (run.whisper ? ` Шёпот Тени: ${run.whisper}, Тени на старте больше.` : ''));
+  if (ch) say(L.teach ? `<em>Новое: ${L.teach.title}.</em> ${L.teach.text}` : `Впереди: <em>${L.name}</em>.`);
+  else say(run.level === 0 ? 'Отряд выходит из Тихого Дола. <em>Соберите три руны в ряд</em>, чтобы ударить.' : `Впереди: <em>${L.name}</em>.` + (run.whisper ? ` Шёпот Тени: ${run.whisper}, Тени на старте больше.` : ''));
   render(); busy = false; ui();
   showGoal();
 }
@@ -189,20 +358,112 @@ function startBattle() {
 /* ---------- цель боя ---------- */
 const rune = c => `<b style="color:${COL[c]}">${D.colors[c].name}</b>`;
 function goalLine(L) {
+  if (L.weak == null) return 'Слабостей нет: бейте любыми рунами.';
   return `Слабость: ${rune(L.weak)} ×2 · ${D.heroes[L.weak].name}` + (L.resist != null ? ` <span class="rs">Устойчив: ${rune(L.resist)} ×½</span>` : '');
 }
+function teachHTML(t) {
+  if (!t) return '';
+  let pic = '';
+  if (t.sp) pic = `<div class="tpic">${tileHTML({c: 0, sp: t.sp})}</div>`;
+  if (t.ice) pic = `<div class="tpic">${tileHTML({c: 3, sp: null, ice: 2})}</div>`;
+  if (t.heroes) pic = `<div class="legend">${D.heroes.map((h, i) => `<div><i>${gem(i)}</i>→ ${h.name}</div>`).join('')}</div>`;
+  return `<div class="teach">${pic}<div><b>Новое: ${t.title}</b><p>${t.text}</p></div></div>`;
+}
 function showGoal() {
-  const L = B.L, h = D.heroes[L.weak];
+  const L = B.L, h = L.weak == null ? null : D.heroes[L.weak];
+  const title = run.track ? `Уровень ${run.level + 1}: ${L.name}` : `Бой ${run.level + 1}: ${L.name}`;
   const heroLine = L.weak === 0 || L.weak === 2 ? `умение героя бьёт вдвое сильнее` : `умение героя добавляет ${D.rules.weakHeroHit} урона`;
   const html = `<p class="goal">Снизьте жизни врага (<b>${B.foeMax}</b>) до нуля за <b>${B.moves}</b> ходов, пока отряд жив.</p>
-    <p class="goal weakp">Слабость: руны ${rune(L.weak)} бьют <b>×2</b>. Заряжайте героя «${h.name}»: ${heroLine}.</p>
-    <p class="goal">Устойчивость: руны ${rune(L.resist)} бьют вдвое слабее.</p>
+    ${h ? `<p class="goal weakp">Слабость: руны ${rune(L.weak)} бьют <b>×2</b>.${L.heroes === false ? '' : ` Заряжайте героя «${h.name}»: ${heroLine}.`}</p>
+    <p class="goal">Устойчивость: руны ${rune(L.resist)} бьют вдвое слабее.</p>` : ''}
+    ${L.phase2 ? `<p class="goal small">На половине жизней враг сменит слабость.</p>` : ''}
     ${L.ice ? `<p class="goal small">Лёд: ${L.ice} рун вмёрзли${L.iceLayers > 1 ? ' в толстый лёд (2 слоя)' : ''}. Разбивайте его совпадениями рядом.${L.freeze ? ' Каждый удар врага замораживает ещё руну.' : ''}</p>` : ''}
-    <p class="goal small">Враг бьёт на ${L.dmg} раз в ${L.every} хода.${L.boss ? ' Каждый удар приносит Тень.' : ''}</p>`;
-  modal(`Бой ${run.level + 1}: ${L.name}`, '', {html}, [], {label: 'В бой', fn: closeModal});
+    ${L.dmg ? `<p class="goal small">Враг бьёт на ${L.dmg} раз в ${L.every} хода.${L.boss ? ' Каждый удар приносит Тень.' : ''}</p>` : '<p class="goal small">Этот враг не бьёт в ответ.</p>'}`;
+  const starLine = run.track ? `<p class="goal small">Звёзды: ★★★ — победа, когда осталось ${Math.ceil(B.moves * R.starMoves[1])}+ ходов, ★★ — ${Math.ceil(B.moves * R.starMoves[0])}+, ★ — любая победа.</p>` : '';
+  modal(title, '', {html: teachHTML(L.teach) + html + starLine}, [], {label: 'В бой', fn: closeModal});
+}
+
+/* ---------- Достижения ---------- */
+const st = k => META.stats[k] || 0;
+function achProgress(a) { return a.stat === 'ch1stars' ? chStars() : st(a.stat); }
+// Переносим счётчики боя в META один раз за бой.
+function bank(extra) {
+  if (!B || B.banked) return; B.banked = true;
+  const c = B.cnt, S = META.stats;
+  ['row', 'falcon', 'bomb', 'star', 'ice'].forEach(k => S[k] = (S[k] || 0) + c[k]);
+  S.weak = Math.round((S.weak || 0) + c.weak);
+  if (c.heroes.length === 5) S.team = (S.team || 0) + 1;
+  Object.entries(extra || {}).forEach(([k, v]) => S[k] = (S[k] || 0) + v);
+  saveMeta(); checkAch();
+}
+function checkAch() {
+  META.ach = META.ach || [];
+  const fresh = D.achievements.filter(a => !META.ach.includes(a.id) && achProgress(a) >= a.need);
+  fresh.forEach(a => {
+    META.ach.push(a.id);
+    if (a.reward.kind === 'embers') META.embers += a.reward.n;
+    toast(`Достижение: <b>${a.name}</b> · ${a.reward.text}`);
+  });
+  if (fresh.length) { saveMeta(); modeTabs(); }
+}
+const unlocked = id => (META.ach || []).some(x => D.achievements.find(a => a.id === x && a.reward.id === id));
+let toastQ = Promise.resolve();
+function toast(html) {
+  toastQ = toastQ.then(() => new Promise(r => {
+    const t = $('toast'); t.innerHTML = html; t.classList.add('on');
+    setTimeout(() => { t.classList.remove('on'); setTimeout(r, 300); }, 2600);
+  }));
+}
+function achPage() {
+  const list = D.achievements.map(a => ({a, have: Math.min(a.need, achProgress(a)), done: (META.ach || []).includes(a.id)}));
+  const next = list.filter(x => !x.done).sort((x, y) => y.have / y.a.need - x.have / x.a.need)[0];
+  const kind = {embers: 'Угли', unlock: 'Доступ', trophy: 'Трофей'};
+  const row = x => `<div class="ach${x.done ? ' done' : ''}">
+      <div class="am">${x.done ? '✓' : Math.floor(x.have / x.a.need * 100) + '%'}</div>
+      <div class="ab2"><b>${x.a.name}</b><span>${x.a.desc}</span>
+        <div class="bar"><i style="width:${x.have / x.a.need * 100}%"></i></div><small>${x.have} / ${x.a.need}</small></div>
+      <div class="rw k-${x.a.reward.kind}"><em>${kind[x.a.reward.kind]}</em>${x.a.reward.text}</div></div>`;
+  $('achList').innerHTML = (next ? `<p class="next">Ближайшее: <b>${next.a.name}</b> — ${next.a.desc.toLowerCase()} (${next.have}/${next.a.need}). Награда: ${next.a.reward.text}.</p>` : '<p class="next">Все достижения получены!</p>') + list.map(row).join('');
+  $('achDone').textContent = `${list.filter(x => x.done).length} из ${list.length}`;
+  $('achPage').classList.add('on'); $('achClose').focus();
+}
+
+/* ---------- Глава 1 ---------- */
+const R = D.rules;
+function starsFor(b) { return b.moves >= b.L.moves * R.starMoves[1] ? 3 : b.moves >= b.L.moves * R.starMoves[0] ? 2 : 1; }
+// Звёзды главы; withoutBoss — только уровни до босса.
+function chStars(withoutBoss) { return D.chapter1.slice(0, withoutBoss ? -1 : undefined).reduce((a, _, k) => a + (META.ch1stars[k] || 0), 0); }
+function bossOpen() { return chStars(true) >= R.ch1BossStars; }
+function startChapterLevel(i) {
+  if (i === D.chapter1.length - 1 && !bossOpen()) {
+    modal('Вожак ждёт', '', `Вожак стаи не выйдет к слабому отряду. Нужно ${R.ch1BossStars}★ на уровнях 1–${D.chapter1.length - 1}, сейчас ${chStars(true)}★. Три звезды дают уровни, пройденные с запасом ходов.`, [], {label: 'Понятно', fn: closeModal});
+    return;
+  }
+  META.mode = 'chapter'; saveMeta();
+  runCfg = {...DEFAULT_CFG};
+  run = newRun(META.up); run.track = 'chapter1'; run.level = i;
+  modeTabs();
+  startBattle();
+}
+function renderMap() {
+  const box = $('chMap');
+  if (!run || !run.track) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  box.innerHTML = D.chapter1.map((L, i) => {
+    const gate = L.boss && !bossOpen();
+    const open = i <= META.ch1 && !gate, st = META.ch1stars[i] || 0, cur = i === run.level;
+    if (gate && i <= META.ch1) return `<button class="node boss gate" data-l="${i}" title="Нужно ${R.ch1BossStars}★ на уровнях 1–${D.chapter1.length - 1}"><b>${i + 1}</b><small>${chStars(true)}/${R.ch1BossStars}★</small></button>`;
+    return `<button class="node${cur ? ' cur' : ''}${L.boss ? ' boss' : ''}" data-l="${i}" ${open ? '' : 'disabled'} title="${L.name}${L.teach ? ' · новое: ' + L.teach.title : ''}${L.boss ? ` · нужно ${R.ch1BossStars}★` : ''}"><b>${i + 1}</b><small>${st ? '★'.repeat(st) : open ? '' : (L.boss ? R.ch1BossStars + '★' : '🔒')}</small></button>`;
+  }).join('') + `<div class="chstars">★ ${chStars()} / ${D.chapter1.length * 3}<span>Босс: ${R.ch1BossStars}★ · Все звёзды: +${R.ch1AllStarsEmbers} Углей и трофей</span></div>`;
+}
+function modeTabs() {
+  $('modeCh').classList.toggle('on', META.mode === 'chapter');
+  $('modeRun').classList.toggle('on', META.mode === 'run');
+  $('modeRun').textContent = unlocked('run') ? 'Поход' : 'Поход 🔒';
 }
 
 function startRun() {
+  META.mode = 'run'; saveMeta(); modeTabs();
   runCfg = cfg();
   run = newRun(META.up);
   META.stats.runs++; saveMeta();
@@ -227,6 +488,9 @@ async function doSwap(a, b) {
   const cascades = Math.max(0, ...r.steps.map(s => s.cascade || 0));
   sayAll(r.msgs, cascades >= 3 ? rand.pick(QUIPS.combo) : null);
   if (r.msgs.some(m => m.includes('урона.'))) say(r.msgs.join(' ') + ' ' + rand.pick(QUIPS.hurt));
+  // Ждём, пока долетят последние снаряды; при победе даём досмотреть, как враг падает.
+  await sleep(B.status === 'win' ? 950 : SHOT_MS - 150);
+  B.shownHp = B.foeHp; ui();
   after();
 }
 
@@ -237,12 +501,19 @@ function after() {
   busy = false; ui();
 }
 
-async function act(res) {
+async function act(res, from) {
   if (!res) return;
   busy = true; ui();
-  (res.hits || []).forEach(h => hitFoe(h));
+  const hits = res.hits || [], c = from && from.dataset.h != null ? +from.dataset.h : 4;
+  // Удары героя и Реликвии летят от их кнопки, по одному.
+  hits.forEach((h, k) => {
+    setTimeout(() => { if (from && !reduce) shot(from.getBoundingClientRect(), c, hits.length === 1, 0); setTimeout(() => hitFoe(h, c === B.L.weak ? 1 : 0, c), reduce ? 0 : SHOT_MS); }, k * 150);
+  });
   sayAll(res.msgs);
+  if (hits.length) await sleep(hits.length * 150 + SHOT_MS);
   await play(res.steps || []);
+  await sleep(B.status === 'win' ? 950 : 60);
+  B.shownHp = B.foeHp; ui();
   after();
 }
 
@@ -255,7 +526,7 @@ function modal(title, stars, text, choices, btn) {
     b.addEventListener('click', c.fn); box.appendChild(b);
   });
   $('mBtn').style.display = btn ? '' : 'none';
-  if (btn) { $('mBtn').textContent = btn.label; $('mBtn').onclick = btn.fn; }
+  if (btn) { $('mBtn').textContent = btn.label; $('mBtn').onclick = btn.fn; $('mBtn').classList.toggle('ghost', !!btn.ghost); }
   $('modal').classList.add('on');
   (box.querySelector('button:not([disabled])') || $('mBtn')).focus();
 }
@@ -264,10 +535,34 @@ const closeModal = () => $('modal').classList.remove('on');
 function win() {
   busy = true; hammer = false; ui();
   const L = B.L, e = L.embers;
-  const stars = B.moves >= L.moves * 0.3 ? 3 : B.moves >= L.moves * 0.12 ? 2 : 1;
+  const stars = starsFor(B);
+  if (run.track) {
+    const i = run.level, last = i === D.chapter1.length - 1, before = META.ch1stars[i] || 0;
+    META.ch1stars[i] = Math.max(before, stars);
+    bank({ch1won: 1, ch1boss: last ? 1 : 0, pureBoss: last && !B.cnt.relic ? 1 : 0});
+    META.embers += e; META.stats.levels++;
+    META.ch1stars[i] = Math.max(before, stars);
+    META.ch1 = Math.max(META.ch1, Math.min(i + 1, D.chapter1.length));
+    let bonus = '';
+    if (!META.ch1trophy && chStars() === D.chapter1.length * 3) { META.ch1trophy = true; META.embers += R.ch1AllStarsEmbers; bonus = ` Все ${D.chapter1.length * 3} звёзд главы! +${R.ch1AllStarsEmbers} Углей и трофей «Знаток тропы».`; }
+    saveMeta(); renderMap();
+    const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    // Переигрывать предлагаем, только если звёзд меньше трёх, и как второстепенное действие.
+    const replay = stars < 3 ? {label: `Переиграть за ★★★ (оставьте ${Math.ceil(L.moves * R.starMoves[1])} ходов)`, ghost: true, fn: () => { closeModal(); startChapterLevel(i); }} : {label: 'К карте', ghost: true, fn: closeModal};
+    if (last) return modal('Глава 1 пройдена', starTxt, `${L.name} повержен. +${e} Углей памяти.${bonus} Теперь вы знаете все механики: попробуйте Поход из четырёх боёв с Дарами.`, [{html: '<b>Начать Поход</b>4 боя подряд, Дары, Убежище', fn: () => { closeModal(); startRun(); }}], replay);
+    const next = D.chapter1[i + 1];
+    if (i + 1 === D.chapter1.length - 1 && !bossOpen()) {
+      const need = R.ch1BossStars - chStars(true), worst = D.chapter1.slice(0, -1).map((_, k) => k).filter(k => (META.ch1stars[k] || 0) < 3);
+      return modal('Победа', starTxt, `${L.name} повержен.${bonus} Чтобы выйти к боссу, нужно ${R.ch1BossStars}★ на уровнях 1–${D.chapter1.length - 1}. Не хватает ${need}★: переиграйте уровни, где меньше трёх звёзд.`,
+        worst.slice(0, 3).map(k => ({html: `<b>Уровень ${k + 1}: ${'★'.repeat(META.ch1stars[k] || 0)}${'☆'.repeat(3 - (META.ch1stars[k] || 0))}</b>${D.chapter1[k].name}`, fn: () => { closeModal(); startChapterLevel(k); }})), {label: 'К карте', ghost: true, fn: closeModal});
+    }
+    return modal('Победа', starTxt, `${L.name} повержен. +${e} Углей памяти.${bonus}` + (next.teach ? ` Дальше: ${next.name}. Новое: ${next.teach.title}.` : ''),
+      [{html: `<b>Дальше: уровень ${i + 2}</b>${next.name}`, fn: () => { closeModal(); startChapterLevel(i + 1); }}], replay);
+  }
   run.runEmbers += e; META.embers += e; META.stats.levels++; META.stats.best = Math.max(META.stats.best, run.level + 1); saveMeta();
   const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   if (run.level === D.levels.length - 1) {
+    bank({runsWon: 1, darkRun: run.whisper >= 8 ? 1 : 0});
     return modal('Поход пройден', starTxt, `${L.name} повержен. +${e} Углей памяти, за весь Поход ${run.runEmbers}. Отряд возвращается в Убежище, отдых сбрасывает Шёпот Тени (был ${run.whisper}).`, [], {label: 'В Убежище', fn: shelter});
   }
   modal('Победа', starTxt, `${L.name} повержен. +${e} Углей памяти. Выберите Дар: он действует до конца Похода.`,
@@ -278,6 +573,12 @@ function lose() {
   busy = true; hammer = false; ui();
   const n = run.boost.breath || 0;
   const breath = () => { run.boost.breath--; META.stats.boosters++; saveMeta(); B.secondWind(); say('Второе дыхание: <em>+5 ходов и +30 здоровья.</em> Бой продолжается.'); closeModal(); busy = false; ui(); };
+  if (run.track) {
+    const i = run.level;
+    return modal('Не вышло', '', B.reason + ' Попробуйте ещё раз: на этом уровне всё решает навык.' + (B.L.teach ? ` Подсказка: ${B.L.teach.text}` : ''),
+      B.L.boosters === false ? [] : [n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: '<b>Второе дыхание</b>в игре за Самоцветы, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}],
+      {label: 'Ещё раз', fn: () => { closeModal(); startChapterLevel(i); }});
+  }
   modal('Отряд дрогнул', '', B.reason + ' Можно продолжить бой Вторым дыханием или закончить Поход: Угли памяти останутся.', [
     n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья, бой продолжается`, fn: breath}
           : {html: '<b>Купить Второе дыхание</b>в игре за Самоцветы или рекламу, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}
@@ -356,11 +657,31 @@ const TIPS = {
   falcon: 'Сокол: сдвиньте в любую сторону, и он <em>полетит туда до края</em>, сметая полосу шириной 3.',
   star: 'Звёздный Свет: поменяйте с любой руной, и он <em>уберёт все руны её цвета</em>.'
 };
+const TIPS_CC = {
+  row: 'Стрела (режим Candy Crush): срабатывает, только если <em>собрать её в ряд</em> с рунами её цвета. Очистит <em>весь ряд</em>.',
+  col: 'Стрела (режим Candy Crush): срабатывает, только если <em>собрать её в ряд</em> с рунами её цвета. Очистит <em>весь столбец</em>.',
+  bomb: 'Печать (режим Candy Crush): срабатывает, только если <em>собрать её в ряд</em>, и взрывается 3×3.',
+  falcon: 'Сокол (режим Candy Crush): срабатывает в совпадении и летит в случайную сторону.',
+  star: TIPS.star
+};
+const TIPS_DIR = {...TIPS, row: 'Стрела: сдвиньте в любую сторону, и она <em>полетит туда до края</em>, очищая руны на пути.'};
+TIPS_DIR.col = TIPS_DIR.row;
+const tipFor = sp => (META.spMode === 'cc' ? TIPS_CC : META.spMode === 'dir' ? TIPS_DIR : TIPS)[sp];
 const ARROWS = {'1,0': '→', '-1,0': '←', '0,1': '↓', '0,-1': '↑'};
 // Клетки, которые заденет сдвиг спецруны из (x,y) в сторону (dx,dy). Без комбо: только сама спецруна.
 function previewCells(x, y, dx, dy) {
   const t = B.board[y][x], nx = x + dx, ny = y + dy, out = [];
   if (!t || !B.inside(nx, ny)) return out;
+  if (META.spMode === 'cc' && t.sp !== 'star') {
+    // Candy Crush: показываем линию, которую очистит спецруна, если сдвиг соберёт её в ряд.
+    const B2 = B; B2.swapRaw(x, y, nx, ny); const ok = B2.findRuns().some(r => r.dir !== 'sq' && r.cells.some(([a, b]) => a === nx && b === ny)); B2.swapRaw(x, y, nx, ny);
+    if (!ok) return out;
+    if (t.sp === 'row') for (let i = 0; i < B.W; i++) out.push([i, ny]);
+    if (t.sp === 'col') for (let i = 0; i < B.H; i++) out.push([nx, i]);
+    if (t.sp === 'bomb') for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (B.inside(nx + a, ny + b)) out.push([nx + a, ny + b]);
+    return out;
+  }
+  if ((t.sp === 'row' || t.sp === 'col') && META.spMode === 'dir') { for (let k = 0; B.inside(nx + dx * k, ny + dy * k); k++) out.push([nx + dx * k, ny + dy * k]); return out; }
   if (t.sp === 'row' || t.sp === 'col') { if (dx) for (let i = 0; i < B.W; i++) out.push([i, ny]); else for (let i = 0; i < B.H; i++) out.push([nx, i]); }
   if (t.sp === 'bomb') for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (B.inside(nx + a, ny + b)) out.push([nx + a, ny + b]);
   if (t.sp === 'falcon') out.push(...B.ray(nx, ny, dx, dy));
@@ -424,15 +745,28 @@ addEventListener('pointerup', () => {
   sel = sel && sel[0] === c[0] && sel[1] === c[1] ? null : c;
   render();
   const t = sel && B.board[sel[1]][sel[0]];
-  if (t && TIPS[t.sp]) say(TIPS[t.sp] + ' Наведите на стрелку рядом, чтобы увидеть, что она заденет.');
+  if (t && tipFor(t.sp)) say(tipFor(t.sp) + (META.spMode === 'cc' && t.sp !== 'star' ? '' : ' Наведите на стрелку рядом, чтобы увидеть, что она заденет.'));
   showPreview(null);
 });
-$('heroes').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b && !busy) act(B.useHero(+b.dataset.h)); });
+// Переключатель режима спецрун для плейтеста. Действует сразу, в текущем бою.
+function spModeUI() { document.querySelectorAll('#spMode button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.m === (META.spMode || 'cc')))); }
+$('spMode').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  META.spMode = b.dataset.m; saveMeta(); spModeUI();
+  if (B) { B.spMode = META.spMode; if (!B.hasMove()) B.shuffle(); render(); }
+  say({swipe: 'Режим «Свайп по оси»: Стрела от сдвига бьёт всю линию по оси свайпа, Печать взрывается на новом месте.', dir: 'Режим «В сторону свайпа»: Стрела летит только туда, куда её сдвинули, до края доски.', cc: 'Основной режим: спецруна срабатывает, только когда её соберут в ряд. Направление Стрелы задано при создании (видно по иконке), просто так её не сдвинуть.'}[META.spMode]);
+});
+spModeUI();
+$('heroes').addEventListener('mouseover', e => { const b = e.target.closest('[data-h]'); boardEl.dataset.focus = b ? b.dataset.h : ''; });
+$('heroes').addEventListener('mouseleave', () => { boardEl.dataset.focus = ''; });
+$('heroes').addEventListener('focusin', e => { const b = e.target.closest('[data-h]'); if (b) boardEl.dataset.focus = b.dataset.h; });
+$('heroes').addEventListener('focusout', () => { boardEl.dataset.focus = ''; });
+$('heroes').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b && !busy) act(B.useHero(+b.dataset.h), b); });
 $('relicBtn').addEventListener('click', () => {
   if (busy) return;
   const r = B.useRelic();
   if (r) { META.stats.relic++; saveMeta(); }
-  act(r);
+  act(r, $('relicBtn'));
 });
 $('boost').addEventListener('click', e => {
   if (e.target.closest('#buyBtn')) return buyMenu();
@@ -450,13 +784,23 @@ $('hintBtn').addEventListener('click', () => {
   say('Бот сходил бы так: <em>подсвеченные руны</em>.');
 });
 
+$('chMap').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b && !b.disabled && !busy) startChapterLevel(+b.dataset.l); });
+$('modeCh').addEventListener('click', () => startChapterLevel(Math.min(META.ch1, D.chapter1.length - 1)));
+$('modeRun').addEventListener('click', () => {
+  if (unlocked('run')) return startRun();
+  modal('Поход закрыт', '', 'Поход откроется, когда вы получите достижение «Глава 1 пройдена»: победите Вожака стаи. Так игрок приходит в Поход, уже зная все механики.', [], {label: 'Для плейтеста: открыть сейчас', ghost: true, fn: () => { closeModal(); startRun(); }});
+});
+$('achBtn').addEventListener('click', achPage);
+$('achClose').addEventListener('click', () => $('achPage').classList.remove('on'));
 $('roster').innerHTML = D.heroes.map((h, i) => `<p><b style="color:${COL[i]}">${h.name}</b> · руна «${D.colors[h.color].name}» · ${h.desc}</p>`).join('');
 renderVariants();
 
 /* ---------- запуск и сохранение при обновлении страницы ---------- */
 const boot = d => {
-  if (d && d.run) { run = d.run; runCfg = {...DEFAULT_CFG, ...d.cfg}; startBattle(); }
-  else startRun();
+  if (d && d.run) { run = d.run; runCfg = {...DEFAULT_CFG, ...d.cfg}; modeTabs(); startBattle(); }
+  else if (META.mode === 'run') startRun();
+  else startChapterLevel(Math.min(META.ch1, D.chapter1.length - 1));
+  checkAch();
 };
 window.claude?.hot?.snapshot?.(() => ({run, cfg: runCfg}));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
