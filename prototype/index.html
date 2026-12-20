@@ -2,7 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1d17">
 <title>Тропа Хранителей — прототип</title>
 <meta name="claude:search" content="Играбельный прототип фэнтезийной игры «три в ряд»: отряд из пяти героев сражается с врагами на доске из рун, проходит Поход из четырёх боёв, выбирает Дары и прокачивается в Убежище. Есть лаборатория механик: варианты правил переключаются, а бот прогоняет сотни боёв и показывает процент побед. Тёмно-зелёная ночная палитра с золотом, похоже на match-3 RPG с элементами roguelite.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -302,6 +305,57 @@ header p{margin:0;color:var(--mute)}
 .lives.bump{animation:hit .4s}
 .modes{margin-left:8px !important}
 .hero .hn .hr{display:block;font-weight:400;font-size:.72em;opacity:.75;line-height:1.1}
+/* v17.1: модалки прокручиваются и складываются в колонку на телефоне */
+.modal{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;align-items:start;padding:max(16px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))}
+.modal .box{max-height:none;margin:auto 0}
+.teach{flex-wrap:wrap}
+.teach>div:not(.legend),.teach>p{flex:1 1 220px;min-width:0}
+.legend{flex:0 1 auto}
+.teach .tpic{align-self:center}
+@media (max-width:560px){.teach{flex-direction:column;align-items:stretch}.modal .box{padding:18px 14px}.modal h2{font-size:22px}}
+.achpage{overflow-y:auto;align-items:start}.achpage .box{max-height:none;margin:auto 0}
+/* v18: на телефоне игра на весь экран, Лаборатория и правила — на вкладке «Настройки» */
+.setbtn{display:none}
+@media (max-width:899px){
+  html,body{overscroll-behavior:none}
+  .wrap{padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));gap:6px}
+  header{gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  header h1,header p{display:none}
+  .lives{margin-left:0;padding:4px 10px;min-height:34px;font-size:14px;flex:0 0 auto}
+  .lives small{display:none}
+  .modes{margin-left:auto !important;flex:0 0 auto}
+  .modes button{padding:4px 9px;min-height:34px;font-size:13.5px}
+  .setbtn{display:inline-block}
+  .modes .lbl{display:none}
+  .modes{gap:4px}
+  .setbtn[aria-pressed="true"]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+  .side{display:none}
+  body.tab-set .side{display:grid}
+  body.tab-set .game{display:none}
+  .game{gap:6px}
+  .chmap{gap:3px;margin-bottom:0}
+  .chmap .node{min-height:32px;padding:2px 0;border-radius:8px;font-size:13px}
+  .chmap .node small{font-size:8.5px;min-height:9px}
+  .chmap .chstars{font-size:11.5px}
+  .chmap .chstars span{display:none}
+  .foe{grid-template-columns:58px minmax(0,1fr);gap:8px;padding:6px 10px}
+  .fport,.foe svg{width:58px !important;height:58px !important}
+  .foe b{font-size:15px}
+  .foe .row{font-size:12.5px}
+  .foeGoal{font-size:12.5px;margin:0}
+  .party{font-size:13px}
+  .spmode{display:none}
+  .side .spmode{display:flex}
+  .board{width:min(100%,calc((100dvh - 410px) * var(--w) / var(--h)));margin:0 auto}
+  .hero{padding:4px 1px 5px;font-size:11px}
+  .hero .ring{width:50px;height:50px}
+  .hero .por{width:44px;height:44px}
+  .hero .hn .hr{display:none}
+  .relic{padding:6px 10px}
+  .boost button{min-height:38px;padding:2px 8px;font-size:13px}
+  .log{min-height:0;font-size:13px;padding:6px 10px;max-height:3.2em;overflow:hidden}
+  .hint{display:none}
+}
 </style>
 
 </head>
@@ -311,7 +365,7 @@ header p{margin:0;color:var(--mute)}
   <header>
     <h1>Тропа Хранителей</h1>
     <p>Прототип: Глава 1 с обучением, Поход из четырёх боёв, Дары, Убежище и лаборатория механик</p>
-    <button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="modeCh">Глава 1</button><button id="modeRun">Поход</button><button id="achBtn">🏆 Достижения</button></nav>
+    <button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="modeCh">Глава 1</button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
   </header>
 
   <section class="game" aria-label="Игровое поле">

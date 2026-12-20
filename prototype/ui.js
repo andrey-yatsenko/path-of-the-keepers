@@ -828,6 +828,17 @@ $('spMode').addEventListener('click', e => {
   say({swipe: 'Режим «Свайп по оси»: Стрела от сдвига бьёт всю линию по оси свайпа, Печать взрывается на новом месте.', dir: 'Режим «В сторону свайпа»: Стрела летит только туда, куда её сдвинули, до края доски.', cc: 'Основной режим: спецруна срабатывает, только когда её соберут в ряд. Направление Стрелы задано при создании (видно по иконке), просто так её не сдвинуть.'}[META.spMode]);
 });
 spModeUI();
+// Телефон: вкладка «Настройки» показывает Лабораторию, правила и тестовые переключатели вместо игры.
+const mobile = matchMedia('(max-width: 899px)');
+function placeTest() {
+  const sp = $('spMode'), lab = document.querySelector('.side .lab');
+  if (mobile.matches && sp.parentElement !== lab) lab.appendChild(sp);
+  if (!mobile.matches && sp.parentElement === lab) boardEl.parentElement.insertBefore(sp, boardEl);
+}
+function setTab(on) { document.body.classList.toggle('tab-set', on); $('setBtn').setAttribute('aria-pressed', String(on)); if (on) scrollTo(0, 0); }
+$('setBtn').addEventListener('click', () => setTab(!document.body.classList.contains('tab-set')));
+['modeCh', 'modeRun', 'achBtn'].forEach(id => $(id).addEventListener('click', () => setTab(false)));
+mobile.addEventListener('change', placeTest); placeTest();
 $('heroes').addEventListener('mouseover', e => { const b = e.target.closest('[data-h]'); boardEl.dataset.focus = b ? b.dataset.h : ''; });
 $('heroes').addEventListener('mouseleave', () => { boardEl.dataset.focus = ''; });
 $('heroes').addEventListener('focusin', e => { const b = e.target.closest('[data-h]'); if (b) boardEl.dataset.focus = b.dataset.h; });
