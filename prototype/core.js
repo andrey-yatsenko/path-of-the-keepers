@@ -196,10 +196,29 @@
         if (t.sp === 'row') for (let i = 0; i < this.W; i++) q.push([i, y]);
         if (t.sp === 'col') for (let i = 0; i < this.H; i++) q.push([x, i]);
         if (t.sp === 'bomb') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) q.push([x + dx, y + dy]);
-        if (t.sp === 'falcon') { const [dx, dy] = this.rand.pick(DIRS); Object.assign(this.fx.at(-1), {dx, dy}); this.ray(x, y, dx, dy).forEach(c => q.push(c)); }
+        if (t.sp === 'falcon' && this.spMode === 'cc') {
+          // Как рыбка в Soda: крест вокруг себя, потом Сокол летит к самой важной цели.
+          [[0, 0], ...DIRS].forEach(([dx, dy]) => q.push([x + dx, y + dy]));
+          const [tx, ty] = this.falconTarget(x, y, set);
+          Object.assign(this.fx.at(-1), {tx, ty});
+          q.push([tx, ty]);
+          if (R.falconTarget === 'cross') DIRS.forEach(([dx, dy]) => q.push([tx + dx, ty + dy]));
+        }
+        else if (t.sp === 'falcon') { const [dx, dy] = this.rand.pick(DIRS); Object.assign(this.fx.at(-1), {dx, dy}); this.ray(x, y, dx, dy).forEach(c => q.push(c)); }
         if (t.sp === 'star') { const c = this.commonColor(); this.eachTile((u, xx, yy) => { if (u.c === c && !u.sp) q.push([xx, yy]); }); }
       }
       return {cells: [...set.values()], fired};
+    }
+
+    // Цель Сокола: лёд, потом Тень, потом руна слабого цвета врага, иначе случайная руна вдали от него.
+    falconTarget(x, y, taken) {
+      const far = ([a, b]) => Math.abs(a - x) + Math.abs(b - y) > 1 && !(taken && taken.has(a + ',' + b));
+      const all = []; this.eachTile((t, a, b) => all.push([a, b]));
+      const pick = arr => arr.length ? this.rand.pick(arr) : null;
+      return pick(all.filter(c => far(c) && this.frozen(c[0], c[1])))
+        || pick(all.filter(c => far(c) && this.shadow[c[1]][c[0]]))
+        || pick(all.filter(c => far(c) && this.L.weak != null && this.board[c[1]][c[0]].c === this.L.weak && !this.board[c[1]][c[0]].sp))
+        || pick(all.filter(far)) || [x, y];
     }
 
     // Полёт Сокола: от клетки до края доски, полосой шириной 3.
@@ -300,7 +319,7 @@
         if (cracked.length) this.cnt.ice += cracked.filter(c => !c.left).length;
         if (burned) { this.touched = true; if (this.has('blood')) this.party = Math.min(this.maxP, this.party + 3 * burned); }
         const cm = 1 + R.cascadeBonus * (cascade - 1); dmg *= cm; wk *= cm; this.cnt.weak += wk;
-        this.relic = Math.min(100, this.relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.length * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (this.has('bond') ? 1.5 : 1));
+        if (!this.relicSpent()) this.relic = Math.min(100, this.relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.length * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (this.has('bond') ? 1.5 : 1));
         cells.forEach(([x, y]) => { if (!keep.has(x + ',' + y)) this.board[y][x] = null; });
         specials.forEach(s => { this.board[s.y][s.x] = this.tile(s.sp === 'star' ? 0 : s.c, s.sp); });
         this.foeHp -= dmg;
@@ -509,12 +528,16 @@
       return {steps, msgs, hits};
     }
 
+    relicSpent() { return R.relicPerFight > 0 && this.cnt.relic >= R.relicPerFight; }
+
     useRelic() {
-      if (this.status !== 'play' || this.relic < 100 || this.L.relic === false) return null;
+      const msgs0 = [];
+      if (this.status !== 'play' || this.relic < 100 || this.L.relic === false || this.relicSpent()) return null;
       this.relic = 0; this.cnt.relic++;
-      const d = R.relicDamage, msgs = [];
+      const d = R.relicDamage, msgs = msgs0;
       if (this.cfg.relic === 'health') { this.party -= R.relicHealthCost; msgs.push(`Реликвия вспыхивает: <em>${d} урона</em>, вся Тень выжжена. Отряд платит ${R.relicHealthCost} здоровья.`); }
       else { this.run.whisper = Math.min(10, this.run.whisper + 1); msgs.push(`Реликвия вспыхивает: <em>${d} урона</em>, вся Тень выжжена. Шёпот Тени растёт до ${this.run.whisper}.`); }
+      if (this.relicSpent()) msgs.push('Реликвия угасает до следующего боя.');
       this.shadow.forEach(r => r.fill(false));
       this.foeHp -= d;
       this.phaseCheck(msgs);

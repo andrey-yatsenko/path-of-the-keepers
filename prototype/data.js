@@ -21,9 +21,9 @@
     // ice: вмёрзших рун на старте, iceLayers: слоёв льда у каждой, freeze: сколько рун враг замораживает каждым ударом.
     levels: [
       {name: 'Разбойник с большой дороги', ice: 3, iceLayers: 1, freeze: 0, weak: 0, resist: 1, hp: 300, moves: 15, every: 3, dmg: 12, shadow: 1, eye: '#d9502e', body: '#24382c', embers: 15},
-      {name: 'Стая серых волков', ice: 5, iceLayers: 1, freeze: 1, weak: 2, resist: 3, hp: 540, moves: 17, every: 3, dmg: 15, shadow: 2, eye: '#e2b23a', body: '#3a3f46', embers: 20},
-      {name: 'Каменный великан', ice: 6, iceLayers: 2, freeze: 1, weak: 3, resist: 1, hp: 640, moves: 19, every: 4, dmg: 24, shadow: 3, eye: '#7fd0ff', body: '#4a4a44', embers: 25},
-      {name: 'Призрак Кургана', ice: 4, iceLayers: 2, freeze: 1, weak: 4, resist: 2, hp: 810, moves: 21, every: 3, dmg: 18, shadow: 5, eye: '#b07ae0', body: '#1e1630', embers: 45, boss: true}
+      {name: 'Стая серых волков', ice: 5, iceLayers: 1, freeze: 1, weak: 2, resist: 3, hp: 480, moves: 17, every: 3, dmg: 15, shadow: 2, eye: '#e2b23a', body: '#3a3f46', embers: 20},
+      {name: 'Каменный великан', ice: 6, iceLayers: 2, freeze: 1, weak: 3, resist: 1, hp: 525, moves: 19, every: 4, dmg: 24, shadow: 3, eye: '#7fd0ff', body: '#4a4a44', embers: 25},
+      {name: 'Призрак Кургана', ice: 4, iceLayers: 2, freeze: 1, weak: 4, resist: 2, hp: 700, moves: 21, every: 3, dmg: 18, shadow: 5, eye: '#b07ae0', body: '#1e1630', embers: 45, boss: true}
     ],
 
     // Глава 1 кампании: каждый уровень вводит одну механику (Костер: новый паттерн, потом сочетание, потом поворот).
@@ -41,7 +41,7 @@
         teach: {heroes: true, title: 'Герои', text: 'Каждая руна заряжает своего героя: зелёный Лист — Следопыта, серый Камень — Стража, красное Пламя — Волшебника, синяя Вода — Целительницу, жёлтая Звезда — Ловкача. Наведите на героя, и на доске подсветятся его руны. Когда кольцо заполнится, нажмите на героя: умение не тратит ход.'}},
       {name: 'Лесной разбойник', hp: 150, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, eye: '#d9502e', body: '#2c3a2a', embers: 4,
         specials: ['row', 'falcon'], preset: ['falcon'], heroes: true, relic: false, boosters: false,
-        teach: {sp: 'falcon', title: 'Сокол', text: 'Квадрат 2×2 даёт Сокола. Соберите его в ряд, и он улетит к краю доски, сметая полосу шириной 3. Две спецруны рядом можно просто поменять местами: выйдет комбо.'}},
+        teach: {sp: 'falcon', title: 'Сокол', text: 'Квадрат 2×2 даёт Сокола. Соберите его в ряд: он ударит крестом вокруг себя и улетит к самой важной цели — льду, Тени или руне слабого цвета врага. Две спецруны рядом можно просто поменять местами: выйдет комбо.'}},
       {name: 'Разбойник с большой дороги', hp: 220, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, weak: 0, resist: 1, eye: '#d9502e', body: '#24382c', embers: 5,
         specials: ['row', 'falcon'], heroes: true, relic: false, boosters: false,
         teach: {title: 'Слабость врага', text: 'У каждого врага есть слабость. Руны этого цвета бьют вдвое сильнее, а герой того же цвета бьёт по слабости. Смотрите строку под именем врага.'}},
@@ -59,11 +59,11 @@
         teach: {sp: 'star', title: 'Звёздный Свет', text: 'Пять в ряд дают Звёздный Свет. Поменяйте его с любой руной, и он уберёт все руны её цвета. Один уже на доске.'}},
       {name: 'Курганный призрак', hp: 420, moves: 18, every: 3, dmg: 14, shadow: 3, spread: true, weak: 4, resist: 2, eye: '#b07ae0', body: '#1e1630', embers: 7,
         heroes: true, relic: true, relicStart: 100, boosters: false,
-        teach: {relic: true, title: 'Реликвия', text: 'Реликвия заряжена. Нажмите «Пробудить»: 45 урона и вся Тень выжжена. Цена: +1 Шёпот Тени, и следующие бои станут мрачнее.'}},
-      {name: 'Стая серых волков', hp: 545, moves: 19, every: 3, dmg: 15, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 1, freeze: 1, eye: '#e2b23a', body: '#3a3f46', embers: 8,
+        teach: {relic: true, title: 'Реликвия', text: 'Реликвия заряжена. Нажмите «Пробудить»: 45 урона и вся Тень выжжена. Пробудить её можно один раз за бой, так что выберите момент. Цена: +1 Шёпот Тени, и следующие бои станут мрачнее.'}},
+      {name: 'Стая серых волков', hp: 520, moves: 19, every: 3, dmg: 15, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 1, freeze: 1, eye: '#e2b23a', body: '#3a3f46', embers: 8,
         heroes: true, relic: true, boosters: true,
         teach: {title: 'Всё вместе', text: 'Волки замораживают руну каждым ударом. Появились бустеры: Молот, Факел и другие. Ими можно помочь себе, но пройти бой можно и без них.'}},
-      {name: 'Вожак стаи', hp: 740, moves: 22, every: 3, dmg: 16, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 2, freeze: 1, eye: '#ff6a3a', body: '#2a2e35', embers: 15, boss: true,
+      {name: 'Вожак стаи', hp: 690, moves: 22, every: 3, dmg: 16, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 2, freeze: 1, eye: '#ff6a3a', body: '#2a2e35', embers: 15, boss: true,
         heroes: true, relic: true, boosters: true,
         phase2: {at: 0.5, weak: 4, resist: 2, freeze: 2, msg: 'Вожак в ярости! <em>Слабость сменилась: теперь бейте Звездой.</em> Удары замораживают 2 руны.'},
         teach: {title: 'Босс главы', text: 'На половине жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.'}}
@@ -128,6 +128,8 @@
       weakMul: 2,              // руны цвета слабости врага бьют вдвое сильнее
       resistMul: 0.5,          // руны цвета устойчивости — вдвое слабее
       weakHeroHit: 15,         // герой без атаки бьёт по слабости врага
+      relicPerFight: 1,          // сколько раз за бой можно пробудить Реликвию (0 = без ограничения)
+      falconTarget: 'cross',     // Сокол в режиме Candy Crush: крест вокруг себя + удар по цели; 'cell' = цель одной клеткой
       relicDamage: 45,           // фиксированный удар, иначе жизни врагов не влияют на баланс
       relicHealthCost: 25,      // вариант «Реликвия платит здоровьем»
       runConsolationEmbers: 10,

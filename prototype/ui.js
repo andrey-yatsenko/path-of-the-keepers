@@ -156,6 +156,19 @@ function beam(f) {
     const {l, t} = cellPos(f.x, f.y); d.className = 'shock el' + f.c; d.style.cssText += `;left:${l}%;top:${t}%;width:${300 / W}%`;
     if (!reduce) { for (let k = 0; k < 10; k++) particle(l, t, el, 1.6); puff(l, t, el, 3); }
   }
+  else if (f.sp === 'falcon' && f.tx != null) {
+    // Сокол режима Candy Crush: крест на месте, перелёт к цели, крест у цели.
+    const a = cellPos(f.x, f.y), b = cellPos(f.tx, f.ty);
+    d.className = 'shock el' + f.c; d.style.cssText += `;left:${a.l}%;top:${a.t}%;width:${300 / W}%`;
+    if (!reduce) {
+      const bird = document.createElement('div'); bird.className = 'bird';
+      const ang = Math.atan2((b.t - a.t) * H, (b.l - a.l) * W) * 180 / Math.PI;
+      bird.style.cssText = `left:${a.l}%;top:${a.t}%;--tx:${(b.l - a.l)}cqw;--ty:${(b.t - a.t)}cqh;--r:${ang}deg`;
+      bird.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 9c3 0 6 1 8 3 1-3 4-6 9-7-1 3-3 5-5 6 3 0 6 1 8 3-4 1-8 1-11 0l-3 5-1-5C5 13 3 11 2 9z" fill="#fff"/></svg>';
+      fxEl().appendChild(bird); setTimeout(() => bird.remove(), 500);
+      setTimeout(() => { const s2 = document.createElement('div'); s2.className = 'shock el' + f.c; s2.style.cssText = `--ec:${el.colors[0]};--ec2:${el.colors[1]};left:${b.l}%;top:${b.t}%;width:${300 / W}%`; fxEl().appendChild(s2); setTimeout(() => s2.remove(), 650); elemBurst(f.tx, f.ty, f.c, 8, {power: 1.3}); }, 380);
+    }
+  }
   else if (f.sp === 'falcon' && (f.dx || f.dy)) {
     d.className = 'streak el' + f.c;
     const x0 = f.dx > 0 ? f.x : f.dx < 0 ? 0 : f.x - 1, x1 = f.dx > 0 ? W : f.dx < 0 ? f.x + 1 : f.x + 2;
@@ -315,8 +328,9 @@ function ui() {
       <span class="ab">${short}</span>${tag}</button>`;
   }).join('');
   $('relicBar').style.width = B.relic + '%';
-  $('relicTxt').textContent = Math.floor(B.relic) + '%';
-  $('relicBtn').disabled = B.relic < 100 || busy || B.status !== 'play';
+  const spent = B.relicSpent();
+  $('relicTxt').textContent = spent ? 'угасла до следующего боя' : Math.floor(B.relic) + '%';
+  $('relicBtn').disabled = spent || B.relic < 100 || busy || B.status !== 'play';
   $('relicBtn').title = runCfg.relic === 'health' ? 'Цена: 25 здоровья отряда' : 'Цена: +1 Шёпот Тени';
   $('whisper').innerHTML = 'Шёпот Тени ' + Array.from({length: 10}, (_, i) => `<i class="${i < run.whisper ? 'on' : ''}"></i>`).join('');
   $('boost').innerHTML = D.boosters.map(b => {
@@ -715,7 +729,7 @@ const TIPS_CC = {
   row: 'Стрела (режим Candy Crush): срабатывает, только если <em>собрать её в ряд</em> с рунами её цвета. Очистит <em>весь ряд</em>.',
   col: 'Стрела (режим Candy Crush): срабатывает, только если <em>собрать её в ряд</em> с рунами её цвета. Очистит <em>весь столбец</em>.',
   bomb: 'Печать (режим Candy Crush): срабатывает, только если <em>собрать её в ряд</em>, и взрывается 3×3.',
-  falcon: 'Сокол (режим Candy Crush): срабатывает в совпадении и летит в случайную сторону.',
+  falcon: 'Сокол: срабатывает в совпадении, бьёт крестом вокруг себя и <em>летит к самой важной цели</em>: льду, Тени или руне слабого цвета врага.',
   star: TIPS.star
 };
 const TIPS_DIR = {...TIPS, row: 'Стрела: сдвиньте в любую сторону, и она <em>полетит туда до края</em>, очищая руны на пути.'};
