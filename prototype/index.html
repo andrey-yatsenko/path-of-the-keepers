@@ -169,6 +169,14 @@ header p{margin:0;color:var(--mute)}
 .relic button{grid-row:span 2;border:1px solid var(--gold);background:#3a2a0c;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700}
 .relic button:disabled{opacity:.45;cursor:default}
 .relic button:not(:disabled){animation:glow 1.4s ease-in-out infinite}
+.relic{position:relative}
+.relic .heroinfo{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:8;--c:var(--gold);grid-template-columns:minmax(0,1fr)}
+.relic .heroinfo .adv{margin-top:6px;padding:6px 8px;border-radius:8px;background:#0b161199;font-size:13.5px}
+.relic .heroinfo .adv.go{color:#ffe9a0;box-shadow:inset 0 0 0 1px var(--gold)}
+.relic .rq{width:22px;height:22px;min-height:0;border-radius:50%;border:1px solid var(--gold);background:#0b1611;color:var(--gold);font-weight:700;font-size:13px;padding:0;margin-left:4px;line-height:20px;cursor:pointer}
+.relic .rq{grid-row:auto;animation:none;vertical-align:1px}
+.relic .heroinfo .x{grid-row:auto;animation:none;padding:0;min-height:0;width:28px;height:28px;font-weight:400;background:#0b1611;border:1px solid var(--line)}
+.relic .rq[aria-expanded="true"]{background:var(--gold);color:#1a1405}
 @keyframes glow{50%{box-shadow:0 0 18px #e2b23a99}}
 .whisper{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute)}
 .whisper i{width:12px;height:12px;border-radius:50%;background:#0a140f;border:1px solid #4a3360}
@@ -449,9 +457,10 @@ header p{margin:0;color:var(--mute)}
       <div class="heroes" id="heroes"></div>
     </div>
 
-    <div class="relic">
+    <div class="relic" id="relicBox">
+      <div class="heroinfo relinfo" id="relicInfo" hidden aria-live="polite"></div>
       <div>
-        <div class="row" style="display:flex;justify-content:space-between;font-size:14px;color:var(--mute)"><span><b style="color:var(--ink)">Реликвия</b> копит силу от каскадов</span><span id="relicTxt">0%</span></div>
+        <div class="row" style="display:flex;justify-content:space-between;font-size:14px;color:var(--mute)"><span><b style="color:var(--ink)">Реликвия</b> <span id="relicSub">45 урона и выжигает Тень</span> <button class="rq" id="relicQ" aria-label="Что даёт Реликвия" aria-expanded="false">?</button></span><span id="relicTxt">0%</span></div>
         <div class="bar" style="margin-top:6px"><i id="relicBar" style="width:0"></i></div>
       </div>
       <button id="relicBtn" disabled>Пробудить</button>

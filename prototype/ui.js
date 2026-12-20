@@ -289,7 +289,7 @@ function floatText(txt, color, big) {
 
 /* ---------- карточка героя ---------- */
 let infoHero = null, hoverHero = null;
-function heroInfo(i) { infoHero = i; ui(); }
+function heroInfo(i) { infoHero = i; if (i != null) infoRelic = false; ui(); }
 function drawInfo() {
   const box = $('heroInfo'), i = infoHero;
   if (i == null || !B || B.L.heroes === false) { infoHero = null; box.hidden = true; box.innerHTML = ''; syncFocus(); return; }
@@ -303,6 +303,35 @@ function drawInfo() {
       <p class="how">${ready ? 'Готов! Нажмите на героя ещё раз, чтобы применить. Ход не тратится.' : 'Когда кольцо заполнится, нажмите на героя. Ход не тратится. Руны героя подсвечены на доске.'}</p></div>
     <button class="x" aria-label="Закрыть">✕</button>`;
   box.hidden = false; syncFocus();
+}
+
+/* ---------- карточка Реликвии ---------- */
+// Что даёт, чем платишь, как заряжается и совет «стоит ли сейчас», чтобы игрок решал осознанно.
+let infoRelic = false;
+function relicInfo(on) { infoRelic = on; if (on) heroInfo(null); else ui(); }
+function drawRelicInfo() {
+  const box = $('relicInfo'), q = $('relicQ');
+  q.setAttribute('aria-expanded', String(infoRelic));
+  if (!infoRelic || !B || B.L.relic === false) { infoRelic = false; box.hidden = true; box.innerHTML = ''; q.setAttribute('aria-expanded', 'false'); return; }
+  const d = R.relicDamage, pct = Math.round(d / B.foeMax * 100), sh = B.shadowCount(), spent = B.relicSpent();
+  const ch = run.track === 'chapter1', health = runCfg.relic === 'health';
+  const cost = health ? `отряд теряет <b>${R.relicHealthCost} здоровья</b> (сейчас ${Math.max(0, Math.ceil(B.party))}).`
+    : ch ? '<b>+1 Шёпот Тени</b>. В главе он живёт только до конца этого боя, так что цена почти незаметна.'
+    : `<b>+1 Шёпот Тени</b> до конца Похода (сейчас ${run.whisper}). Каждый Шёпот добавляет клетку Тени в начале боя, с 2 Шёпотов Тень растёт быстрее, а с 4 Чарльз начинает красть силу у своих.`;
+  let adv, go = false;
+  if (spent) adv = 'Реликвия уже пробуждена в этом бою и вернётся в следующем.';
+  else if (B.foeHp <= d) { adv = `Враг почти повержен: Реликвия <b>добьёт его прямо сейчас</b>.`; go = true; }
+  else if (sh >= 4) { adv = `На доске ${sh} клеток Тени: Реликвия выжжет их все. Хороший момент.`; go = true; }
+  else if (health && B.party <= R.relicHealthCost + 10) adv = 'Здоровья мало: цена Реликвии может стоить вам боя. Лучше приберечь.';
+  else if (ch || health) adv = 'Можно пробуждать, когда зарядится. Выгоднее всего, если Тени много или врагу осталось немного.';
+  else adv = 'Если бой идёт ровно, приберегите: каждый Шёпот усложнит следующие бои. Пробуждайте, когда Тени много или чтобы добить врага.';
+  box.innerHTML = `<div class="tx"><b>Реликвия</b> <small>раз за бой</small>
+      <p><span class="lb">Удар:</span> ${d} урона врагу (≈${pct}% его здоровья) и <b>вся Тень на доске выжжена</b>${sh ? ` (сейчас ${sh} кл.)` : ''}. Ход не тратится.</p>
+      <p><span class="lb">Цена:</span> ${cost}</p>
+      <p><span class="lb">Заряд:</span> каскады, создание и срабатывание спецрун. Сейчас ${spent ? 'угасла' : Math.floor(B.relic) + '%'}.</p>
+      <p class="adv${go && B.relic >= 100 ? ' go' : ''}">${adv}</p></div>
+    <button class="x" aria-label="Закрыть">✕</button>`;
+  box.hidden = false;
 }
 
 /* ---------- удар врага по отряду ---------- */
@@ -345,7 +374,7 @@ function say(html) { $('log').innerHTML = html; }
 function sayAll(msgs, fallback) { if (msgs && msgs.length) say(msgs.join(' ')); else if (fallback) say(fallback); }
 
 /* ---------- панель состояния ---------- */
-function ui() { uiCore(); drawInfo(); }
+function ui() { uiCore(); drawInfo(); drawRelicInfo(); }
 function uiCore() {
   const L = B.L;
   $('foeGoal').innerHTML = goalLine(L);
@@ -377,6 +406,7 @@ function uiCore() {
   $('relicTxt').textContent = spent ? 'угасла до следующего боя' : Math.floor(B.relic) + '%';
   $('relicBtn').disabled = spent || B.relic < 100 || busy || B.status !== 'play';
   $('relicBtn').title = runCfg.relic === 'health' ? 'Цена: 25 здоровья отряда' : 'Цена: +1 Шёпот Тени';
+  $('relicSub').textContent = `${R.relicDamage} урона и выжигает Тень`;
   $('whisper').innerHTML = 'Шёпот Тени ' + Array.from({length: 10}, (_, i) => `<i class="${i < run.whisper ? 'on' : ''}"></i>`).join('');
   $('boost').innerHTML = D.boosters.map(b => {
     const n = run.boost[b.id] || 0, ok = !busy && B.canBoost(b.id);
@@ -895,8 +925,14 @@ $('heroes').addEventListener('click', e => {
 $('heroInfo').addEventListener('click', e => { if (e.target.closest('.x')) heroInfo(null); });
 // Тап в любое другое место закрывает карточку.
 addEventListener('pointerdown', e => { if (infoHero != null && !e.target.closest('#heroes, #heroInfo')) heroInfo(null); }, true);
+$('relicQ').addEventListener('click', () => relicInfo(!infoRelic));
+$('relicInfo').addEventListener('click', e => { if (e.target.closest('.x')) relicInfo(false); });
+// Тап по панели Реликвии (кроме кнопки, когда она готова) тоже открывает подсказку.
+$('relicBox').addEventListener('click', e => { if (!e.target.closest('#relicQ, #relicInfo, #relicBtn:not(:disabled)')) relicInfo(!infoRelic); });
+addEventListener('pointerdown', e => { if (infoRelic && !e.target.closest('#relicBox')) relicInfo(false); }, true);
 $('relicBtn').addEventListener('click', () => {
   if (busy) return;
+  relicInfo(false);
   const r = B.useRelic();
   if (r) { META.stats.relic++; saveMeta(); }
   act(r, $('relicBtn'));
