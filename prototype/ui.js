@@ -274,6 +274,9 @@ async function play(steps) {
       (s.cracked || []).forEach(c => { elemBurst(c.x, c.y, c.kind === 'ice' ? 'frost' : c.kind === 'pot' ? 3 : 1, c.left ? 6 : 10, {power: c.left ? .8 : 1.2}); const e = [...els.values()].find(el => +el.dataset.x === c.x && +el.dataset.y === c.y); e?.classList.add('crack'); setTimeout(() => e?.classList.remove('crack'), 300); });
       const big = (s.fx || []).some(f => f.sp === 'star' || f.sp === 'falcon' || f.sp === 'bomb') || s.cascade >= 3;
       if (big) shake(s.cascade >= 4 || (s.fx || []).some(f => f.sp === 'star') ? 2 : 1);
+      if (s.pop.length) comboPop(s.cascade || 0);
+      // Сильный шаг (спецруна, комбо, длинный каскад) — короткий стоп-кадр.
+      if ((s.fx || []).length >= 2 || (s.fx || []).some(f => f.sp === 'star') || s.cascade >= 4) await hitstop(70);
       await sleep(s.fx && s.fx.length ? 260 : 200);
     }
     const spN = b => b ? b.flat().filter(t => t && t.sp && t.sp !== 'used').length : 0;
@@ -323,6 +326,7 @@ function hitFoe(d, wk, c) {
   f.style.setProperty('--hc', col);
   f.classList.remove('hit', 'hit2'); p.classList.remove('struck', 'struck2'); f.offsetWidth;
   f.classList.add(big ? 'hit2' : 'hit'); p.classList.add(big ? 'struck2' : 'struck');
+  if (big && d >= 25) hitstop(55);
   const bar = $('foeHp').parentElement; bar.classList.add('flash'); setTimeout(() => bar.classList.remove('flash'), 160);
   if (!reduce) {
     const sl = document.createElement('div'); sl.className = 'slash'; sl.style.setProperty('--a', rnd(-55, -20) * (Math.random() < .5 ? 1 : -1) + 'deg');
@@ -394,6 +398,62 @@ function drawRelicInfo() {
   box.hidden = false;
 }
 
+/* ---------- полировка боя (Swink): стоп-кадр, комбо, реплики, тревога ---------- */
+// Стоп-кадр: на долю секунды всё замирает, удар «весит» больше.
+async function hitstop(ms) {
+  if (reduce) return;
+  document.body.classList.add('hitstop');
+  const f = document.createElement('div'); f.className = 'hflash'; boardEl.appendChild(f);
+  await sleep(ms);
+  document.body.classList.remove('hitstop'); setTimeout(() => f.remove(), 200);
+}
+// Счётчик каскадов посреди доски: чем длиннее цепочка, тем крупнее и ярче надпись и выше звук.
+const COMBO_WORDS = ['', '', 'Хорошо!', 'Отлично!', 'Великолепно!', 'Легендарно!'];
+function comboPop(n) {
+  if (n < 2) return;
+  const d = document.createElement('div'); d.className = 'combo c' + Math.min(n, 5);
+  d.innerHTML = `<b>×${n}</b><span>${COMBO_WORDS[Math.min(n, 5)]}</span>`;
+  fxEl().appendChild(d); setTimeout(() => d.remove(), 900);
+  sfx('star', {rate: .8 + n * .12, v: .5, gap: 0});
+}
+// Реплика: пузырь над портретом врага или над карточкой героя. Текст дублируется в журнал.
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function bark(who, text, ms = 2200) {
+  if (!text) return;
+  const el = who === 'foe' ? $('fport') : document.querySelector(`.hero[data-h="${who}"]`);
+  if (!el || !el.offsetParent) return;
+  const r = el.getBoundingClientRect(), b = document.createElement('div');
+  b.className = 'bark' + (who === 'foe' ? ' foe' : ''); b.textContent = text;
+  b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (who === 'foe' ? r.bottom + 6 : r.top - 6) + 'px';
+  document.body.appendChild(b); setTimeout(() => b.classList.add('out'), ms - 250); setTimeout(() => b.remove(), ms);
+}
+function foeBark(kind) { const set = (D.barks.foe[B.L.art] || {})[kind]; if (set) bark('foe', pick(set)); }
+function heroBark(kind) {
+  const opts = (D.barks.heroes[kind] || []).filter(([i]) => B.L.heroes !== false);
+  if (!opts.length) return; const [i, t] = pick(opts); bark(i, t);
+}
+// Тревога: мало здоровья у отряда, последние ходы.
+function dangerUI() {
+  if (!B) return;
+  const low = B.status === 'play' && (B.shownParty ?? B.party) < B.maxP * 0.3;
+  document.body.classList.toggle('lowhp', low);
+  $('moves').parentElement.classList.toggle('last', B.status === 'play' && B.moves <= 3);
+  $('fport').classList.toggle('windup', B.status === 'play' && !!B.L.dmg && B.timer <= 1);
+  $('fport').classList.toggle('wounded', B.status === 'play' && B.L.goal !== 'flies' && B.foeHp < B.foeMax * 0.25);
+  if (low && !B.lowBarked) { B.lowBarked = true; setTimeout(() => heroBark('low'), 500); }
+  if (!B.halfBarked && B.L.goal !== 'flies' && B.foeHp > 0 && B.foeHp <= B.foeMax / 2) { B.halfBarked = true; setTimeout(() => { foeBark('half'); setTimeout(() => heroBark('half'), 1300); }, 300); }
+}
+// Победа: стоп-кадр на последнем ударе, вспышка и салют из всех стихий.
+async function victoryFx() {
+  if (B.victoryShown) return; B.victoryShown = true;
+  await hitstop(160);
+  foeBark('die');
+  if (!reduce) for (let k = 0; k < 18; k++) setTimeout(() => elemBurst(rand.int(B.W), rand.int(B.H), rand.int(5), 6, {power: 1.4}), k * 40);
+  const v = document.createElement('div'); v.className = 'vict'; v.textContent = B.L.goal === 'flies' ? 'Светлячки спасены!' : 'Победа!';
+  fxEl().appendChild(v); setTimeout(() => v.remove(), 1300);
+  setTimeout(() => heroBark('win'), 300);
+}
+
 /* ---------- Глава 2: лечение котла и светлячки ---------- */
 function floatHeal(h) {
   const p = $('fport'), n = document.createElement('div'); n.className = 'fdmg heal'; n.textContent = '+' + Math.round(h);
@@ -420,6 +480,8 @@ async function enemyStrike(st) {
   const [tx, ty] = mid(st.blocked ? $('partyRow') : target);
   const fx = (cls, html, x, y, ms) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), ms); return d; };
   sfx(st.blocked ? 'block' : 'claw');
+  if (!st.mine && Math.random() < .35) foeBark('hit');
+  else if (!st.blocked && st.dmg >= 12 && Math.random() < .3) setTimeout(() => heroBark('hurt'), 400);
   if (st.blocked) {
     fx('bubble', '', tx, ty, 520);
     fx('pdmg blk', 'Блок!', tx, ty - 10, 1000);
@@ -451,7 +513,7 @@ function say(html) { $('log').innerHTML = html; }
 function sayAll(msgs, fallback) { if (msgs && msgs.length) say(msgs.join(' ')); else if (fallback) say(fallback); }
 
 /* ---------- панель состояния ---------- */
-function ui() { uiCore(); drawInfo(); drawRelicInfo(); checkReady(); }
+function ui() { uiCore(); drawInfo(); drawRelicInfo(); checkReady(); dangerUI(); }
 function uiCore() {
   const L = B.L;
   $('foeGoal').innerHTML = goalLine(L) + (B.armorT > 0 ? ` <span class="armor">🛡 Броня ${B.armorT}: бьёт только ${rune(L.weak)}</span>` : '');
@@ -745,9 +807,11 @@ async function doSwap(a, b) {
   await play(r.steps);
   const cascades = Math.max(0, ...r.steps.map(s => s.cascade || 0));
   sayAll(r.msgs, cascades >= 3 ? rand.pick(QUIPS.combo) : null);
+  if (cascades >= 3 && Math.random() < .6) heroBark('combo');
   if (r.msgs.some(m => m.includes('урона.'))) say(r.msgs.join(' ') + ' ' + rand.pick(QUIPS.hurt));
   // Ждём, пока долетят последние снаряды; при победе даём досмотреть, как враг падает.
-  await sleep(B.status === 'win' ? 950 : SHOT_MS - 150);
+  if (B.status === 'win') { await sleep(SHOT_MS); await victoryFx(); }
+  await sleep(B.status === 'win' ? 800 : SHOT_MS - 150);
   if (B.heal) floatHeal(B.heal);
   B.shownHp = B.foeHp; ui();
   if (B.strike) await enemyStrike(B.strike);
@@ -774,14 +838,16 @@ async function act(res, from) {
   sayAll(res.msgs);
   if (hits.length) await sleep(hits.length * 150 + SHOT_MS);
   await play(res.steps || []);
-  await sleep(B.status === 'win' ? 950 : 60);
+  if (B.status === 'win') await victoryFx();
+  await sleep(B.status === 'win' ? 800 : 60);
   B.shownHp = B.foeHp; ui();
   after();
 }
 
 /* ---------- конец боя, Поход, Убежище ---------- */
 function modal(title, stars, text, choices, btn) {
-  $('mTitle').textContent = title; $('mStars').textContent = stars || ''; if (text && text.html) $('mText').innerHTML = text.html; else $('mText').textContent = text;
+  $('mTitle').textContent = title; $('mStars').innerHTML = [...(stars || '')].map((c, k) => `<i class="${c === '★' ? 'on' : ''}" style="animation-delay:${200 + k * 260}ms">${c}</i>`).join('');
+  [...(stars || '')].forEach((c, k) => { if (c === '★') setTimeout(() => sfx('ready', {rate: 1 + k * .15, gap: 0}), 200 + k * 260); }); if (text && text.html) $('mText').innerHTML = text.html; else $('mText').textContent = text;
   const box = $('mChoices'); box.innerHTML = '';
   (choices || []).forEach(c => {
     const b = document.createElement('button'); b.innerHTML = c.html; b.disabled = !!c.disabled;
@@ -792,7 +858,7 @@ function modal(title, stars, text, choices, btn) {
   $('modal').classList.add('on');
   (box.querySelector('button:not([disabled])') || $('mBtn')).focus();
 }
-const closeModal = () => { $('modal').classList.remove('on'); if (typeof armHint === 'function') setTimeout(armHint, 0); };
+const closeModal = () => { $('modal').classList.remove('on'); if (typeof armHint === 'function') setTimeout(armHint, 0); if (B && B.fresh && B.status === 'play' && !B.startBarked) { B.startBarked = true; setTimeout(() => foeBark('start'), 350); } };
 
 function win() {
   sfx('win');
