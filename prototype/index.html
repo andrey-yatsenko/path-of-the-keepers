@@ -374,6 +374,10 @@ header p{margin:0;color:var(--mute)}
 .hero[aria-disabled="true"]{cursor:help}
 .hero[aria-expanded="true"]{border-color:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 50%,transparent)}
 @media (max-width:899px){.heroinfo{grid-template-columns:48px minmax(0,1fr);padding:8px 32px 8px 8px}.heroinfo .pic svg{width:48px;height:48px}.heroinfo p{font-size:13px}}
+.tile.nudge{z-index:3}
+.tile.nudge .st{animation:nudge 1.1s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translate(0,0)}35%{transform:translate(var(--hx),var(--hy)) scale(1.06);filter:brightness(1.25) drop-shadow(0 0 6px #fff8)}55%{transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce){.tile.nudge .st{animation:none;outline:3px dashed #fff;outline-offset:-2px}}
 </style>
 
 </head>

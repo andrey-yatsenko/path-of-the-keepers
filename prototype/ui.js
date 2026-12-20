@@ -77,10 +77,7 @@ function render(snap) {
     }
     if (e.dataset.k !== key) {
       e.innerHTML = tileHTML(t); e.dataset.k = key; e.classList.toggle('star', t.sp === 'star');
-      // Спецруна «живёт» по своей стихии: пламя мерцает, вода колышется, лист качается.
-      const live = t.sp && t.sp !== 'star' && t.sp !== 'used';
-      e.classList.toggle('spc', !!live);
-      for (let k = 0; k < 5; k++) e.classList.toggle('el' + k, !!live && t.c === k);
+      // Спецруны стоят спокойно: внимание привлекает только подсказка хода после бездействия.
     }
     const fromY = e.dataset.y != null ? +e.dataset.y : (snap.spawn[t.id] ?? y);
     // Чем дальше падает руна, тем дольше летит: так каскад читается глазом.
@@ -388,7 +385,7 @@ function startBattle() {
   if ($('eyeL')) { $('eyeL').setAttribute('fill', L.eye); $('eyeR').setAttribute('fill', L.eye); $('foeBody').setAttribute('fill', L.body); }
   if (ch) say(L.teach ? `<em>Новое: ${L.teach.title}.</em> ${L.teach.text}` : `Впереди: <em>${L.name}</em>.`);
   else say(run.level === 0 ? 'Отряд выходит из деревни корги. <em>Соберите три руны в ряд</em>, чтобы ударить.' : `Впереди: <em>${L.name}</em>.` + (run.whisper ? ` Шёпот Тени: ${run.whisper}, Тени на старте больше.` : ''));
-  render(); busy = false; ui();
+  render(); busy = false; ui(); armHint();
   showGoal();
 }
 
@@ -586,7 +583,7 @@ async function doSwap(a, b) {
 }
 
 function after() {
-  render();
+  render(); setTimeout(armHint, 0);
   if (B.status === 'win') return win();
   if (B.status === 'lose') return lose();
   busy = false; ui();
@@ -621,7 +618,7 @@ function modal(title, stars, text, choices, btn) {
   $('modal').classList.add('on');
   (box.querySelector('button:not([disabled])') || $('mBtn')).focus();
 }
-const closeModal = () => $('modal').classList.remove('on');
+const closeModal = () => { $('modal').classList.remove('on'); if (typeof armHint === 'function') setTimeout(armHint, 0); };
 
 function win() {
   busy = true; hammer = false; ui();
@@ -887,13 +884,23 @@ $('boost').addEventListener('click', e => {
   if (r) { META.stats.boosters++; saveMeta(); }
   act(r);
 });
-$('hintBtn').addEventListener('click', () => {
-  if (busy || B.status !== 'play') return;
-  const m = Bot.bestMove(B);
-  if (!m) return;
-  m.forEach(([x, y]) => els.get(B.board[y][x].id)?.classList.add('hintme'));
-  say('Бот сходил бы так: <em>подсвеченные руны</em>.');
-});
+/* ---------- подсказка хода после бездействия (как в Candy Crush) ---------- */
+const HINT_MS = 5000;
+let idleT = 0;
+function clearHint() { document.querySelectorAll('.tile.nudge').forEach(e => { e.classList.remove('nudge'); e.style.removeProperty('--hx'); e.style.removeProperty('--hy'); }); }
+function showHint() {
+  if (!B || busy || B.status !== 'play' || $('modal').classList.contains('on')) return;
+  const m = Bot.bestMove(B); if (!m) return;
+  const [[x1, y1], [x2, y2]] = m;
+  // Две руны хода покачиваются навстречу друг другу.
+  [[x1, y1, x2 - x1, y2 - y1], [x2, y2, x1 - x2, y1 - y2]].forEach(([x, y, dx, dy]) => {
+    const e = els.get(B.board[y][x].id); if (!e) return;
+    e.style.setProperty('--hx', dx * 12 + '%'); e.style.setProperty('--hy', dy * 12 + '%'); e.classList.add('nudge');
+  });
+}
+function armHint() { clearTimeout(idleT); clearHint(); if (B && B.status === 'play' && !busy) idleT = setTimeout(showHint, HINT_MS); }
+boardEl.addEventListener('pointerdown', armHint, true);
+$('hintBtn').addEventListener('click', () => { if (busy || !B || B.status !== 'play') return; clearTimeout(idleT); showHint(); say('Бот сходил бы так: <em>покачивающиеся руны</em>.'); });
 
 $('chMap').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b && !b.disabled && !busy) startChapterLevel(+b.dataset.l); });
 $('modeCh').addEventListener('click', () => startChapterLevel(Math.min(META.ch1, D.chapter1.length - 1)));
