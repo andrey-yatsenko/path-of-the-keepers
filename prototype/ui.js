@@ -787,7 +787,6 @@ const TIPS_CC = {
 const TIPS_DIR = {...TIPS, row: 'Стрела: сдвиньте в любую сторону, и она <em>полетит туда до края</em>, очищая руны на пути.'};
 TIPS_DIR.col = TIPS_DIR.row;
 const tipFor = sp => (META.spMode === 'cc' ? TIPS_CC : META.spMode === 'dir' ? TIPS_DIR : TIPS)[sp];
-const ARROWS = {'1,0': '→', '-1,0': '←', '0,1': '↓', '0,-1': '↑'};
 // Клетки, которые заденет сдвиг спецруны из (x,y) в сторону (dx,dy). Без комбо: только сама спецруна.
 function previewCells(x, y, dx, dy) {
   const t = B.board[y][x], nx = x + dx, ny = y + dy, out = [];
@@ -821,12 +820,6 @@ function showPreview(dir) {
     const k = cx + ',' + cy; if (seen.has(k)) return; seen.add(k);
     html += `<div class="pv${dir ? '' : ' faint'}" style="${pct(cx, cy)}"></div>`;
   }));
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const nx = x + dx, ny = y + dy;
-    if (!B.inside(nx, ny) || B.shadow[ny][nx]) continue;
-    const on = dir && dir[0] === dx && dir[1] === dy;
-    html += `<div class="pa${on ? ' on' : ''}" style="${pct(nx, ny)}"><b>${ARROWS[dx + ',' + dy]}</b></div>`;
-  }
   box.innerHTML = html;
 }
 boardEl.addEventListener('pointermove', e => {
@@ -865,7 +858,7 @@ addEventListener('pointerup', () => {
   sel = sel && sel[0] === c[0] && sel[1] === c[1] ? null : c;
   render();
   const t = sel && B.board[sel[1]][sel[0]];
-  if (t && tipFor(t.sp)) say(tipFor(t.sp) + (META.spMode === 'cc' && t.sp !== 'star' ? '' : ' Наведите на стрелку рядом, чтобы увидеть, что она заденет.'));
+  if (t && tipFor(t.sp)) say(tipFor(t.sp) + (META.spMode === 'cc' && t.sp !== 'star' ? '' : ' Сдвиньте её, и подсветка покажет, что она заденет.'));
   showPreview(null);
 });
 // Переключатель режима спецрун для плейтеста. Действует сразу, в текущем бою.
