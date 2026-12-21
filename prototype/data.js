@@ -36,34 +36,34 @@
       {name: 'Лесной кабан', art: 'boar', hp: 90, moves: 14, every: 4, dmg: 8, shadow: 0, spread: false, eye: '#d9502e', body: '#4a3526', embers: 3,
         specials: ['row'], preset: ['row'], heroes: false, relic: false, boosters: false,
         teach: {sp: 'row', title: 'Стрела', text: 'Четыре в ряд дают Стрелу. Соберите её в ряд с рунами того же цвета, и она очистит линию по своим стрелкам: ↔ весь ряд, ↕ весь столбец. Одна Стрела уже ждёт на доске.'}},
-      {name: 'Ворон-разведчик', art: 'crow', hp: 120, moves: 14, every: 4, dmg: 8, shadow: 0, spread: false, eye: '#e2b23a', body: '#1c1c24', embers: 4,
+      {name: 'Ворон-разведчик', art: 'crow', hp: 135, moves: 14, every: 4, dmg: 8, shadow: 0, spread: false, eye: '#e2b23a', body: '#1c1c24', embers: 4,
         specials: ['row'], heroes: true, relic: false, boosters: false,
         teach: {heroes: true, title: 'Герои', text: 'Каждая руна заряжает своего героя: зелёный Лист — Джефа (йорк-следопыт), серый Камень — Ника (овчарка-страж), красное Пламя — Сема (кот-волшебник), синяя Вода — Джессику (йорк-целительница), жёлтая Звезда — Чарльза (кот-плут). Наведите на героя, и на доске подсветятся его руны. Когда кольцо заполнится, нажмите на героя: умение не тратит ход.'}},
-      {name: 'Крыса-разбойник', art: 'rat', hp: 150, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, eye: '#d9502e', body: '#2c3a2a', embers: 4,
+      {name: 'Крыса-разбойник', art: 'rat', hp: 170, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, eye: '#d9502e', body: '#2c3a2a', embers: 4,
         specials: ['row', 'falcon'], preset: ['falcon'], heroes: true, relic: false, boosters: false,
         teach: {sp: 'falcon', title: 'Сокол', text: 'Квадрат 2×2 даёт Сокола. Соберите его в ряд: он ударит крестом вокруг себя и улетит к самой важной цели — льду, Тени или руне слабого цвета врага. Две спецруны рядом можно просто поменять местами: выйдет комбо.'}},
-      {name: 'Крысиный атаман', art: 'rat', hp: 220, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, weak: 0, resist: 1, eye: '#d9502e', body: '#24382c', embers: 5,
+      {name: 'Крысиный атаман', art: 'rat', hp: 240, moves: 15, every: 3, dmg: 10, shadow: 0, spread: false, weak: 0, resist: 1, eye: '#d9502e', body: '#24382c', embers: 5,
         specials: ['row', 'falcon'], heroes: true, relic: false, boosters: false,
         teach: {title: 'Слабость врага', text: 'У каждого врага есть слабость. Руны этого цвета бьют вдвое сильнее, а герой того же цвета бьёт по слабости. Смотрите строку под именем врага.'}},
-      {name: 'Болотная крыса-шаманка', art: 'shaman', hp: 285, moves: 16, every: 3, dmg: 11, shadow: 0, spread: false, weak: 3, resist: 2, eye: '#8fd16a', body: '#2f3b26', embers: 5,
+      {name: 'Болотная крыса-шаманка', art: 'shaman', hp: 310, moves: 16, every: 3, dmg: 11, shadow: 0, spread: false, weak: 3, resist: 2, eye: '#8fd16a', body: '#2f3b26', embers: 5,
         specials: ['row', 'falcon', 'bomb'], preset: ['bomb'], heroes: true, relic: false, boosters: false,
         teach: {sp: 'bomb', title: 'Печать', text: 'Руны буквой L или T дают Печать. Соберите её в ряд, и она взорвётся 3×3.'}},
-      {name: 'Нетопырь у старого колодца', art: 'bat', hp: 330, moves: 16, every: 3, dmg: 11, shadow: 2, spread: true, weak: 4, resist: 0, eye: '#b07ae0', body: '#1e1630', embers: 5,
+      {name: 'Нетопырь у старого колодца', art: 'bat', hp: 345, moves: 16, every: 3, dmg: 11, shadow: 2, spread: true, weak: 4, resist: 0, eye: '#b07ae0', body: '#1e1630', embers: 5,
         specials: ['row', 'falcon', 'bomb'], heroes: true, relic: false, boosters: false,
         teach: {title: 'Тень', text: 'Тень сковывает руны: их нельзя двигать, и они не дают заряд. Если её не трогать, она расползается. Совпадение рядом выжигает её.'}},
-      {name: 'Морозный дух', art: 'frost', hp: 345, moves: 17, every: 3, dmg: 12, shadow: 0, spread: false, weak: 2, resist: 3, ice: 5, iceLayers: 1, eye: '#7fd0ff', body: '#2a3a4a', embers: 6,
+      {name: 'Морозный дух', art: 'frost', hp: 290, moves: 17, every: 3, dmg: 12, shadow: 0, spread: false, weak: 2, resist: 3, ice: 5, iceLayers: 1, eye: '#7fd0ff', body: '#2a3a4a', embers: 6,
         specials: ['row', 'falcon', 'bomb'], heroes: true, relic: false, boosters: false,
         teach: {ice: true, title: 'Лёд', text: 'Вмёрзшую руну нельзя двигать, и она держит свой столбец. Совпадение рядом или с её участием откалывает слой льда.'}},
-      {name: 'Каменный барсук-тролль', art: 'badger', hp: 370, moves: 18, every: 4, dmg: 16, shadow: 0, spread: false, weak: 3, resist: 1, ice: 3, iceLayers: 1, eye: '#e2b23a', body: '#4a4a44', embers: 6,
+      {name: 'Каменный барсук-тролль', art: 'badger', hp: 410, moves: 18, every: 4, dmg: 16, shadow: 0, spread: false, weak: 3, resist: 1, ice: 3, iceLayers: 1, eye: '#e2b23a', body: '#4a4a44', embers: 6,
         specials: ['row', 'falcon', 'bomb', 'star'], preset: ['star'], heroes: true, relic: false, boosters: false,
         teach: {sp: 'star', title: 'Звёздный Свет', text: 'Пять в ряд дают Звёздный Свет. Поменяйте его с любой руной, и он уберёт все руны её цвета. Один уже на доске.'}},
       {name: 'Крысиный некромант', art: 'necro', hp: 420, moves: 18, every: 3, dmg: 14, shadow: 3, spread: true, weak: 4, resist: 2, eye: '#b07ae0', body: '#1e1630', embers: 7,
         heroes: true, relic: true, relicStart: 100, boosters: false,
         teach: {relic: true, title: 'Реликвия', text: 'Реликвия заряжена. Нажмите «Пробудить»: 45 урона и вся Тень выжжена. Пробудить её можно один раз за бой, так что выберите момент. Цена: +1 Шёпот Тени, и следующие бои станут мрачнее.'}},
-      {name: 'Стая серых волков', art: 'wolf', hp: 520, moves: 19, every: 3, dmg: 15, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 1, freeze: 1, eye: '#e2b23a', body: '#3a3f46', embers: 8,
+      {name: 'Стая серых волков', art: 'wolf', hp: 365, moves: 19, every: 3, dmg: 15, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 1, freeze: 1, eye: '#e2b23a', body: '#3a3f46', embers: 8,
         heroes: true, relic: true, boosters: true,
         teach: {title: 'Всё вместе', text: 'Волки замораживают руну каждым ударом. Появились бустеры: Молот, Факел и другие. Ими можно помочь себе, но пройти бой можно и без них.'}},
-      {name: 'Вожак стаи', art: 'wolfboss', hp: 540, moves: 22, every: 3, dmg: 16, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 2, freeze: 1, eye: '#ff6a3a', body: '#2a2e35', embers: 15, boss: true,
+      {name: 'Вожак стаи', art: 'wolfboss', hp: 535, moves: 22, every: 3, dmg: 16, shadow: 2, spread: true, weak: 2, resist: 3, ice: 4, iceLayers: 2, freeze: 1, eye: '#ff6a3a', body: '#2a2e35', embers: 15, boss: true,
         heroes: true, relic: true, boosters: true,
         phase2: {at: 0.5, weak: 4, resist: 2, freeze: 2, msg: 'Вожак в ярости! <em>Слабость сменилась: теперь бейте Звездой.</em> Удары замораживают 2 руны.'},
         teach: {title: 'Босс главы', text: 'На половине жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.'}}
@@ -74,44 +74,72 @@
     // armor — после удара враг N ходов в броне (урон только от слабости), goal: 'flies' — спасти flies светлячков (fliesAt на доске),
     // bones — враг поднимает кости при ударе (bonesStart в начале).
     chapter2: [
-      {name: 'Болотная крыса', art: 'rat', hp: 380, moves: 18, every: 3, dmg: 12, shadow: 0, spread: false, weak: 3, resist: 2, rocks: 4, rockHp: 2, eye: '#8fd16a', body: '#2f3b26', embers: 6,
+      {name: 'Болотная крыса', art: 'rat', hp: 345, moves: 18, every: 3, dmg: 12, shadow: 0, spread: false, weak: 3, resist: 2, rocks: 4, rockHp: 2, eye: '#8fd16a', body: '#2f3b26', embers: 6,
         heroes: true, relic: true, boosters: true,
         teach: {obj: {rock: 2}, title: 'Валун', text: 'Валун нельзя сдвинуть, и руны не падают сквозь него. Каждое совпадение рядом или удар спецруны откалывает кусок. Разбейте его, чтобы открыть столбец.'}},
-      {name: 'Крыса-разбойник', art: 'rat', hp: 420, moves: 18, every: 3, dmg: 12, shadow: 0, spread: false, weak: 0, resist: 1, rocks: 3, rockHp: 2, ice: 3, iceLayers: 1, eye: '#d9502e', body: '#2c3a2a', embers: 6,
+      {name: 'Крыса-разбойник', art: 'rat', hp: 380, moves: 18, every: 3, dmg: 12, shadow: 0, spread: false, weak: 0, resist: 1, rocks: 3, rockHp: 2, ice: 3, iceLayers: 1, eye: '#d9502e', body: '#2c3a2a', embers: 6,
         heroes: true, relic: true, boosters: true},
-      {name: 'Крыса-сапёр', art: 'rat', hp: 420, moves: 18, every: 3, dmg: 10, shadow: 0, spread: false, weak: 4, resist: 0, mines: 2, mineT: 5, mineDmg: 12, mineOnStrike: 1, eye: '#ffb347', body: '#3b3326', embers: 7,
+      {name: 'Крыса-сапёр', art: 'rat', hp: 365, moves: 18, every: 3, dmg: 10, shadow: 0, spread: false, weak: 4, resist: 0, mines: 2, mineT: 5, mineDmg: 12, mineOnStrike: 1, eye: '#ffb347', body: '#3b3326', embers: 7,
         heroes: true, relic: true, boosters: true,
         teach: {obj: {mine: 3}, title: 'Крысиная мина', text: 'Руна с миной тикает: число — сколько ходов до взрыва. Взрыв бьёт отряд. Соберите руну с миной в ряд, и мина обезврежена. Сапёр подкладывает новую каждым ударом.'}},
       {name: 'Старший сапёр', art: 'rat', hp: 460, moves: 19, every: 3, dmg: 10, shadow: 2, spread: true, weak: 1, resist: 3, mines: 2, mineT: 4, mineDmg: 12, mineOnStrike: 1, eye: '#ffb347', body: '#3b3326', embers: 7,
         heroes: true, relic: true, boosters: true,
         teach: {title: 'Мина под Тенью', text: 'Тень может накрыть руну с миной, и её уже не сдвинуть. Выжигайте Тень рядом с минами в первую очередь.'}},
-      {name: 'Болотная крыса-шаманка', art: 'shaman', hp: 400, moves: 19, every: 3, dmg: 12, shadow: 0, spread: false, weak: 3, resist: 2, pots: 1, potHp: 3, potHeal: 8, eye: '#8fd16a', body: '#2f3b26', embers: 7,
+      {name: 'Болотная крыса-шаманка', art: 'shaman', hp: 460, moves: 19, every: 3, dmg: 12, shadow: 0, spread: false, weak: 3, resist: 2, pots: 1, potHp: 3, potHeal: 8, eye: '#8fd16a', body: '#2f3b26', embers: 7,
         heroes: true, relic: true, boosters: true,
         teach: {obj: {pot: 3}, title: 'Котёл шаманки', text: 'Пока котёл цел, он каждый ход лечит врага. Три удара рядом или спецруна разобьют его. Решите, что важнее: котёл или удар по врагу.'}},
-      {name: 'Нетопыри у старой мельницы', art: 'bat', hp: 500, moves: 19, every: 3, dmg: 12, shadow: 2, spread: true, weak: 4, resist: 0, preset: ['row', 'bomb'], eye: '#b07ae0', body: '#1e1630', embers: 7,
+      {name: 'Нетопыри у старой мельницы', art: 'bat', hp: 410, moves: 19, every: 3, dmg: 12, shadow: 2, spread: true, weak: 4, resist: 0, preset: ['row', 'bomb'], eye: '#b07ae0', body: '#1e1630', embers: 7,
         heroes: true, relic: true, boosters: true,
         teach: {title: 'Передышка', text: 'Ничего нового: две спецруны уже на доске. Хороший бой, чтобы набрать три звезды.'}},
-      {name: 'Болотные огоньки', art: 'bat', hp: 9999, moves: 30, every: 4, dmg: 10, shadow: 0, spread: false, goal: 'flies', flies: 3, fliesAt: 2, eye: '#fff27a', body: '#1e2a1e', embers: 8,
+      {name: 'Болотные огоньки', art: 'bat', hp: 9999, moves: 37, every: 4, dmg: 10, shadow: 0, spread: false, goal: 'flies', flies: 3, fliesAt: 2, eye: '#fff27a', body: '#1e2a1e', embers: 8,
         heroes: true, relic: false, boosters: true,
         teach: {obj: {fly: true}, title: 'Светлячки', text: 'Новая цель: врага бить не нужно. Опустите светлячков в нижний ряд, собирая руны под ними. Светлячок садится и на валун. Нетопыри мешают и бьют отряд.'}},
-      {name: 'Каменный барсук-тролль', art: 'badger', hp: 420, moves: 20, every: 4, dmg: 16, shadow: 0, spread: false, weak: 3, resist: 1, armor: 2, eye: '#e2b23a', body: '#4a4a44', embers: 8,
+      {name: 'Каменный барсук-тролль', art: 'badger', hp: 440, moves: 20, every: 4, dmg: 16, shadow: 0, spread: false, weak: 3, resist: 1, armor: 2, eye: '#e2b23a', body: '#4a4a44', embers: 8,
         heroes: true, relic: true, boosters: true,
         teach: {title: 'Броня', text: 'После каждого удара тролль на 2 хода закрывается бронёй: урон проходит только от рун его слабости и героя этого цвета. Копите нужный цвет к этому моменту.'}},
-      {name: 'Шаманка с охраной', art: 'shaman', hp: 480, moves: 20, every: 3, dmg: 12, shadow: 0, spread: false, weak: 0, resist: 4, pots: 2, potHp: 3, potHeal: 6, armor: 1, eye: '#8fd16a', body: '#2f3b26', embers: 8,
+      {name: 'Шаманка с охраной', art: 'shaman', hp: 465, moves: 20, every: 3, dmg: 12, shadow: 0, spread: false, weak: 0, resist: 4, pots: 2, potHp: 3, potHeal: 6, armor: 1, eye: '#8fd16a', body: '#2f3b26', embers: 8,
         heroes: true, relic: true, boosters: true},
-      {name: 'Огоньки в топи', art: 'bat', hp: 9999, moves: 30, every: 4, dmg: 12, shadow: 0, spread: false, goal: 'flies', flies: 4, fliesAt: 3, rocks: 4, rockHp: 2, eye: '#fff27a', body: '#1e2a1e', embers: 9,
+      {name: 'Огоньки в топи', art: 'bat', hp: 9999, moves: 40, every: 4, dmg: 12, shadow: 0, spread: false, goal: 'flies', flies: 4, fliesAt: 3, rocks: 4, rockHp: 2, eye: '#fff27a', body: '#1e2a1e', embers: 9,
         heroes: true, relic: false, boosters: true},
-      {name: 'Крысиный вожак-сапёр', art: 'ratking', hp: 530, moves: 21, every: 3, dmg: 13, shadow: 2, spread: true, weak: 2, resist: 3, rocks: 2, rockHp: 2, ice: 2, iceLayers: 1, mines: 1, mineT: 6, mineDmg: 12, mineOnStrike: 1, eye: '#ff6a3a', body: '#3a2c26', embers: 10,
+      {name: 'Крысиный вожак-сапёр', art: 'ratking', hp: 480, moves: 21, every: 3, dmg: 13, shadow: 2, spread: true, weak: 2, resist: 3, rocks: 2, rockHp: 2, ice: 2, iceLayers: 1, mines: 1, mineT: 6, mineDmg: 12, mineOnStrike: 1, eye: '#ff6a3a', body: '#3a2c26', embers: 10,
         heroes: true, relic: true, boosters: true,
         teach: {title: 'Экзамен', text: 'Всё, что вы видели в топях, в одном бою. Мины, валуны, лёд и Тень.'}},
-      {name: 'Крысиный некромант', art: 'necro', hp: 560, moves: 23, every: 3, dmg: 14, shadow: 2, spread: true, weak: 4, resist: 2, bonesStart: 4, bones: 2, eye: '#b07ae0', body: '#1e1630', embers: 20, boss: true,
+      {name: 'Крысиный некромант', art: 'necro', hp: 530, moves: 23, every: 3, dmg: 14, shadow: 2, spread: true, weak: 4, resist: 2, bonesStart: 4, bones: 2, eye: '#b07ae0', body: '#1e1630', embers: 20, boss: true,
         heroes: true, relic: true, boosters: true,
         phase2: {at: 0.5, weak: 1, resist: 4, armor: 2, mineOnStrike: 1, mineT: 5, mineDmg: 12, msg: 'Некромант призывает сапёров! <em>Слабость сменилась на Камень</em>, после ударов он в броне, на доске мины.'},
         teach: {obj: {bone: 1}, title: 'Некромант', text: 'Некромант превращает руны в кости. Кости не собираются, но падают вместе с рунами и рассыпаются от совпадения рядом. На половине жизней он меняет слабость и зовёт сапёров.'}}
     ],
+    // Глава 3 «Чаща Паучихи»: webs — паутина на клетках (webOnStrike — новая при ударе), hearts — Сердце древня
+    // (heartHp слоёв), rootsStart — корней в начале, rootEvery — раз в сколько ходов корни растут.
+    chapter3: [
+      {name: 'Паучонок', art: 'spider', hp: 370, moves: 19, every: 3, dmg: 12, shadow: 0, spread: false, weak: 2, resist: 3, webs: 6, eye: '#e03a3a', body: '#2a1a34', embers: 7,
+        heroes: true, relic: true, boosters: true,
+        teach: {web: true, title: 'Паутина', text: 'Паутина лежит на клетке. Руна в ней не бьёт врага, а луч Стрелы застревает в первой же паутине. Соберите руну в паутине или ударьте спецруной, и паутина порвётся.'}},
+      {name: 'Паучиха-ткачиха', art: 'spider', hp: 410, moves: 19, every: 3, dmg: 12, shadow: 0, spread: false, weak: 2, resist: 0, webs: 4, webOnStrike: 2, eye: '#e03a3a', body: '#2a1a34', embers: 7,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Ткачиха', text: 'Каждым ударом ткачиха плетёт две новые паутины. Рвите их, пока они не закрыли линии для Стрел.'}},
+      {name: 'Древень-корень', art: 'oak', hp: 475, moves: 20, every: 4, dmg: 14, shadow: 0, spread: false, weak: 2, resist: 0, hearts: 1, heartHp: 3, rootsStart: 3, rootEvery: 2, eye: '#ffb347', body: '#4a3018', embers: 8,
+        heroes: true, relic: true, boosters: true,
+        teach: {obj: {heart: 3}, title: 'Корни и Сердце', text: 'От Сердца древня ползут корни: руна в корнях стоит на месте. Совпадение рядом перерубает корень. Разбейте само Сердце (три удара рядом), и все корни отомрут разом.'}},
+      {name: 'Нетопыри в паутине', art: 'bat', hp: 425, moves: 20, every: 3, dmg: 12, shadow: 2, spread: true, weak: 4, resist: 1, webs: 5, preset: ['row'], eye: '#b07ae0', body: '#1e1630', embers: 8,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Передышка', text: 'Тень и паутина вместе, но враг попроще. Стрела уже на доске: проверьте, где её остановит паутина.'}},
+      {name: 'Старый древень', art: 'oak', hp: 460, moves: 21, every: 4, dmg: 14, shadow: 0, spread: false, weak: 2, resist: 3, hearts: 1, heartHp: 3, rootsStart: 4, rootEvery: 2, rocks: 3, rockHp: 2, eye: '#ffb347', body: '#4a3018', embers: 8,
+        heroes: true, relic: true, boosters: true},
+      {name: 'Светлячки в паутине', art: 'spider', hp: 9999, moves: 34, every: 4, dmg: 10, shadow: 0, spread: false, goal: 'flies', flies: 4, fliesAt: 3, webs: 6, webOnStrike: 1, eye: '#fff27a', body: '#2a1a34', embers: 9,
+        heroes: true, relic: false, boosters: true},
+      {name: 'Ткачиха и древень', art: 'spider', hp: 395, moves: 21, every: 3, dmg: 13, shadow: 0, spread: false, weak: 2, resist: 3, webs: 4, webOnStrike: 1, hearts: 1, heartHp: 3, rootsStart: 3, rootEvery: 3, eye: '#e03a3a', body: '#2a1a34', embers: 10,
+        heroes: true, relic: true, boosters: true,
+        teach: {title: 'Экзамен', text: 'Паутина и корни в одном бою. Что важнее: Сердце древня или чистые линии для Стрел?'}},
+      {name: 'Королева пауков', art: 'spider', hp: 510, moves: 23, every: 3, dmg: 14, shadow: 2, spread: true, weak: 2, resist: 3, webs: 4, webOnStrike: 2, hearts: 1, heartHp: 4, rootsStart: 2, rootEvery: 3, eye: '#ff3a3a', body: '#1a0e24', embers: 20, boss: true,
+        heroes: true, relic: true, boosters: true,
+        phase2: {at: 0.5, weak: 3, resist: 2, armor: 2, msg: 'Королева сбрасывает панцирь! <em>Слабость сменилась на Воду</em>, после ударов она в броне.'},
+        teach: {title: 'Королева пауков', text: 'Королева плетёт по две паутины за удар и держит при себе Сердце древня. На половине жизней она меняет слабость и прячется в броню.'}}
+    ],
     chapters: [
       {id: 'chapter1', title: 'Глава 1: Лес волков', bossStars: 27, allStarsEmbers: 40},
-      {id: 'chapter2', title: 'Глава 2: Крысиные топи', bossStars: 27, allStarsEmbers: 50}
+      {id: 'chapter2', title: 'Глава 2: Крысиные топи', bossStars: 27, allStarsEmbers: 50},
+      {id: 'chapter3', title: 'Глава 3: Чаща Паучихи', bossStars: 18, allStarsEmbers: 50}
     ],
 
     // Достижения. kind: embers — Угли, unlock — открывает режим или контент, trophy — знак на профиле (не продаётся).
@@ -125,6 +153,7 @@
       {id: 'team', name: 'Весь отряд', desc: 'Применить умения всех пяти героев в одном бою', stat: 'team', need: 1, reward: {kind: 'embers', n: 15, text: '+15 Углей'}},
       {id: 'ch1', name: 'Глава 1 пройдена', desc: 'Победить Вожака стаи', stat: 'ch1boss', need: 1, reward: {kind: 'unlock', id: 'run', text: 'Открывает режим «Поход»'}},
       {id: 'ch2', name: 'Глава 2 пройдена', desc: 'Победить Крысиного некроманта', stat: 'ch2boss', need: 1, reward: {kind: 'embers', n: 30, text: '30 Углей памяти'}},
+      {id: 'ch3', name: 'Глава 3 пройдена', desc: 'Победить Королеву пауков', stat: 'ch3boss', need: 1, reward: {kind: 'embers', n: 30, text: '30 Углей памяти'}},
       {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, reward: {kind: 'trophy', text: 'Трофей и рамка портрета «Знаток тропы» + 40 Углей'}},
       {id: 'pure', name: 'Чистые руки', desc: 'Победить Вожака стаи, ни разу не пробудив Реликвию', stat: 'pureBoss', need: 1, reward: {kind: 'trophy', text: 'Трофей «Чистые руки»'}},
       {id: 'run', name: 'Первый Поход', desc: 'Пройти Поход из четырёх боёв', stat: 'runsWon', need: 1, reward: {kind: 'unlock', id: 'ch2', text: 'Открывает Главу 2 (в разработке)'}},
@@ -178,6 +207,8 @@
         bat: {start: ['Тс-с-с… свет гасите!'], half: ['Шш-ш!'], hit: ['Тс-с!'], die: ['Пш-ш…']},
         wolf: {start: ['У-у-у! Стая, вперёд!'], half: ['Р-р… сильные псы.'], hit: ['Р-р-раф!'], die: ['Ау-у…']},
         wolfboss: {start: ['Я вожак этого леса.'], half: ['ХВАТИТ! Теперь всерьёз!'], hit: ['Р-Р-РАХ!'], die: ['Лес… ваш…']},
+        spider: {start: ['Тс-с… в мою сеть, пёсики.', 'Ещё немного шёлка…'], half: ['Порвали мою сеть?!'], hit: ['Кусь!'], die: ['Нити… рвутся…']},
+        oak: {start: ['Кто топчет мои корни?'], half: ['Корни глубже, чем вы думаете.'], hit: ['Скр-р-рип!'], die: ['Лес… уснёт…']},
         frost: {start: ['Холодно? Будет холоднее.'], half: ['Тает… нет!'], hit: ['Замри!'], die: ['Весна…']}
       },
       heroes: {
@@ -214,8 +245,18 @@
       weakMul: 2,              // руны цвета слабости врага бьют вдвое сильнее
       resistMul: 0.5,          // руны цвета устойчивости — вдвое слабее
       weakHeroHit: 15,         // герой без атаки бьёт по слабости врага
+      noviceRandom: 0.35,        // «бот-новичок»: доля ходов, где он берёт любое совпадение
+      // Стихийный след спецрун (наш поворот, чтобы не быть клоном Candy Crush). null — выключить.
+      spElem: {leafCharge: 2, fireMul: 1.25, waterHeal: 8, starTimer: 1},
+      // Финал как Sugar Crush: каждый оставшийся ход — выстрел питомца и Угли.
+      finalePerMove: 0.5, finaleMax: 10, finaleShots: 12,
+      // Честные «+5 ходов»: предлагаем один раз, если врагу осталось ≤10% жизней (или не хватило 1 светлячка).
+      nearWinPct: 0.10, nearWinMoves: 5,
+      // Скрытая помощь после N поражений подряд на уровне: Стрела на доске и герой слабости заряжен наполовину.
+      helpAfter: 2, helpCharge: 0.5,
+      logMax: 400,               // журнал боёв в браузере (для поиска скучных уровней)
       relicPerFight: 1,          // сколько раз за бой можно пробудить Реликвию (0 = без ограничения)
-      falconTarget: 'cross',     // Сокол в режиме Candy Crush: крест вокруг себя + удар по цели; 'cell' = цель одной клеткой
+      falconTarget: 'single',    // Сокол (CC): крест вокруг себя + удар по цели одной клеткой; 'cross' = крест и у цели (был сильнее кривой цены: +17 п.п. у новичка)
       relicDamage: 45,           // фиксированный удар, иначе жизни врагов не влияют на баланс
       relicHealthCost: 25,      // вариант «Реликвия платит здоровьем»
       runConsolationEmbers: 10,

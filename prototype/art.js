@@ -132,7 +132,26 @@
     frost: svg(G('ff', [[0, '#ffffff'], [.5, '#bfe6ff'], [1, '#4a8ab0']]),
       bg('#1e3a50', '#060e16') +
       `<path d="M50 14c-20 10-30 30-26 50 4 16 14 26 26 36 12-10 22-20 26-36 4-20-6-40-26-50z" fill="url(#ff)" opacity=".85"/><path d="M50 22v60M30 52h40M36 36l28 32M64 36L36 68" stroke="#fff" stroke-width="1" opacity=".5"/>
-       ${eye(42, 50, 4.4, '#2a6a9a', 0)}${eye(58, 50, 4.4, '#2a6a9a', 0)}<path d="M44 64q6 3 12 0" stroke="#2a5a7a" stroke-width="1.4" fill="none"/>`)
+       ${eye(42, 50, 4.4, '#2a6a9a', 0)}${eye(58, 50, 4.4, '#2a6a9a', 0)}<path d="M44 64q6 3 12 0" stroke="#2a5a7a" stroke-width="1.4" fill="none"/>`),
+    // Паучиха-ткачиха: восемь глаз, мохнатые лапы, паутина фоном.
+    spider: svg(G('spf', [[0, '#7a5a8a'], [.6, '#4a2e5a'], [1, '#1a0e24']]),
+      bg('#22182e', '#06040a') +
+      `<g stroke="#ffffff22" stroke-width=".7" fill="none"><path d="M50 0V100M0 50H100M10 10L90 90M90 10L10 90"/><circle cx="50" cy="50" r="18"/><circle cx="50" cy="50" r="32"/><circle cx="50" cy="50" r="46"/></g>
+       <g stroke="#2a1a34" stroke-width="5" stroke-linecap="round" fill="none"><path d="M38 56L18 44 8 60M36 62L16 66 10 84M62 56l20-12 10 16M64 62l20 4 6 18M40 50L24 30 14 34M60 50l16-20 10 4"/></g>
+       <ellipse cx="50" cy="74" rx="20" ry="18" fill="url(#spf)"/><path d="M42 70l8 10 8-10" stroke="#c43c22" stroke-width="2.4" fill="none"/>
+       <ellipse cx="50" cy="52" rx="15" ry="13" fill="url(#spf)"/>
+       ${eye(44, 48, 3.4, '#e03a3a', 0)}${eye(56, 48, 3.4, '#e03a3a', 0)}<g fill="#e03a3a"><circle cx="40" cy="42" r="1.6"/><circle cx="60" cy="42" r="1.6"/><circle cx="46" cy="40" r="1.3"/><circle cx="54" cy="40" r="1.3"/><circle cx="37" cy="49" r="1.2"/><circle cx="63" cy="49" r="1.2"/></g>
+       <path d="M45 58l-2 6M55 58l2 6" stroke="#e8e2d0" stroke-width="2" stroke-linecap="round"/>`),
+    // Древень-корень: старый дуб с лицом в коре, светящиеся янтарные глаза.
+    oak: svg(L('okb', '#6a4a2c', '#2a1a0c') + G('okl', [[0, '#7fbf5a'], [1, '#2a4a1c']]),
+      bg('#1e2a16', '#060a04') +
+      `<circle cx="20" cy="22" r="18" fill="url(#okl)"/><circle cx="50" cy="14" r="20" fill="url(#okl)"/><circle cx="80" cy="22" r="18" fill="url(#okl)"/>
+       <path d="M26 100c4-18 4-40 6-58 8-6 28-6 36 0 2 18 2 40 6 58z" fill="url(#okb)"/>
+       <path d="M30 100c-8-4-16-2-24 0M70 100c8-4 16-2 24 0M34 86c-6 2-12 8-16 14" stroke="#4a3018" stroke-width="5" fill="none" stroke-linecap="round"/>
+       <g stroke="#1a0e04" stroke-width="1.4" fill="none" opacity=".7"><path d="M38 46v20M62 48v18M50 70v24M42 80l-4 12"/></g>
+       <path d="M38 54q6-6 10 0M52 54q6-6 10 0" stroke="#1a0e04" stroke-width="3" fill="none"/>
+       <circle cx="43" cy="56" r="3.2" fill="#ffb347"/><circle cx="57" cy="56" r="3.2" fill="#ffb347"/><circle cx="43" cy="56" r="1.2" fill="#fff6c0"/><circle cx="57" cy="56" r="1.2" fill="#fff6c0"/>
+       <path d="M42 68q8 5 16 0" stroke="#1a0e04" stroke-width="2.6" fill="none"/>`),
   };
   ART.wolfboss = ART.wolf.replace('#f0c020', '#ff5a2a').replace(/#c4c8cc/g, '#a8acb4').replace('<path d="M30 40l12 4M70 40l-12 4"', '<path d="M30 60l10-10M36 64l6-12" stroke="#a3281a" stroke-width="2"/><path d="M30 40l12 4M70 40l-12 4"');
   root.ART = ART;

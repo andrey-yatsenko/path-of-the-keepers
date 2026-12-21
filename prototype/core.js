@@ -66,8 +66,8 @@
 
     fill() {
       const {W, H} = this;
-      this.board = []; this.shadow = [];
-      for (let y = 0; y < H; y++) { this.board.push(Array(W).fill(null)); this.shadow.push(Array(W).fill(false)); }
+      this.board = []; this.shadow = []; this.web = [];
+      for (let y = 0; y < H; y++) { this.board.push(Array(W).fill(null)); this.shadow.push(Array(W).fill(false)); this.web.push(Array(W).fill(0)); }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         let c;
         do { c = this.rand.int(5); } while ((x > 1 && this.board[y][x - 1].c === c && this.board[y][x - 2].c === c) || (y > 1 && this.board[y - 1][x].c === c && this.board[y - 2][x].c === c) || (x > 0 && y > 0 && this.board[y][x - 1].c === c && this.board[y - 1][x].c === c && this.board[y - 1][x - 1].c === c));
@@ -80,6 +80,9 @@
       for (let i = 0; i < (L.pots || 0); i++) this.placeObj({pot: L.potHp || 3});
       for (let i = 0; i < (L.mines || 0); i++) this.placeMine();
       for (let i = 0; i < (L.bonesStart || 0); i++) this.placeObj({bone: 1});
+      for (let i = 0; i < (L.webs || 0); i++) this.addWeb();
+      for (let i = 0; i < (L.hearts || 0); i++) this.placeObj({heart: L.heartHp || 3}, [...Array(this.H - 2).keys()].map(k => k + 1));
+      for (let i = 0; i < (L.rootsStart || 0); i++) this.growRoot();
       if (L.goal === 'flies') this.spawnFlies(true);
       (this.L.preset || []).forEach(sp => this.placeSpecial(sp));
       if (this.has('dust')) this.placeSpecial('star');
@@ -87,7 +90,7 @@
     }
 
     snapshot(spawn) {
-      return {board: this.board.map(r => r.map(t => t && {...t})), shadow: this.shadow.map(r => r.slice()), spawn: spawn || {}};
+      return {board: this.board.map(r => r.map(t => t && {...t})), shadow: this.shadow.map(r => r.slice()), web: this.web.map(r => r.slice()), spawn: spawn || {}};
     }
 
     /* ----- Тень ----- */
@@ -118,10 +121,30 @@
 
     /* ----- Глава 2: предметы на доске ----- */
     // Валун и Котёл стоят на месте и держат столбец, как лёд. Кости и светлячки падают вместе с рунами.
-    obj(t) { return !t ? null : t.rock ? 'rock' : t.pot ? 'pot' : t.bone ? 'bone' : t.fly ? 'fly' : null; }
-    fixed(x, y) { const t = this.board[y][x]; return !!(t && (t.ice || t.rock || t.pot)); }
-    hard(x, y) { const t = this.board[y][x]; return !!(t && (t.ice || t.rock || t.pot || t.bone)); }
-    plain(t) { return t && t.c >= 0 && !t.sp && !t.ice && !t.mine; }
+    obj(t) { return !t ? null : t.rock ? 'rock' : t.pot ? 'pot' : t.heart ? 'heart' : t.bone ? 'bone' : t.fly ? 'fly' : null; }
+    fixed(x, y) { const t = this.board[y][x]; return !!(t && (t.ice || t.rock || t.pot || t.heart || t.root)); }
+    hard(x, y) { const t = this.board[y][x]; return !!(t && (t.ice || t.rock || t.pot || t.heart || t.root || t.bone)); }
+    plain(t) { return t && t.c >= 0 && !t.sp && !t.ice && !t.mine && !t.root; }
+    /* ----- Глава 3: паутина и корни ----- */
+    // Паутина лежит на клетке: руны проходят сквозь неё, но луч Стрелы в ней застревает,
+    // а руна в паутине не бьёт врага. Совпадение с этой руной или удар спецруны рвёт паутину.
+    addWeb() {
+      const free = [];
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (!this.web[y][x] && !this.shadow[y][x] && this.board[y][x] && this.board[y][x].c >= 0) free.push([x, y]);
+      if (!free.length) return null;
+      const [x, y] = this.rand.pick(free); this.web[y][x] = 1; return [x, y];
+    }
+    webCount() { return this.web.flat().filter(Boolean).length; }
+    // Корни растут от Сердца древня к соседним рунам: руна в корнях стоит на месте, как во льду.
+    // Разбейте Сердце, и все корни сразу отомрут.
+    growRoot() {
+      const src = [];
+      this.eachTile((t, x, y) => { if (t.heart || t.root) src.push([x, y]); });
+      const opts = [];
+      src.forEach(([x, y]) => DIRS.forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (this.inside(nx, ny) && this.plain(this.board[ny][nx]) && !this.shadow[ny][nx]) opts.push([nx, ny]); }));
+      if (!opts.length) return null;
+      const [x, y] = this.rand.pick(opts); this.board[y][x].root = 1; return [x, y];
+    }
     freeCells(rows) {
       const out = [];
       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.plain(this.board[y][x]) && !this.shadow[y][x] && (!rows || rows.includes(y))) out.push([x, y]);
@@ -240,8 +263,14 @@
         fired++;
         (this.fx = this.fx || []).push({sp: t.sp, x, y, c: t.c});
         if (this.cnt) { const k = t.sp === 'col' ? 'row' : t.sp; if (k in this.cnt) this.cnt[k]++; }
-        if (t.sp === 'row') for (let i = 0; i < this.W; i++) q.push([i, y]);
-        if (t.sp === 'col') for (let i = 0; i < this.H; i++) q.push([x, i]);
+        if (t.sp === 'row' || t.sp === 'col') {
+          // Луч летит в обе стороны и застревает в первой паутине (она рвётся).
+          const [ux, uy] = t.sp === 'row' ? [1, 0] : [0, 1];
+          const ext = [0, 0];
+          for (const s of [1, -1]) for (let k = 1; ; k++) { const nx = x + ux * k * s, ny = y + uy * k * s; if (!this.inside(nx, ny)) break; q.push([nx, ny]); ext[s > 0 ? 1 : 0] = k; if (this.web[ny][nx]) break; }
+          // Для анимации: докуда долетел луч (a — назад, b — вперёд по оси).
+          Object.assign(this.fx.at(-1), {a: (t.sp === 'row' ? x : y) - ext[0], b: (t.sp === 'row' ? x : y) + ext[1]});
+        }
         if (t.sp === 'bomb') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) q.push([x + dx, y + dy]);
         if (t.sp === 'falcon' && this.spMode === 'cc') {
           // Как рыбка в Soda: крест вокруг себя, потом Сокол летит к самой важной цели.
@@ -262,7 +291,7 @@
       const far = ([a, b]) => Math.abs(a - x) + Math.abs(b - y) > 1 && !(taken && taken.has(a + ',' + b));
       const all = []; this.eachTile((t, a, b) => all.push([a, b]));
       const pick = arr => arr.length ? this.rand.pick(arr) : null;
-      return pick(all.filter(c => far(c) && (this.board[c[1]][c[0]].pot || this.board[c[1]][c[0]].mine)))
+      return pick(all.filter(c => far(c) && (this.board[c[1]][c[0]].pot || this.board[c[1]][c[0]].heart || this.board[c[1]][c[0]].mine)))
         || pick(all.filter(c => far(c) && this.hard(c[0], c[1])))
         || pick(all.filter(c => far(c) && this.shadow[c[1]][c[0]]))
         || pick(all.filter(c => far(c) && this.L.weak != null && this.board[c[1]][c[0]].c === this.L.weak && !this.board[c[1]][c[0]].sp))
@@ -344,6 +373,11 @@
         }
         cascade++;
         const {cells, fired} = this.expand(base);
+        // «Стихийный след» (наш поворот спецрун): сработавшая спецруна добавляет эффект своей стихии.
+        // Лист — заряд всем героям, Камень — двойной удар по льду и предметам, Пламя — урон шага ×1.25,
+        // Вода — лечит отряд, Звезда — враг теряет ход.
+        const elems = R.spElem ? [...new Set((this.fx || []).filter(f => f.sp !== 'star' && f.c >= 0).map(f => f.c))] : [];
+        const stone = elems.includes(1);
         const pop = cells.map(([x, y]) => this.board[y][x].id);
         const keep = new Set(specials.map(s => s.x + ',' + s.y));
         let dmg = 0, wk = 0, burned = 0;
@@ -359,13 +393,17 @@
           if (left > 0) { keep.add(x + ',' + y); stay.add(t.id); }
           else if (adj) { gone.push(t.id); this.board[y][x] = null; }
           if (!left) this.cnt[k] = (this.cnt[k] || 0) + 1;
+          if (!left && k === 'heart') this.eachTile((u, ux, uy) => { if (u.root) { u.root = 0; cracked.push({x: ux, y: uy, left: 0, kind: 'root'}); } });
         };
-        const gone = [];
+        const gone = [], webbed = new Set();
         for (const [x, y] of cells) {
           const t = this.board[y][x];
-          if (t && t.ice) { crack(x, y); continue; }
-          if (t && t.c < 0) { hitObj(x, y, false); continue; }
+          if (this.web[y][x]) { this.web[y][x] = 0; cracked.push({x, y, left: 0, kind: 'web'}); this.cnt.web = (this.cnt.web || 0) + 1; if (t && t.c >= 0 && !t.ice && !t.root) { webbed.add(x + ',' + y); } }
+          if (t && t.root) { t.root = 0; cracked.push({x, y, left: 0, kind: 'root'}); keep.add(x + ',' + y); continue; }
+          if (t && t.ice) { crack(x, y); if (stone && t.ice) crack(x, y); continue; }
+          if (t && t.c < 0) { hitObj(x, y, false); if (stone && this.board[y][x] && this.obj(this.board[y][x]) !== 'fly' && this.board[y][x][this.obj(this.board[y][x])] > 0 && stay.has(this.board[y][x].id)) { stay.delete(this.board[y][x].id); keep.delete(x + ',' + y); hitObj(x, y, false); } continue; }
           if (this.shadow[y][x]) { this.shadow[y][x] = false; burned++; continue; }
+          if (webbed.has(x + ',' + y)) continue;
           if (t.sp !== 'star' && t.sp !== 'used') { this.charge[t.c]++; const d = (t.c === 2 && this.has('forge') ? 1.5 : 1) * this.mult(t.c); dmg += d; if (t.c === this.L.weak) wk += d; }
         }
         if (this.cfg.burn === 'adjacent') for (const [x, y] of matched) for (const [dx, dy] of DIRS) {
@@ -377,16 +415,28 @@
           const nx = x + dx, ny = y + dy, key = nx + ',' + ny;
           if (!this.inside(nx, ny) || inCells.has(key) || !this.hard(nx, ny)) continue;
           inCells.add(key);
-          if (this.frozen(nx, ny)) crack(nx, ny); else hitObj(nx, ny, true);
+          if (this.frozen(nx, ny)) crack(nx, ny);
+          else if (this.board[ny][nx].root) { this.board[ny][nx].root = 0; cracked.push({x: nx, y: ny, left: 0, kind: 'root'}); }
+          else hitObj(nx, ny, true);
         }
         if (cracked.length) this.cnt.ice += cracked.filter(c => c.kind === 'ice' && !c.left).length;
         if (burned) { this.touched = true; if (this.has('blood')) this.party = Math.min(this.maxP, this.party + 3 * burned); }
-        const cm = 1 + R.cascadeBonus * (cascade - 1); dmg *= cm; wk *= cm; this.cnt.weak += wk;
+        const cm = 1 + R.cascadeBonus * (cascade - 1); dmg *= cm; wk *= cm;
+        const elemFx = [];
+        elems.forEach(c => {
+          const E = R.spElem;
+          if (c === 0) { this.charge = this.charge.map(v => v + E.leafCharge); elemFx.push({c, t: `+${E.leafCharge} заряда всем`}); }
+          if (c === 1) elemFx.push({c, t: 'двойной удар по льду'});
+          if (c === 2) { dmg *= E.fireMul; wk *= E.fireMul; elemFx.push({c, t: `урон ×${E.fireMul}`}); }
+          if (c === 3) { const h = Math.min(E.waterHeal, this.maxP - this.party); this.party += h; elemFx.push({c, t: `+${E.waterHeal} здоровья`}); }
+          if (c === 4 && this.L.dmg) { this.timer += E.starTimer; elemFx.push({c, t: `враг теряет ход`}); }
+        });
+        this.cnt.weak += wk;
         if (!this.relicSpent()) this.relic = Math.min(100, this.relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.length * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (this.has('bond') ? 1.5 : 1));
         cells.forEach(([x, y]) => { if (!keep.has(x + ',' + y)) this.board[y][x] = null; });
         specials.forEach(s => { this.board[s.y][s.x] = this.tile(s.sp === 'star' ? 0 : s.c, s.sp); });
         this.foeHp -= dmg;
-        const iceIds = new Set([...cracked.filter(c => c.kind === 'ice').map(c => this.board[c.y][c.x].id), ...stay]);
+        const iceIds = new Set([...cracked.filter(c => (c.kind === 'ice' || c.kind === 'root') && this.board[c.y][c.x]).map(c => this.board[c.y][c.x].id), ...stay]);
         const spawn = this.gravity();
         // Светлячки: спасённые улетают, руны досыпаются, наверху появляются новые.
         let flown = 0;
@@ -394,9 +444,10 @@
         if (flown) { this.spawnFlies(); if (msgs) msgs.push(flown > 1 ? `Спасено светлячков: ${flown}!` : 'Светлячок спасён!'); }
         if (cascade === 3 && this.has('eye')) this.placeSpecial(this.rand.pick(['row', 'col']));
         const fx = this.fx || []; this.fx = [];
-        steps.push({pop: [...pop.filter(id => !iceIds.has(id)), ...gone], dmg, wk, cascade, cracked, fx, flown, ...this.snapshot(spawn)});
+        steps.push({pop: [...pop.filter(id => !iceIds.has(id)), ...gone], dmg, wk, cascade, cracked, fx, flown, elemFx, ...this.snapshot(spawn)});
         if (this.done()) break;
       }
+      this.cnt.maxCas = Math.max(this.cnt.maxCas || 0, cascade);
       if (cascade >= 3 && msgs) msgs.push(`Каскад ×${cascade}!`);
       return steps;
     }
@@ -408,6 +459,7 @@
       if (!this.inside(x1, y1) || !this.inside(x2, y2)) return 'outside';
       if (this.shadow[y1][x1] || this.shadow[y2][x2]) return 'shadow';
       if (this.frozen(x1, y1) || this.frozen(x2, y2)) return 'ice';
+      if (this.board[y1][x1].root || this.board[y2][x2].root) return 'root';
       if (this.fixed(x1, y1) || this.fixed(x2, y2)) return 'rock';
       if (Math.abs(x1 - x2) + Math.abs(y1 - y2) !== 1 && !this.free) return 'far';
       return null;
@@ -519,6 +571,8 @@
       const pots = this.count('pot');
       if (pots && this.foeHp < this.foeMax) { const h = Math.min(this.foeMax - this.foeHp, pots * (L.potHeal || 6)); this.foeHp += h; this.heal = h; msgs.push(`Котёл булькает: враг <em>лечится на ${h}</em>.`); }
       if (this.armorT > 0) this.armorT--;
+      // Корни растут каждые rootEvery ходов, пока цело Сердце древня.
+      if (this.count('heart') && L.rootEvery && (this.rootT = (this.rootT || 0) + 1) >= L.rootEvery) { this.rootT = 0; if (this.growRoot()) msgs.push('Корни ползут дальше.'); }
       if (this.checkEnd()) return;
       this.timer--;
       if (this.timer <= 0) {
@@ -530,6 +584,7 @@
         else if (L.dmg) { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; this.strike.dmg += d; msgs.push(`${L.name} наносит ${d} урона.`); }
         if (L.armor) { this.armorT = L.armor; msgs.push(`${L.name} <em>закрывается бронёй</em>: ${L.armor} хода её пробивает только слабость.`); }
         for (let i = 0; i < (L.mineOnStrike || 0); i++) if (this.placeMine() && i === 0) msgs.push('Крыса-сапёр <em>подкладывает мину</em>.');
+        for (let i = 0; i < (L.webOnStrike || 0); i++) if (this.addWeb() && i === 0) msgs.push(`${L.name} <em>плетёт паутину</em>.`);
         for (let i = 0; i < (L.bones || 0); i++) if (this.placeObj({bone: 1}) && i === 0) msgs.push(`${L.name} <em>поднимает кости</em>: руны мертвеют.`);
         if (L.boss) this.addShadow();
         for (let i = 0; i < (L.freeze || 0); i++) { const c = this.freeze(1); if (c && i === 0) msgs.push(`${L.name} <em>сковывает руну льдом.</em>`); }
@@ -657,6 +712,25 @@
       return {steps, msgs};
     }
 
+    // Честные «+5 ходов»: только когда ходы кончились, отряд жив и до победы рукой подать. Один раз за бой.
+    nearWin() {
+      if (this.status !== 'lose' || this.moves > 0 || this.party <= 0 || this.extraUsed) return false;
+      return this.L.goal === 'flies' ? this.L.flies - this.fliesGot <= 1 : this.foeHp <= this.foeMax * R.nearWinPct;
+    }
+    extraMoves() {
+      if (!this.nearWin()) return false;
+      this.extraUsed = true; this.moves += R.nearWinMoves; this.status = 'play'; this.reason = '';
+      return true;
+    }
+    // Скрытая помощь после поражений подряд: готовая Стрела на доске и герой цвета слабости заряжен наполовину.
+    giveHelp() {
+      this.placeSpecial(this.rand.pick(['row', 'col']));
+      if (this.L.heroes !== false) { const i = this.L.weak != null ? this.L.weak : 3; this.charge[i] = Math.max(this.charge[i], Math.ceil(this.need(i) * R.helpCharge)); }
+      this.helped = true;
+    }
+    // Финал: Угли за оставшиеся ходы.
+    finaleEmbers() { return this.status === 'win' ? Math.min(R.finaleMax, Math.ceil(Math.max(0, this.moves) * R.finalePerMove)) : 0; }
+
     secondWind() {
       if (this.status !== 'lose') return false;
       this.moves = Math.max(0, this.moves) + 5;
@@ -689,10 +763,11 @@
           const t = b.board[y][x];
           if (t.sp) s += 8;
           if (t.mine) s += 6 + Math.max(0, 4 - t.mine) * 4;
+          if (b.web[y][x]) s += 1;
           s += b.mult(t.c) - 1;
           for (const [dx, dy] of DIRS) if (b.inside(x + dx, y + dy)) {
             const u = b.board[y + dy][x + dx];
-            if (b.shadow[y + dy][x + dx] || b.hard(x + dx, y + dy)) s += u && u.pot ? 5 : 2;
+            if (b.shadow[y + dy][x + dx] || b.hard(x + dx, y + dy)) s += u && (u.pot || u.heart) ? 5 : 2;
           }
           // Светлячки: выгодно расчищать под ними столбец.
           if (b.L.goal === 'flies') for (let yy = 0; yy < y; yy++) if (b.board[yy][x] && b.board[yy][x].fly) s += 5;
@@ -716,21 +791,38 @@
       return best;
     },
 
+    // «Бот-новичок»: так играет обычный человек. Видит совпадения, но не считает выгоду:
+    // в трети ходов берёт любое совпадение, иначе одно из трёх лучших. Героев жмёт сразу, Реликвию тоже.
+    noviceMove(b, rand) {
+      const all = [];
+      for (let y = 0; y < b.H; y++) for (let x = 0; x < b.W; x++) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const a = [x, y], c = [x + dx, y + dy];
+        if (b.canSwap(a, c)) continue;
+        const s = Bot.scoreSwap(b, a, c);
+        if (s > 0) all.push([s, a, c]);
+      }
+      if (!all.length) return null;
+      const r = rand || b.rand;
+      if (r() < R.noviceRandom) { const m = all[r.int(all.length)]; return [m[1], m[2]]; }
+      all.sort((p, q) => q[0] - p[0]);
+      const m = all[r.int(Math.min(3, all.length))]; return [m[1], m[2]];
+    },
+
     // Один бой до конца. useRelic: тратить ли Реликвию.
-    playBattle(b, {useRelic = true} = {}) {
+    playBattle(b, {useRelic = true, novice = false} = {}) {
       let guard = 0;
       while (b.status === 'play' && guard++ < 200) {
         for (let i = 0; i < 5; i++) {
           if (b.charge[i] < b.need(i)) continue;
-          if (i === 3 && b.party > b.maxP * 0.7 && b.shadowCount() < 4) continue;
+          if (!novice && i === 3 && b.party > b.maxP * 0.7 && b.shadowCount() < 4) continue;
           b.useHero(i);
         }
         if (b.status !== 'play') break;
         if (useRelic && b.relic >= 100) {
-          const ok = b.cfg.relic === 'health' ? b.party > 45 : (b.run.whisper < 3 || b.foeHp > b.foeMax * 0.5);
+          const ok = novice || (b.cfg.relic === 'health' ? b.party > 45 : (b.run.whisper < 3 || b.foeHp > b.foeMax * 0.5));
           if (ok) { b.useRelic(); if (b.status !== 'play') break; }
         }
-        const m = Bot.bestMove(b);
+        const m = novice ? Bot.noviceMove(b) : Bot.bestMove(b);
         if (!m) { b.shuffle(); continue; }
         b.swap(m[0], m[1]);
       }
@@ -770,15 +862,18 @@
   }
 
   // Глава: каждый уровень отдельно, без Даров и улучшений.
-  function simulateChapter(track, n, seed) {
+  // opt.novice — играет «бот-новичок»; opt.only — список уровней (индексы), остальные пропускаем.
+  function simulateChapter(track, n, seed, opt = {}) {
     return DATA[track].map((L, level) => {
-      let wins = 0;
+      if (opt.only && !opt.only.includes(level)) return null;
+      let wins = 0, left = 0;
       for (let k = 0; k < n; k++) {
         const run = newRun({}); run.track = track; run.level = level;
         const b = new Battle({cfg: {}, run, up: {}, rand: Rng(seed + level * 1000 + k)});
-        if (Bot.playBattle(b)) wins++;
+        if (opt.help) b.giveHelp();
+        if (Bot.playBattle(b, {novice: opt.novice})) { wins++; left += b.moves; }
       }
-      return {level: level + 1, name: L.name, rate: wins / n};
+      return {level: level + 1, name: L.name, rate: wins / n, left: wins ? left / wins : 0};
     });
   }
 

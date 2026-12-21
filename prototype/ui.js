@@ -82,14 +82,18 @@ const OBJ_SVG = {
   rock: n => `<svg class="obj" viewBox="0 0 48 48"><path d="M8 34 6 22l8-12 14-4 12 6 4 14-6 12-16 4z" fill="url(#rockG)" stroke="#2a2a26" stroke-width="2" stroke-linejoin="round"/><path d="M14 14l6 2 8-4M30 30l6 2M12 28l6 4" stroke="#ffffff30" stroke-width="2" fill="none" stroke-linecap="round"/>${n < 2 ? '<path d="M24 8l-3 10 6 6-5 10 3 8" stroke="#1a1a16" stroke-width="2.2" fill="none" stroke-linejoin="round"/>' : ''}</svg>`,
   pot: n => `<svg class="obj" viewBox="0 0 48 48"><ellipse cx="24" cy="16" rx="16" ry="5" fill="#1d1a14" stroke="#5a4a2a" stroke-width="2"/><ellipse cx="24" cy="16" rx="12" ry="3" fill="#7fe07a"/><circle cx="19" cy="11" r="2.5" fill="#a8f59e"/><circle cx="28" cy="8" r="2" fill="#a8f59e" opacity=".8"/><path d="M8 17c0 14 6 24 16 24s16-10 16-24" fill="#2b2620" stroke="#5a4a2a" stroke-width="2"/><path d="M14 42l-3 4M34 42l3 4" stroke="#5a4a2a" stroke-width="3" stroke-linecap="round"/><g fill="#e2b23a">${Array.from({length: n}, (_, k) => `<circle cx="${18 + k * 6}" cy="30" r="2.2"/>`).join('')}</g></svg>`,
   bone: () => `<svg class="obj" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#2a2433" stroke="#6b5a86" stroke-width="2"/><path d="M15 21c0-7 4-11 9-11s9 4 9 11c0 4-2 6-3 7v4H18v-4c-1-1-3-3-3-7z" fill="#e8e2d0" stroke="#3a3326" stroke-width="1.5"/><circle cx="20" cy="22" r="2.6" fill="#2a2433"/><circle cx="28" cy="22" r="2.6" fill="#2a2433"/><path d="M21 32v3M24 32v3M27 32v3" stroke="#3a3326" stroke-width="1.4"/></svg>`,
+  heart: n => `<svg class="obj" viewBox="0 0 48 48"><path d="M6 40c6-4 8-10 18-10s12 6 18 10M10 44c4-2 8-2 14-2s10 0 14 2" stroke="#5a3a1c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 40C10 30 6 22 10 14c4-6 11-5 14 1 3-6 10-7 14-1 4 8 0 16-14 26z" fill="#6a3a1c" stroke="#2a1606" stroke-width="2"/><path d="M24 36C14 28 12 22 14 17c3-4 7-3 10 2 3-5 7-6 10-2 2 5 0 11-10 19z" fill="#c46a2a"/><circle cx="24" cy="24" r="4" fill="#ffb347"/><g fill="#e2b23a">${Array.from({length: n}, (_, k) => `<circle cx="${18 + k * 6}" cy="8" r="2"/>`).join('')}</g></svg>`,
   fly: () => `<svg class="obj fly" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="url(#flyG)"/><ellipse cx="17" cy="19" rx="7" ry="4" fill="#ffffffaa" transform="rotate(-25 17 19)"/><ellipse cx="31" cy="19" rx="7" ry="4" fill="#ffffffaa" transform="rotate(25 31 19)"/><ellipse cx="24" cy="27" rx="4.5" ry="7" fill="#3a3a20"/><ellipse cx="24" cy="31" rx="3.6" ry="3.6" fill="#fff27a"/></svg>`
 };
+const ROOT_HTML = '<div class="root"><svg viewBox="0 0 48 48"><g stroke="#5a3a1c" stroke-width="4" fill="none" stroke-linecap="round"><path d="M2 14c10 4 14 12 22 12s14-10 22-10"/><path d="M6 46c4-10 10-14 18-16s14 6 18 16"/><path d="M24 26v-24"/></g><g stroke="#8a5a2c" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M2 14c10 4 14 12 22 12s14-10 22-10"/><path d="M6 46c4-10 10-14 18-16s14 6 18 16"/></g></svg></div>';
 const mineHTML = n => `<span class="mine${n <= 2 ? ' hot' : ''}"><svg viewBox="0 0 20 20"><circle cx="9" cy="11" r="7" fill="#1a1a1a" stroke="#ffb347" stroke-width="1.4"/><path d="M13 5l3-3" stroke="#ffb347" stroke-width="1.6"/></svg><b>${n}</b></span>`;
 function tileHTML(t) {
   if (t.rock) return `<div class="st objt">${OBJ_SVG.rock(t.rock)}</div>`;
   if (t.pot) return `<div class="st objt">${OBJ_SVG.pot(t.pot)}</div>`;
   if (t.bone) return `<div class="st objt">${OBJ_SVG.bone()}</div>`;
   if (t.fly) return `<div class="st objt">${OBJ_SVG.fly()}</div>`;
+  if (t.heart) return `<div class="st objt">${OBJ_SVG.heart(t.heart)}</div>`;
+  if (t.root) return tileHTML({...t, root: 0}).replace(/<\/div>$/, ROOT_HTML + '</div>');
   if (t.mine) return tileHTML({...t, mine: 0}).replace(/<\/div>$/, mineHTML(t.mine) + '</div>');
   const ice = t.ice ? `<div class="ice l${t.ice}"><svg viewBox="0 0 24 24"><path d="M4 6l5 4-2 6M20 5l-6 5 3 7M12 2v6" stroke="#fff" stroke-width=".9" fill="none" opacity="${t.ice > 1 ? .35 : .9}"/></svg></div>` : '';
   // Звёздный Свет: радужная сфера с лучами.
@@ -115,7 +119,7 @@ function render(snap) {
     const t = snap.board[y][x]; if (!t) continue;
     seen.add(t.id);
     let e = els.get(t.id);
-    const key = t.c + ':' + t.sp + ':' + (t.ice || 0) + (t.sp === 'row' || t.sp === 'col' ? ':' + (META.spMode === 'cc' ? 'cc' : '') : '') + (t.c < 0 ? ':o' + (t.rock || t.pot || (t.bone ? 'b' : 'f')) : '') + (t.mine ? ':m' + t.mine : '');
+    const key = t.c + ':' + t.sp + ':' + (t.ice || 0) + (t.sp === 'row' || t.sp === 'col' ? ':' + (META.spMode === 'cc' ? 'cc' : '') : '') + (t.c < 0 ? ':o' + (t.rock || t.pot || (t.heart ? 'h' + t.heart : t.bone ? 'b' : 'f')) : '') + (t.mine ? ':m' + t.mine : '') + (t.root ? ':r' : '');
     if (!e) {
       e = document.createElement('div'); e.className = 'tile';
       e.style.left = (x * 100 / W) + '%';
@@ -140,6 +144,9 @@ function render(snap) {
   let sh = '';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (snap.shadow[y][x]) sh += `<div style="left:${x * 100 / W}%;top:${y * 100 / H}%"></div>`;
   $('shade').innerHTML = sh;
+  let wb = '';
+  if (snap.web) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (snap.web[y][x]) wb += `<div style="left:${x * 100 / W}%;top:${y * 100 / H}%"></div>`;
+  $('webs').innerHTML = wb;
 }
 
 /* ---------- эффекты: осколки, лучи спецрун, трещины льда, тряска ---------- */
@@ -195,8 +202,14 @@ function beam(f) {
     d.style.cssText += `;left:${x0 * 100 / W}%;top:${y0 * 100 / H}%;width:${(x1 - x0) * 100 / W}%;height:${(y1 - y0) * 100 / H}%;--o:${f.dx > 0 ? 'left' : f.dx < 0 ? 'right' : 'center'} ${f.dy > 0 ? 'top' : f.dy < 0 ? 'bottom' : 'center'}`;
     trail(path);
   }
-  else if (f.sp === 'row') { d.className = 'beam h el' + f.c; d.style.cssText += `;top:${f.y * 100 / H}%;height:${100 / H}%`; trail(Array.from({length: W}, (_, x) => [x, f.y]).sort((a, b) => Math.abs(a[0] - f.x) - Math.abs(b[0] - f.x))); }
-  else if (f.sp === 'col') { d.className = 'beam v el' + f.c; d.style.cssText += `;left:${f.x * 100 / W}%;width:${100 / W}%`; trail(Array.from({length: H}, (_, y) => [f.x, y]).sort((a, b) => Math.abs(a[1] - f.y) - Math.abs(b[1] - f.y))); }
+  else if (f.sp === 'row' || f.sp === 'col') {
+    // Луч может застрять в паутине: рисуем только пролетевший отрезок [a..b].
+    const h = f.sp === 'row', n = h ? W : H, lo = f.a ?? 0, hi = f.b ?? n - 1, full = lo === 0 && hi === n - 1;
+    d.className = 'beam ' + (h ? 'h' : 'v') + (full ? '' : ' part') + ' el' + f.c;
+    d.style.cssText += h ? `;top:${f.y * 100 / H}%;height:${100 / H}%;left:${lo * 100 / W}%;width:${(hi - lo + 1) * 100 / W}%` : `;left:${f.x * 100 / W}%;width:${100 / W}%;top:${lo * 100 / H}%;height:${(hi - lo + 1) * 100 / H}%`;
+    if (!full) d.style.setProperty('--o', 'center');
+    trail(Array.from({length: hi - lo + 1}, (_, k) => h ? [lo + k, f.y] : [f.x, lo + k]).sort((a, b) => h ? Math.abs(a[0] - f.x) - Math.abs(b[0] - f.x) : Math.abs(a[1] - f.y) - Math.abs(b[1] - f.y)));
+  }
   else if (f.sp === 'bomb') {
     const {l, t} = cellPos(f.x, f.y); d.className = 'shock el' + f.c; d.style.cssText += `;left:${l}%;top:${t}%;width:${300 / W}%`;
     if (!reduce) { for (let k = 0; k < 10; k++) particle(l, t, el, 1.6); puff(l, t, el, 3); }
@@ -271,10 +284,12 @@ async function play(steps) {
         if (orbs++ < 10 && !e.dataset.k.includes('star')) chargeOrb(e, c);
         elemBurst(+e.dataset.x, +e.dataset.y, c, s.pop.length > 12 ? 2 : 5, {noPuff: s.pop.length > 8 && Math.random() < .6});
       });
-      (s.cracked || []).forEach(c => { elemBurst(c.x, c.y, c.kind === 'ice' ? 'frost' : c.kind === 'pot' ? 3 : 1, c.left ? 6 : 10, {power: c.left ? .8 : 1.2}); const e = [...els.values()].find(el => +el.dataset.x === c.x && +el.dataset.y === c.y); e?.classList.add('crack'); setTimeout(() => e?.classList.remove('crack'), 300); });
+      (s.cracked || []).forEach(c => { elemBurst(c.x, c.y, c.kind === 'ice' || c.kind === 'web' ? 'frost' : c.kind === 'pot' ? 3 : c.kind === 'root' || c.kind === 'heart' ? 0 : 1, c.left ? 6 : 10, {power: c.left ? .8 : 1.2}); const e = [...els.values()].find(el => +el.dataset.x === c.x && +el.dataset.y === c.y); e?.classList.add('crack'); setTimeout(() => e?.classList.remove('crack'), 300); });
       const big = (s.fx || []).some(f => f.sp === 'star' || f.sp === 'falcon' || f.sp === 'bomb') || s.cascade >= 3;
       if (big) shake(s.cascade >= 4 || (s.fx || []).some(f => f.sp === 'star') ? 2 : 1);
       if (s.pop.length) comboPop(s.cascade || 0);
+      // Стихийный след спецрун: подпись цветом стихии.
+      (s.elemFx || []).forEach((e, k) => setTimeout(() => floatText(`${D.colors[e.c].name}: ${e.t}`, COL[e.c], false), 120 + k * 160));
       // Сильный шаг (спецруна, комбо, длинный каскад) — короткий стоп-кадр.
       if ((s.fx || []).length >= 2 || (s.fx || []).some(f => f.sp === 'star') || s.cascade >= 4) await hitstop(70);
       await sleep(s.fx && s.fx.length ? 260 : 200);
@@ -452,6 +467,29 @@ async function victoryFx() {
   const v = document.createElement('div'); v.className = 'vict'; v.textContent = B.L.goal === 'flies' ? 'Светлячки спасены!' : 'Победа!';
   fxEl().appendChild(v); setTimeout(() => v.remove(), 1300);
   setTimeout(() => heroBark('win'), 300);
+  await finale();
+}
+// Финал как Sugar Crush: каждый оставшийся ход превращается в выстрел питомца, а за ходы даются Угли.
+async function finale() {
+  const left = Math.max(0, B.moves), n = Math.min(left, R.finaleShots), emb = B.finaleEmbers();
+  if (!left || !emb) return;
+  await sleep(350);
+  const heroes = [...document.querySelectorAll('.hero')].filter(h => h.offsetParent);
+  const mv = $('moves'), from = heroes.length ? null : mv.getBoundingClientRect();
+  const tag = document.createElement('div'); tag.className = 'finale'; tag.innerHTML = `Финал! <b>+0</b> Углей`;
+  $('fport').appendChild(tag);
+  for (let k = 0; k < n; k++) {
+    const c = heroes.length ? k % heroes.length : rand.int(5), h = heroes[c];
+    if (h) { h.classList.remove('fin'); h.offsetWidth; h.classList.add('fin'); }
+    if (!reduce) shot(h ? h.getBoundingClientRect() : from, h ? +h.dataset.h : c, false, 0);
+    sfx('ready', {rate: 1 + k * .07, gap: 0});
+    mv.textContent = left - Math.round((k + 1) * left / n);
+    tag.querySelector('b').textContent = '+' + Math.round((k + 1) * emb / n);
+    setTimeout(() => { const p = $('fport'); p.classList.remove('struck'); p.offsetWidth; p.classList.add('struck'); }, reduce ? 0 : SHOT_MS);
+    await sleep(120);
+  }
+  await sleep(SHOT_MS + 250);
+  setTimeout(() => tag.remove(), 900);
 }
 
 /* ---------- Глава 2: лечение котла и светлячки ---------- */
@@ -565,10 +603,57 @@ function uiCore() {
   $('stats').innerHTML = [['Угли памяти', META.embers], ['Походов начато', st.runs], ['Побед в боях', st.levels], ['Лучший Поход, боёв', st.best], ['Бустеров использовано', st.boosters], ['«Покупок» бустеров', st.bought], ['Пробуждений Реликвии', st.relic]].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
 }
 
+/* ---------- журнал боёв (аналитика плейтестов) ----------
+   Каждый бой пишет строку в META.log: уровень, итог (win / lose / quit), ходы, секунды, звёзды, каскад, спецруны,
+   была ли скрытая помощь и «+5 ходов». Страница «Журнал боёв» в Настройках сортирует уровни по «скуке». */
+const fightKey = () => run.track ? `${run.track}:${run.level}` : `run:${run.level}`;
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
+function logFight(res) {
+  if (!B || B.logged) return;
+  const sp = B.cnt.row + B.cnt.bomb + B.cnt.falcon + B.cnt.star;
+  const e = {k: fightKey(), n: B.L.name, r: res, mv: B.L.moves - B.moves + (B.extraUsed ? R.nearWinMoves : 0), ml: Math.max(0, B.moves), m0: B.L.moves,
+    s: Math.round((Date.now() - B.t0) / 1000), st: res === 'win' ? starsFor(B) : 0, cas: B.cnt.maxCas || 0, sp,
+    hp: B.L.goal === 'flies' ? Math.round((1 - B.fliesGot / B.L.flies) * 100) : Math.round(Math.max(0, B.foeHp) / B.foeMax * 100),
+    h: B.helped ? 1 : 0, x: B.extraUsed ? 1 : 0, t: Date.now()};
+  META.log = (META.log || []).concat(e).slice(-R.logMax); B.logged = e; saveMeta();
+}
+// Бой продолжился (Второе дыхание или «+5 ходов»): строка поражения снимается, итог запишется позже.
+function unlogFight() { if (B && B.logged) { META.log = (META.log || []).filter(x => x !== B.logged); B.logged = null; saveMeta(); } }
+function levelName(k) { const [t, l] = k.split(':'); return t === 'run' ? `Поход, бой ${+l + 1}` : `Гл. ${chN(t)} · ур. ${+l + 1}`; }
+// «Скука» уровня, 0–100: выходы из боя, лёгкие победы с большим запасом ходов, мало событий (каскадов и спецрун),
+// долгие бои. «Трудность» — доля поражений. Нужны хотя бы 2 попытки, чтобы уровень попал в таблицу.
+function logStats() {
+  const by = {};
+  (META.log || []).forEach(e => { (by[e.k] = by[e.k] || {k: e.k, n: e.n, a: []}).a.push(e); });
+  return Object.values(by).map(g => {
+    const a = g.a, N = a.length, win = a.filter(e => e.r === 'win'), quit = a.filter(e => e.r === 'quit').length;
+    const easy = win.filter(e => e.ml / e.m0 >= 0.4).length, avg = f => a.reduce((s, e) => s + f(e), 0) / N;
+    const secs = avg(e => e.s), perMove = a.reduce((s, e) => s + e.s, 0) / Math.max(1, a.reduce((s, e) => s + e.mv, 0));
+    const action = avg(e => Math.min(1, (e.sp + Math.max(0, e.cas - 1)) / Math.max(1, e.mv) * 2));
+    const bore = Math.round(100 * (0.35 * quit / N + 0.3 * easy / N + 0.2 * (1 - action) + 0.15 * Math.min(1, Math.max(0, perMove - 4) / 8)));
+    return {k: g.k, n: g.n, N, win: win.length / N, quit, secs, perMove, bore, hard: Math.round(100 * a.filter(e => e.r === 'lose').length / N), help: a.filter(e => e.h).length, extra: a.filter(e => e.x).length, stars: win.length ? win.reduce((s, e) => s + e.st, 0) / win.length : 0};
+  });
+}
+function logPage() {
+  const rows = logStats().sort((x, y) => y.bore - x.bore), tot = (META.log || []).length;
+  const td = r => `<tr><td>${levelName(r.k)}<small>${r.n}</small></td><td>${r.N}</td><td>${Math.round(r.win * 100)}%</td><td>${r.quit}</td><td>${Math.round(r.secs)} с</td><td>${r.stars ? r.stars.toFixed(1) : '—'}</td><td>${r.help}/${r.extra}</td><td><b class="${r.bore >= 50 ? 'bad' : r.bore >= 30 ? 'mid' : ''}">${r.bore}</b></td></tr>`;
+  $('achHead').textContent = 'Журнал боёв';
+  $('achList').innerHTML = `<p class="next">Сверху самые скучные уровни. <b>Скука</b> растёт, когда из боя выходят, когда побеждают с запасом 40%+ ходов, когда мало каскадов и спецрун и когда ход длится дольше 4 секунд. «Помощь / +5» — сколько раз сработала скрытая помощь и честные «+5 ходов».</p>` +
+    (rows.length ? `<table class="logt"><tr><th>Уровень</th><th>Боёв</th><th>Побед</th><th>Выходов</th><th>Время</th><th>★</th><th>Помощь / +5</th><th>Скука</th></tr>${rows.map(td).join('')}</table>` : '<p>Пока пусто: сыграйте несколько боёв.</p>') +
+    `<div class="btns"><button id="logCopy">Скопировать журнал (JSON)</button><button id="logClear" class="ghost">Очистить</button></div>`;
+  $('achDone').textContent = `${tot} ${plural(tot, 'бой', 'боя', 'боёв')}`;
+  $('logCopy').onclick = () => { const j = JSON.stringify(META.log || []); (navigator.clipboard ? navigator.clipboard.writeText(j) : Promise.reject()).then(() => toast('Журнал скопирован: пришлите его в чат.'), () => prompt('Скопируйте журнал', j)); };
+  $('logClear').onclick = () => { META.log = []; saveMeta(); logPage(); };
+  $('achPage').classList.add('on'); $('achClose').focus();
+}
+
 /* ---------- бой ---------- */
 function startBattle() {
   bank();
   B = new Battle({cfg: runCfg, run, up: META.up, rand, spMode: META.spMode});
+  B.t0 = Date.now();
+  // Скрытая помощь: после двух поражений подряд на этом уровне доска чуть добрее. Игроку не говорим.
+  if (((META.streak || {})[fightKey()] || 0) >= R.helpAfter) B.giveHelp();
   els.forEach(e => e.remove()); els.clear();
   infoHero = null; hoverHero = null; B.shownParty = B.party; readyPrev = [];
   { const lg = $('partyLag'); lg.style.transition = 'none'; lg.style.width = '100%'; lg.offsetWidth; lg.style.transition = ''; }
@@ -611,6 +696,7 @@ function teachHTML(t) {
   if (t.sp) pic = `<div class="tpic">${tileHTML({c: 0, sp: t.sp})}</div>`;
   if (t.ice) pic = `<div class="tpic">${tileHTML({c: 3, sp: null, ice: 2})}</div>`;
   if (t.obj) pic = `<div class="tpic">${tileHTML({c: t.obj.mine ? 2 : -1, sp: null, ...t.obj})}</div>`;
+  if (t.web) pic = `<div class="tpic">${tileHTML({c: 1, sp: null})}<div class="webs" style="--w:1;--h:1"><div style="left:0;top:0"></div></div></div>`;
   if (t.heroes) pic = `<div class="legend">${D.heroes.map((h, i) => `<div><i>${gem(i)}</i>→ ${h.name}, ${h.role}</div>`).join('')}</div>`;
   return `<div class="teach">${pic}<div><b>Новое: ${t.title}</b><p>${t.text}</p></div></div>`;
 }
@@ -627,6 +713,8 @@ function showGoal() {
     ${L.mines || L.mineOnStrike ? `<p class="goal small">Мины: взрыв бьёт отряд на ${L.mineDmg}. Соберите руну с миной в ряд, пока таймер не дошёл до нуля.</p>` : ''}
     ${L.pots ? `<p class="goal small">Котлы: ${L.pots}. Каждый лечит врага на ${L.potHeal} за ход, пока цел.</p>` : ''}
     ${L.armor ? `<p class="goal small">Броня: после удара враг ${L.armor} хода получает урон только от рун слабости.</p>` : ''}
+    ${L.webs || L.webOnStrike ? `<p class="goal small">Паутина: руна в ней не бьёт, луч Стрелы в ней застревает. Рвите её совпадениями и спецрунами.</p>` : ''}
+    ${L.hearts ? `<p class="goal small">Сердце древня: пока цело, корни растут и держат руны. Разбейте его, и корни отомрут.</p>` : ''}
     ${L.bones ? `<p class="goal small">Кости: каждым ударом враг превращает ${L.bones} руны в кости. Совпадение рядом их рассыпает.</p>` : ''}
     ${L.dmg ? `<p class="goal small">Враг бьёт на ${L.dmg} раз в ${L.every} хода.${L.boss ? ' Каждый удар приносит Тень.' : ''}</p>` : '<p class="goal small">Этот враг не бьёт в ответ.</p>'}`;
   const starLine = run.track ? `<p class="goal small">Звёзды: ★★★ — победа, когда осталось ${Math.ceil(B.moves * R.starMoves[1])}+ ходов, ★★ — ${Math.ceil(B.moves * R.starMoves[0])}+, ★ — любая победа.</p>` : '';
@@ -674,6 +762,7 @@ function achPage() {
         <div class="bar"><i style="width:${x.have / x.a.need * 100}%"></i></div><small>${x.have} / ${x.a.need}</small></div>
       <div class="rw k-${x.a.reward.kind}"><em>${kind[x.a.reward.kind]}</em>${x.a.reward.text}</div></div>`;
   $('achList').innerHTML = (next ? `<p class="next">Ближайшее: <b>${next.a.name}</b> — ${next.a.desc.toLowerCase()} (${next.have}/${next.a.need}). Награда: ${next.a.reward.text}.</p>` : '<p class="next">Все достижения получены!</p>') + list.map(row).join('');
+  $('achHead').textContent = 'Достижения';
   $('achDone').textContent = `${list.filter(x => x.done).length} из ${list.length}`;
   $('achPage').classList.add('on'); $('achClose').focus();
 }
@@ -726,7 +815,8 @@ function noLives(go) {
     {label: 'Подождать', ghost: true, fn: () => { closeModal(); say(`Отряд отдыхает. <em>Новая жизнь через ${mmss(META.lifeTs + LIFE_MS - Date.now())}</em>, бой начнётся сам.`); }});
 }
 // Выход из начатого боя тоже стоит жизнь (как в Candy Crush), чтобы не сбрасывать неудачную доску бесплатно.
-function abandonCheck() { if (B && B.status === 'play' && !B.fresh && !lockedGo) loseLife('за выход из начатого боя'); }
+function abandonCheck() { if (B && B.status === 'play' && !B.fresh && !lockedGo) { logFight('quit'); loseLife('за выход из начатого боя'); } }
+addEventListener('pagehide', () => { if (B && B.status === 'play' && !B.fresh) { logFight('quit'); } });
 setInterval(livesUI, 1000);
 function starsFor(b) { return b.moves >= b.L.moves * R.starMoves[1] ? 3 : b.moves >= b.L.moves * R.starMoves[0] ? 2 : 1; }
 // Звёзды главы; withoutBoss — только уровни до босса.
@@ -791,6 +881,7 @@ async function doSwap(a, b) {
   if (busy) return;
   const why = B.canSwap(a, b);
   if (why === 'shadow' || why === 'ice' || why === 'rock') sfx('bad');
+  if (why === 'root') { say('Руну держат корни. <em>Соберите совпадение рядом</em>, чтобы перерубить корень, или разбейте Сердце древня.'); sfx('bad'); return; }
   if (why === 'rock') { say('Валун и котёл не сдвинуть. <em>Собирайте совпадения рядом</em>: каждое откалывает кусок.'); return; }
   if (why === 'shadow') { say('Тень сковала эту руну. <em>Соберите совпадение рядом</em>, чтобы её выжечь.'); return; }
   if (why === 'ice') {
@@ -863,8 +954,11 @@ const closeModal = () => { $('modal').classList.remove('on'); if (typeof armHint
 function win() {
   sfx('win');
   busy = true; hammer = false; ui();
-  const L = B.L, e = L.embers;
+  const fin = B.finaleEmbers(), L = B.L, e = L.embers + fin;
   const stars = starsFor(B);
+  logFight('win'); if (META.streak) delete META.streak[fightKey()];
+  const beat = L.goal === 'flies' ? `${L.name}: светлячки спасены.` : `${L.name} повержен.`;
+  const finTxt = fin ? ` Финал: ${B.moves} ${plural(B.moves, 'ход', 'хода', 'ходов')} в запасе ${plural(B.moves, 'дал', 'дали', 'дали')} +${fin} ${plural(fin, 'Уголь', 'Угля', 'Углей')}.` : '';
   if (run.track) {
     const t = run.track, C = D[t], info = chInfo(t), k = chKey(t), arr = chArr(t);
     const i = run.level, last = i === C.length - 1, before = arr[i] || 0;
@@ -879,25 +973,25 @@ function win() {
     // Переигрывать предлагаем, только если звёзд меньше трёх, и как второстепенное действие.
     const replay = stars < 3 ? {label: `Переиграть за ★★★ (оставьте ${Math.ceil(L.moves * R.starMoves[1])} ходов)`, ghost: true, fn: () => { closeModal(); startChapterLevel(i, t); }} : {label: 'К карте', ghost: true, fn: closeModal};
     const nextCh = D.chapters[chN(t)];
-    if (last) return modal(`${info.title.split(':')[0]} пройдена`, starTxt, `${L.name} повержен. +${e} Углей памяти.${bonus}` + (nextCh ? ` Открыта ${nextCh.title}: новые враги и предметы на доске.` : ' Это последняя глава прототипа.'),
+    if (last) return modal(`${info.title.split(':')[0]} пройдена`, starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus}` + (nextCh ? ` Открыта ${nextCh.title}: новые враги и предметы на доске.` : ' Это последняя глава прототипа.'),
       [...(nextCh ? [{html: `<b>${nextCh.title}</b>уровень 1: ${D[nextCh.id][0].name}`, fn: () => { closeModal(); startChapterLevel(0, nextCh.id); }}] : []),
        {html: '<b>Начать Поход</b>4 боя подряд, Дары, Убежище', fn: () => { closeModal(); startRun(); }}], replay);
     const next = C[i + 1];
     if (i + 1 === C.length - 1 && !bossOpen(t)) {
       const need = info.bossStars - chStars(true, t), worst = C.slice(0, -1).map((_, k) => k).filter(k => (arr[k] || 0) < 3);
-      return modal('Победа', starTxt, `${L.name} повержен.${bonus} Чтобы выйти к боссу, нужно ${info.bossStars}★ на уровнях 1–${C.length - 1}. Не хватает ${need}★: переиграйте уровни, где меньше трёх звёзд.`,
+      return modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus} Чтобы выйти к боссу, нужно ${info.bossStars}★ на уровнях 1–${C.length - 1}. Не хватает ${need}★: переиграйте уровни, где меньше трёх звёзд.`,
         worst.slice(0, 3).map(k => ({html: `<b>Уровень ${k + 1}: ${'★'.repeat(arr[k] || 0)}${'☆'.repeat(3 - (arr[k] || 0))}</b>${C[k].name}`, fn: () => { closeModal(); startChapterLevel(k, t); }})), {label: 'К карте', ghost: true, fn: closeModal});
     }
-    return modal('Победа', starTxt, `${L.name} повержен. +${e} Углей памяти.${bonus}` + (next.teach ? ` Дальше: ${next.name}. Новое: ${next.teach.title}.` : ''),
+    return modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus}` + (next.teach ? ` Дальше: ${next.name}. Новое: ${next.teach.title}.` : ''),
       [{html: `<b>Дальше: уровень ${i + 2}</b>${next.name}`, fn: () => { closeModal(); startChapterLevel(i + 1, t); }}], replay);
   }
   run.runEmbers += e; META.embers += e; META.stats.levels++; META.stats.best = Math.max(META.stats.best, run.level + 1); saveMeta();
   const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   if (run.level === D.levels.length - 1) {
     bank({runsWon: 1, darkRun: run.whisper >= 8 ? 1 : 0});
-    return modal('Поход пройден', starTxt, `${L.name} повержен. +${e} Углей памяти, за весь Поход ${run.runEmbers}. Отряд возвращается в Убежище, отдых сбрасывает Шёпот Тени (был ${run.whisper}).`, [], {label: 'В Убежище', fn: shelter});
+    return modal('Поход пройден', starTxt, `${beat} +${e} Углей памяти.${finTxt} За весь Поход ${run.runEmbers}. Отряд возвращается в Убежище, отдых сбрасывает Шёпот Тени (был ${run.whisper}).`, [], {label: 'В Убежище', fn: shelter});
   }
-  modal('Победа', starTxt, `${L.name} повержен. +${e} Углей памяти. Выберите Дар: он действует до конца Похода.`,
+  modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt} Выберите Дар: он действует до конца Похода.`,
     boonChoices(run, META.up, rand).map(b => ({html: `<b>${b.name}</b>${b.desc}`, fn: () => { run.boons.push(b.id); run.level++; closeModal(); startBattle(); }})), null);
 }
 
@@ -905,14 +999,21 @@ function lose() {
   sfx('lose');
   busy = true; hammer = false; ui();
   const n = run.boost.breath || 0;
-  const breath = () => { run.boost.breath--; META.stats.boosters++; saveMeta(); B.secondWind(); B.shownParty = B.party; say('Второе дыхание: <em>+5 ходов и +30 здоровья.</em> Бой продолжается.'); closeModal(); busy = false; ui(); };
+  const key = fightKey(); META.streak = META.streak || {}; META.streak[key] = (META.streak[key] || 0) + 1;
+  logFight('lose');
+  // Честные «+5 ходов»: только если врагу осталось ≤10% жизней (или не хватило одного светлячка), один раз за бой.
+  const near = B.nearWin(), left = B.L.goal === 'flies' ? `не хватило ${B.L.flies - B.fliesGot} светлячка` : `врагу осталось ${Math.ceil(B.foeHp)} из ${B.foeMax} жизней`;
+  const extra = near ? [{html: `<b>+${R.nearWinMoves} ходов: ${left}</b>один раз за бой; в игре за Самоцветы, здесь бесплатно`, fn: () => {
+    unlogFight(); META.streak[key]--; META.stats.extra = (META.stats.extra || 0) + 1; saveMeta();
+    B.extraMoves(); say(`Ещё ${R.nearWinMoves} ходов. <em>${left[0].toUpperCase() + left.slice(1)}</em>, добейте!`); closeModal(); busy = false; ui(); }}] : [];
+  const breath = () => { unlogFight(); META.streak[key]--; run.boost.breath--; META.stats.boosters++; saveMeta(); B.secondWind(); B.shownParty = B.party; say('Второе дыхание: <em>+5 ходов и +30 здоровья.</em> Бой продолжается.'); closeModal(); busy = false; ui(); };
   if (run.track) {
     const i = run.level;
-    return modal('Не вышло', '', B.reason + ' Попробуйте ещё раз: на этом уровне всё решает навык.' + (B.L.teach ? ` Подсказка: ${B.L.teach.text}` : ''),
-      B.L.boosters === false ? [] : [n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: '<b>Второе дыхание</b>в игре за Самоцветы, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}],
+    return modal(near ? 'Почти!' : 'Не вышло', '', B.reason + (near ? ` До победы рукой подать: ${left}.` : '') + ' Попробуйте ещё раз: на этом уровне всё решает навык.' + (B.L.teach ? ` Подсказка: ${B.L.teach.text}` : ''),
+      B.L.boosters === false ? extra : [...extra, n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: '<b>Второе дыхание</b>в игре за Самоцветы, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}],
       {label: `Ещё раз (−1 ♥, осталось ${Math.max(0, META.lives - 1)})`, fn: () => { closeModal(); loseLife('за проигрыш'); startChapterLevel(i); }});
   }
-  modal('Отряд дрогнул', '', B.reason + ' Можно продолжить бой Вторым дыханием или закончить Поход: Угли памяти останутся.', [
+  modal(near ? 'Почти!' : 'Отряд дрогнул', '', B.reason + (near ? ` До победы рукой подать: ${left}.` : '') + ' Можно продолжить бой или закончить Поход: Угли памяти останутся.', [...extra,
     n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья, бой продолжается`, fn: breath}
           : {html: '<b>Купить Второе дыхание</b>в игре за Самоцветы или рекламу, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}
   ], {label: 'Закончить Поход (−1 ♥)', fn: () => { loseLife('за проигранный Поход'); endRun(); }});
@@ -999,7 +1100,8 @@ const TIPS_CC = {
 };
 const TIPS_DIR = {...TIPS, row: 'Стрела: сдвиньте в любую сторону, и она <em>полетит туда до края</em>, очищая руны на пути.'};
 TIPS_DIR.col = TIPS_DIR.row;
-const tipFor = sp => (META.spMode === 'cc' ? TIPS_CC : META.spMode === 'dir' ? TIPS_DIR : TIPS)[sp];
+const ELEM_TIP = ' <b>Стихийный след:</b> спецруна Листа заряжает всех героев, Камня бьёт лёд и предметы дважды, Пламени усиливает урон, Воды лечит отряд, Звезды отнимает ход у врага.';
+const tipFor = sp => { const t = (META.spMode === 'cc' ? TIPS_CC : META.spMode === 'dir' ? TIPS_DIR : TIPS)[sp]; return t && sp !== 'star' && D.rules.spElem ? t + ELEM_TIP : t; };
 // Клетки, которые заденет сдвиг спецруны из (x,y) в сторону (dx,dy). Без комбо: только сама спецруна.
 function previewCells(x, y, dx, dy) {
   const t = B.board[y][x], nx = x + dx, ny = y + dy, out = [];
@@ -1155,6 +1257,7 @@ $('modeRun').addEventListener('click', () => {
   modal('Поход закрыт', '', 'Поход откроется, когда вы получите достижение «Глава 1 пройдена»: победите Вожака стаи. Так игрок приходит в Поход, уже зная все механики.', [], {label: 'Для плейтеста: открыть сейчас', ghost: true, fn: () => { closeModal(); startRun(); }});
 });
 $('achBtn').addEventListener('click', achPage);
+$('logBtn').addEventListener('click', logPage);
 $('achClose').addEventListener('click', () => $('achPage').classList.remove('on'));
 $('roster').innerHTML = D.heroes.map((h, i) => `<p><b style="color:${COL[i]}">${h.name}</b> (${h.role}) · руна «${D.colors[h.color].name}» · ${h.desc}</p>`).join('');
 renderVariants();
