@@ -50,14 +50,14 @@ namespace Keepers.Game
 
         public void OnSwipe(int x, int y, int dx, int dy)
         {
-            if (busy || b.status != "play" || hammerMode) return;
+            if (busy || b == null || b.status != "play" || hammerMode) return;
             Deselect();
             TrySwap(new Cell(x, y), new Cell(x + dx, y + dy));
         }
 
         public void OnTap(int x, int y)
         {
-            if (busy || b.status != "play") return;
+            if (busy || b == null || b.status != "play") return;
             var c = new Cell(x, y); Touch();
             if (hammerMode)
             {

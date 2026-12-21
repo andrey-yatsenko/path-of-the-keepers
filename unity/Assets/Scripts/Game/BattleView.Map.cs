@@ -79,7 +79,8 @@ namespace Keepers.Game
             {
                 int k = i; var face = Portrait(c, out var h); Square(h, 0.14f + i * 0.18f, 0.545f + (i % 2 == 0 ? 0 : 0.018f), 190); Art.Set(face, "Portraits/" + Db.D.Heroes[i].art, Ui.Circle, Elem.Main(i));
                 var ring = Ui.Img("Ring", h, Color.Lerp(Elem.Main(i), Color.white, 0.2f), Ui.Ring); ring.rectTransform.Place(0, 0, 1, 1);
-                vfx.Tween(h, 0.45f, x => h.localScale = Vector3.one * Mathf.LerpUnclamped(0, 1, Ease.Back(x)), null, 0.1f + 0.1f * k); h.localScale = Vector3.zero;
+                // Не с нуля: если браузер притормозит кадры на старте, портреты всё равно видны.
+                vfx.Tween(h, 0.45f, x => h.localScale = Vector3.one * Mathf.LerpUnclamped(0.7f, 1, Ease.Back(x)), null, 0.1f + 0.1f * k); h.localScale = Vector3.one * 0.7f;
             }
             Button Big(string name, string text, string icon, float x0, float y0, float x1, float y1, bool gold, Action fn)
             {
