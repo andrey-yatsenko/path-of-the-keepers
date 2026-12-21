@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Keepers.Core
+{
+    /// <summary>
+    /// Все таблицы баланса: тот же JSON, что DATA в prototype/data.js (Resources/Data/game-data.json).
+    /// Поля, которых нет в уровне, остаются null — как undefined в JS.
+    /// </summary>
+    public sealed class GameData
+    {
+        public Rules Rules;
+        public List<HeroDef> Heroes;
+        public List<BoosterDef> Boosters;
+        public Dictionary<string, int> StartBoosters;
+        public List<BoonDef> Boons;
+        public List<ChapterDef> Chapters;
+        public Dictionary<string, List<Level>> Tracks = new Dictionary<string, List<Level>>();
+        public JObject Raw;
+
+        public static GameData FromJson(string json)
+        {
+            var o = JObject.Parse(json);
+            var d = new GameData
+            {
+                Raw = o,
+                Rules = o["rules"].ToObject<Rules>(),
+                Heroes = o["heroes"].ToObject<List<HeroDef>>(),
+                Boosters = o["boosters"].ToObject<List<BoosterDef>>(),
+                StartBoosters = o["startBoosters"].ToObject<Dictionary<string, int>>(),
+                Boons = o["boons"].ToObject<List<BoonDef>>(),
+                Chapters = o["chapters"]?.ToObject<List<ChapterDef>>() ?? new List<ChapterDef>(),
+            };
+            foreach (var p in o.Properties())
+                if (p.Name == "levels" || System.Text.RegularExpressions.Regex.IsMatch(p.Name, "^chapter\\d+$"))
+                    d.Tracks[p.Name] = p.Value.ToObject<List<Level>>();
+            return d;
+        }
+
+        public List<Level> Track(string track) => Tracks[string.IsNullOrEmpty(track) ? "levels" : track];
+    }
+
+    public sealed class Rules
+    {
+        public int livesMax, lifeRefillMin, partyHp;
+        public double cascadeBonus, relicPerCascade, relicPerSpecialMade, relicPerSpecialFired;
+        public double weakMul, resistMul;
+        public int weakHeroHit;
+        public double noviceRandom;
+        public SpElem spElem;
+        public double finalePerMove; public int finaleMax, finaleShots;
+        public double nearWinPct; public int nearWinMoves;
+        public int helpAfter; public double helpCharge;
+        public int nickCounter, semSpecials, campHeal, minStartHp, relicPerFight;
+        public string falconTarget;
+        public int relicDamage, relicHealthCost, runConsolationEmbers;
+        public double[] starMoves;
+    }
+
+    public sealed class SpElem { public int leafCharge; public double fireMul; public int waterHeal, starTimer; }
+
+    public sealed class HeroDef { public string id, art, name, role, desc, @short, icon; public int color, need; }
+    public sealed class BoosterDef { public string id, name, desc; public bool pre; }
+    public sealed class BoonDef { public string id, name, desc; }
+    public sealed class ChapterDef { public string id, title; public int bossStars, allStarsEmbers; }
+
+    /// <summary>Уровень (бой). Числа, которых нет в JSON, — null/0, как в прототипе.</summary>
+    public sealed class Level
+    {
+        public string name, art, goal, eye, body;
+        public int target, hp, moves, every, dmg, shadow, embers;
+        public bool? spread, heroes, relic, boosters, boss;
+        public int? weak, resist;
+        public int ice, iceLayers, freeze, relicStart;
+        public List<string> specials, preset;
+        public int rocks, rockHp, pots, potHp, potHeal, mines, mineT, mineDmg, mineOnStrike;
+        public int bonesStart, bones, webs, webOnStrike, hearts, heartHp, rootsStart, rootEvery;
+        public int flies, fliesAt, armor;
+        public JObject teach;
+        public JObject phase2;
+        // Поля фазы босса (приходят из phase2).
+        public double at; public string msg;
+
+        public Level Clone() => (Level)MemberwiseClone();
+
+        /// <summary>Поворот босса: L = {...L, ...phase2, phase2: null}.</summary>
+        public Level WithPhase(JObject p)
+        {
+            var c = Clone();
+            JsonConvert.PopulateObject(p.ToString(), c);
+            c.phase2 = null;
+            return c;
+        }
+    }
+}

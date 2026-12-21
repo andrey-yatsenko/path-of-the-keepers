@@ -1,0 +1,2078 @@
+{
+ "colors": [
+  {
+   "id": "leaf",
+   "name": "Лист",
+   "color": "#4f9a46",
+   "glyph": "M5 19C5 10 11 5 19 5c0 8-5 14-14 14zM5 19l9-9"
+  },
+  {
+   "id": "stone",
+   "name": "Камень",
+   "color": "#7d838d",
+   "glyph": "M3 19l6-11 4 6 3-4 5 9z"
+  },
+  {
+   "id": "flame",
+   "name": "Пламя",
+   "color": "#d9502e",
+   "glyph": "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-3-1-5 0-8z"
+  },
+  {
+   "id": "water",
+   "name": "Вода",
+   "color": "#2f7fc9",
+   "glyph": "M3 10c3-3 6 3 9 0s6-3 9 0M3 15c3-3 6 3 9 0s6-3 9 0"
+  },
+  {
+   "id": "star",
+   "name": "Звезда",
+   "color": "#d6a52c",
+   "glyph": "M12 3l2.6 6 6.4.6-4.8 4.3 1.4 6.3L12 17l-5.6 3.2 1.4-6.3L3 9.6 9.4 9z"
+  }
+ ],
+ "heroes": [
+  {
+   "id": "ranger",
+   "art": "jeff",
+   "name": "Джеф",
+   "role": "йорк-следопыт",
+   "color": 0,
+   "need": 10,
+   "desc": "три стрелы: 18 урона врагу, и каждая сносит помеху на доске (котёл, лёд, паутину, Тень)",
+   "short": "18 + помехи",
+   "icon": "M7 3c7 3 7 15 0 18M7 3v18M3 12h17M17 9l3 3-3 3"
+  },
+  {
+   "id": "guard",
+   "art": "nick",
+   "name": "Ник",
+   "role": "овчарка-страж",
+   "color": 1,
+   "need": 10,
+   "desc": "щит от 2 ударов врага, на каждый удар Ник бьёт в ответ на 20",
+   "short": "щит + ответ",
+   "icon": "M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"
+  },
+  {
+   "id": "wizard",
+   "art": "sem",
+   "name": "Сем",
+   "role": "кот-волшебник",
+   "color": 2,
+   "need": 12,
+   "desc": "чары: 3 руны цвета слабости врага становятся спецрунами (2 Стрелы и Печать)",
+   "short": "3 спецруны",
+   "icon": "M4 20h16M7 20l5-17 5 17M10 12h4"
+  },
+  {
+   "id": "healer",
+   "art": "jessica",
+   "name": "Джессика",
+   "role": "йорк-целительница",
+   "color": 3,
+   "need": 10,
+   "desc": "лечит 30 и выжигает 4 клетки Тени",
+   "short": "+30 жизни",
+   "icon": "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"
+  },
+  {
+   "id": "thief",
+   "art": "charles",
+   "name": "Чарльз",
+   "role": "кот-плут",
+   "color": 4,
+   "need": 10,
+   "desc": "крадёт 2 хода у врага и даёт свободный обмен любых двух рун",
+   "short": "+2 хода",
+   "icon": "M15 3l4 4-9 9-3 1 1-3zM6 17l-3 3M8 13l3 3"
+  }
+ ],
+ "levels": [
+  {
+   "name": "Крысиный атаман",
+   "art": "rat",
+   "ice": 3,
+   "iceLayers": 1,
+   "freeze": 0,
+   "weak": 0,
+   "resist": 1,
+   "hp": 300,
+   "moves": 15,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 1,
+   "eye": "#d9502e",
+   "body": "#24382c",
+   "embers": 15
+  },
+  {
+   "name": "Стая серых волков",
+   "art": "wolf",
+   "ice": 5,
+   "iceLayers": 1,
+   "freeze": 1,
+   "weak": 2,
+   "resist": 3,
+   "hp": 480,
+   "moves": 17,
+   "every": 3,
+   "dmg": 15,
+   "shadow": 2,
+   "eye": "#e2b23a",
+   "body": "#3a3f46",
+   "embers": 20
+  },
+  {
+   "name": "Барсук-тролль",
+   "art": "badger",
+   "ice": 6,
+   "iceLayers": 2,
+   "freeze": 1,
+   "weak": 3,
+   "resist": 1,
+   "hp": 525,
+   "moves": 19,
+   "every": 4,
+   "dmg": 24,
+   "shadow": 3,
+   "eye": "#7fd0ff",
+   "body": "#4a4a44",
+   "embers": 25
+  },
+  {
+   "name": "Крысиный Король",
+   "art": "ratking",
+   "ice": 4,
+   "iceLayers": 2,
+   "freeze": 1,
+   "weak": 4,
+   "resist": 2,
+   "hp": 700,
+   "moves": 21,
+   "every": 3,
+   "dmg": 18,
+   "shadow": 5,
+   "eye": "#b07ae0",
+   "body": "#1e1630",
+   "embers": 45,
+   "boss": true
+  }
+ ],
+ "chapter1": [
+  {
+   "name": "Соломенное чучело",
+   "target": 98,
+   "art": "scarecrow",
+   "hp": 40,
+   "moves": 12,
+   "every": 99,
+   "dmg": 0,
+   "shadow": 0,
+   "spread": false,
+   "eye": "#c9a86a",
+   "body": "#6b5a33",
+   "embers": 3,
+   "specials": [],
+   "heroes": false,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "title": "Три в ряд",
+    "text": "Меняйте местами соседние руны, чтобы собрать три одинаковые в ряд или столбец. Каждая собранная руна бьёт врага."
+   }
+  },
+  {
+   "name": "Лесной кабан",
+   "target": 96,
+   "art": "boar",
+   "hp": 90,
+   "moves": 14,
+   "every": 4,
+   "dmg": 8,
+   "shadow": 0,
+   "spread": false,
+   "eye": "#d9502e",
+   "body": "#4a3526",
+   "embers": 3,
+   "specials": [
+    "row"
+   ],
+   "preset": [
+    "row"
+   ],
+   "heroes": false,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "sp": "row",
+    "title": "Стрела",
+    "text": "Четыре в ряд дают Стрелу. Соберите её в ряд с рунами того же цвета, и она очистит линию по своим стрелкам: ↔ весь ряд, ↕ весь столбец. Одна Стрела уже ждёт на доске."
+   }
+  },
+  {
+   "name": "Ворон-разведчик",
+   "target": 94,
+   "art": "crow",
+   "hp": 135,
+   "moves": 14,
+   "every": 4,
+   "dmg": 8,
+   "shadow": 0,
+   "spread": false,
+   "eye": "#e2b23a",
+   "body": "#1c1c24",
+   "embers": 4,
+   "specials": [
+    "row"
+   ],
+   "heroes": true,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "heroes": true,
+    "title": "Герои",
+    "text": "Каждая руна заряжает своего героя: зелёный Лист — Джефа (йорк-следопыт), серый Камень — Ника (овчарка-страж), красное Пламя — Сема (кот-волшебник), синяя Вода — Джессику (йорк-целительница), жёлтая Звезда — Чарльза (кот-плут). Наведите на героя, и на доске подсветятся его руны. Когда кольцо заполнится, нажмите на героя: умение не тратит ход."
+   }
+  },
+  {
+   "name": "Крыса-разбойник",
+   "target": 92,
+   "art": "rat",
+   "hp": 190,
+   "moves": 15,
+   "every": 3,
+   "dmg": 10,
+   "shadow": 0,
+   "spread": false,
+   "eye": "#d9502e",
+   "body": "#2c3a2a",
+   "embers": 4,
+   "specials": [
+    "row",
+    "falcon"
+   ],
+   "preset": [
+    "falcon"
+   ],
+   "heroes": true,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "sp": "falcon",
+    "title": "Сокол",
+    "text": "Квадрат 2×2 даёт Сокола. Соберите его в ряд: он ударит крестом вокруг себя и улетит к самой важной цели — льду, Тени или руне слабого цвета врага. Две спецруны рядом можно просто поменять местами: выйдет комбо."
+   }
+  },
+  {
+   "name": "Крысиный атаман",
+   "target": 88,
+   "art": "rat",
+   "hp": 240,
+   "moves": 15,
+   "every": 3,
+   "dmg": 10,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 1,
+   "eye": "#d9502e",
+   "body": "#24382c",
+   "embers": 5,
+   "specials": [
+    "row",
+    "falcon"
+   ],
+   "heroes": true,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "title": "Слабость врага",
+    "text": "У каждого врага есть слабость. Руны этого цвета бьют вдвое сильнее, а герой того же цвета бьёт по слабости. Смотрите строку под именем врага."
+   }
+  },
+  {
+   "name": "Болотная крыса-шаманка",
+   "target": 82,
+   "art": "shaman",
+   "hp": 310,
+   "moves": 16,
+   "every": 3,
+   "dmg": 11,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "eye": "#8fd16a",
+   "body": "#2f3b26",
+   "embers": 5,
+   "specials": [
+    "row",
+    "falcon",
+    "bomb"
+   ],
+   "preset": [
+    "bomb"
+   ],
+   "heroes": true,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "sp": "bomb",
+    "title": "Печать",
+    "text": "Руны буквой L или T дают Печать. Соберите её в ряд, и она взорвётся 3×3."
+   }
+  },
+  {
+   "name": "Нетопырь у старого колодца",
+   "target": 70,
+   "art": "bat",
+   "hp": 345,
+   "moves": 16,
+   "every": 3,
+   "dmg": 11,
+   "shadow": 2,
+   "spread": true,
+   "weak": 4,
+   "resist": 0,
+   "eye": "#b07ae0",
+   "body": "#1e1630",
+   "embers": 5,
+   "specials": [
+    "row",
+    "falcon",
+    "bomb"
+   ],
+   "heroes": true,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "title": "Тень",
+    "text": "Тень сковывает руны: их нельзя двигать, и они не дают заряд. Если её не трогать, она расползается. Совпадение рядом выжигает её."
+   }
+  },
+  {
+   "name": "Морозный дух",
+   "target": 90,
+   "art": "frost",
+   "hp": 290,
+   "moves": 17,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "ice": 5,
+   "iceLayers": 1,
+   "eye": "#7fd0ff",
+   "body": "#2a3a4a",
+   "embers": 6,
+   "specials": [
+    "row",
+    "falcon",
+    "bomb"
+   ],
+   "heroes": true,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "ice": true,
+    "title": "Лёд",
+    "text": "Вмёрзшую руну нельзя двигать, и она держит свой столбец. Совпадение рядом или с её участием откалывает слой льда."
+   }
+  },
+  {
+   "name": "Каменный барсук-тролль",
+   "target": 84,
+   "art": "badger",
+   "hp": 410,
+   "moves": 18,
+   "every": 4,
+   "dmg": 16,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "ice": 3,
+   "iceLayers": 1,
+   "eye": "#e2b23a",
+   "body": "#4a4a44",
+   "embers": 6,
+   "specials": [
+    "row",
+    "falcon",
+    "bomb",
+    "star"
+   ],
+   "preset": [
+    "star"
+   ],
+   "heroes": true,
+   "relic": false,
+   "boosters": false,
+   "teach": {
+    "sp": "star",
+    "title": "Звёздный Свет",
+    "text": "Пять в ряд дают Звёздный Свет. Поменяйте его с любой руной, и он уберёт все руны её цвета. Один уже на доске."
+   }
+  },
+  {
+   "name": "Крысиный некромант",
+   "target": 74,
+   "art": "necro",
+   "hp": 440,
+   "moves": 18,
+   "every": 3,
+   "dmg": 14,
+   "shadow": 3,
+   "spread": true,
+   "weak": 4,
+   "resist": 2,
+   "eye": "#b07ae0",
+   "body": "#1e1630",
+   "embers": 7,
+   "heroes": true,
+   "relic": true,
+   "relicStart": 100,
+   "boosters": false,
+   "teach": {
+    "relic": true,
+    "title": "Реликвия",
+    "text": "Реликвия заряжена. Нажмите «Пробудить»: 45 урона и вся Тень выжжена. Пробудить её можно один раз за бой, так что выберите момент. Цена: +1 Шёпот Тени, и следующие бои станут мрачнее."
+   }
+  },
+  {
+   "name": "Стая серых волков",
+   "target": 86,
+   "art": "wolf",
+   "hp": 385,
+   "moves": 19,
+   "every": 3,
+   "dmg": 15,
+   "shadow": 2,
+   "spread": true,
+   "weak": 2,
+   "resist": 3,
+   "ice": 4,
+   "iceLayers": 1,
+   "freeze": 1,
+   "eye": "#e2b23a",
+   "body": "#3a3f46",
+   "embers": 8,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Всё вместе",
+    "text": "Волки замораживают руну каждым ударом. Появились бустеры: Молот, Факел и другие. Ими можно помочь себе, но пройти бой можно и без них."
+   }
+  },
+  {
+   "name": "Вожак стаи",
+   "target": 70,
+   "art": "wolfboss",
+   "hp": 615,
+   "moves": 22,
+   "every": 3,
+   "dmg": 16,
+   "shadow": 2,
+   "spread": true,
+   "weak": 2,
+   "resist": 3,
+   "ice": 4,
+   "iceLayers": 2,
+   "freeze": 1,
+   "eye": "#ff6a3a",
+   "body": "#2a2e35",
+   "embers": 15,
+   "boss": true,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "phase2": {
+    "at": 0.5,
+    "weak": 4,
+    "resist": 2,
+    "freeze": 2,
+    "msg": "Вожак в ярости! <em>Слабость сменилась: теперь бейте Звездой.</em> Удары замораживают 2 руны."
+   },
+   "teach": {
+    "title": "Босс главы",
+    "text": "На половине жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет."
+   }
+  }
+ ],
+ "chapter2": [
+  {
+   "name": "Болотная крыса",
+   "target": 86,
+   "art": "rat",
+   "hp": 345,
+   "moves": 18,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "rocks": 4,
+   "rockHp": 2,
+   "eye": "#8fd16a",
+   "body": "#2f3b26",
+   "embers": 6,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "obj": {
+     "rock": 2
+    },
+    "title": "Валун",
+    "text": "Валун нельзя сдвинуть, и руны не падают сквозь него. Каждое совпадение рядом или удар спецруны откалывает кусок. Разбейте его, чтобы открыть столбец."
+   }
+  },
+  {
+   "name": "Крыса-разбойник",
+   "target": 80,
+   "art": "rat",
+   "hp": 395,
+   "moves": 18,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 1,
+   "rocks": 3,
+   "rockHp": 2,
+   "ice": 3,
+   "iceLayers": 1,
+   "eye": "#d9502e",
+   "body": "#2c3a2a",
+   "embers": 6,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Крыса-сапёр",
+   "target": 86,
+   "art": "rat",
+   "hp": 365,
+   "moves": 18,
+   "every": 3,
+   "dmg": 10,
+   "shadow": 0,
+   "spread": false,
+   "weak": 4,
+   "resist": 0,
+   "mines": 2,
+   "mineT": 5,
+   "mineDmg": 12,
+   "mineOnStrike": 1,
+   "eye": "#ffb347",
+   "body": "#3b3326",
+   "embers": 7,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "obj": {
+     "mine": 3
+    },
+    "title": "Крысиная мина",
+    "text": "Руна с миной тикает: число — сколько ходов до взрыва. Взрыв бьёт отряд. Соберите руну с миной в ряд, и мина обезврежена. Сапёр подкладывает новую каждым ударом."
+   }
+  },
+  {
+   "name": "Старший сапёр",
+   "target": 76,
+   "art": "rat",
+   "hp": 555,
+   "moves": 19,
+   "every": 3,
+   "dmg": 10,
+   "shadow": 2,
+   "spread": true,
+   "weak": 1,
+   "resist": 3,
+   "mines": 2,
+   "mineT": 4,
+   "mineDmg": 12,
+   "mineOnStrike": 1,
+   "eye": "#ffb347",
+   "body": "#3b3326",
+   "embers": 7,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Мина под Тенью",
+    "text": "Тень может накрыть руну с миной, и её уже не сдвинуть. Выжигайте Тень рядом с минами в первую очередь."
+   }
+  },
+  {
+   "name": "Болотная крыса-шаманка",
+   "target": 64,
+   "art": "shaman",
+   "hp": 460,
+   "moves": 19,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "pots": 1,
+   "potHp": 3,
+   "potHeal": 8,
+   "eye": "#8fd16a",
+   "body": "#2f3b26",
+   "embers": 7,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "obj": {
+     "pot": 3
+    },
+    "title": "Котёл шаманки",
+    "text": "Пока котёл цел, он каждый ход лечит врага. Три удара рядом или спецруна разобьют его. Решите, что важнее: котёл или удар по врагу."
+   }
+  },
+  {
+   "name": "Нетопыри у старой мельницы",
+   "target": 88,
+   "art": "bat",
+   "hp": 410,
+   "moves": 19,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 2,
+   "spread": true,
+   "weak": 4,
+   "resist": 0,
+   "preset": [
+    "row",
+    "bomb"
+   ],
+   "eye": "#b07ae0",
+   "body": "#1e1630",
+   "embers": 7,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Передышка",
+    "text": "Ничего нового: две спецруны уже на доске. Хороший бой, чтобы набрать три звезды."
+   }
+  },
+  {
+   "name": "Болотные огоньки",
+   "target": 78,
+   "art": "bat",
+   "hp": 9999,
+   "moves": 26,
+   "every": 4,
+   "dmg": 10,
+   "shadow": 0,
+   "spread": false,
+   "goal": "flies",
+   "flies": 3,
+   "fliesAt": 2,
+   "eye": "#fff27a",
+   "body": "#1e2a1e",
+   "embers": 8,
+   "heroes": true,
+   "relic": false,
+   "boosters": true,
+   "teach": {
+    "obj": {
+     "fly": true
+    },
+    "title": "Светлячки",
+    "text": "Новая цель: врага бить не нужно. Опустите светлячков в нижний ряд, собирая руны под ними. Светлячок садится и на валун. Нетопыри мешают и бьют отряд."
+   }
+  },
+  {
+   "name": "Каменный барсук-тролль",
+   "target": 72,
+   "art": "badger",
+   "hp": 440,
+   "moves": 20,
+   "every": 4,
+   "dmg": 16,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "armor": 2,
+   "eye": "#e2b23a",
+   "body": "#4a4a44",
+   "embers": 8,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Броня",
+    "text": "После каждого удара тролль на 2 хода закрывается бронёй: урон проходит только от рун его слабости и героя этого цвета. Копите нужный цвет к этому моменту."
+   }
+  },
+  {
+   "name": "Шаманка с охраной",
+   "target": 62,
+   "art": "shaman",
+   "hp": 525,
+   "moves": 20,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 4,
+   "pots": 2,
+   "potHp": 3,
+   "potHeal": 6,
+   "armor": 1,
+   "eye": "#8fd16a",
+   "body": "#2f3b26",
+   "embers": 8,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Огоньки в топи",
+   "target": 86,
+   "art": "bat",
+   "hp": 9999,
+   "moves": 29,
+   "every": 4,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "goal": "flies",
+   "flies": 4,
+   "fliesAt": 3,
+   "rocks": 4,
+   "rockHp": 2,
+   "eye": "#fff27a",
+   "body": "#1e2a1e",
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Крысиный вожак-сапёр",
+   "target": 74,
+   "art": "ratking",
+   "hp": 565,
+   "moves": 21,
+   "every": 3,
+   "dmg": 13,
+   "shadow": 2,
+   "spread": true,
+   "weak": 2,
+   "resist": 3,
+   "rocks": 2,
+   "rockHp": 2,
+   "ice": 2,
+   "iceLayers": 1,
+   "mines": 1,
+   "mineT": 6,
+   "mineDmg": 12,
+   "mineOnStrike": 1,
+   "eye": "#ff6a3a",
+   "body": "#3a2c26",
+   "embers": 10,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Экзамен",
+    "text": "Всё, что вы видели в топях, в одном бою. Мины, валуны, лёд и Тень."
+   }
+  },
+  {
+   "name": "Крысиный некромант",
+   "target": 62,
+   "art": "necro",
+   "hp": 650,
+   "moves": 23,
+   "every": 3,
+   "dmg": 14,
+   "shadow": 2,
+   "spread": true,
+   "weak": 4,
+   "resist": 2,
+   "bonesStart": 4,
+   "bones": 2,
+   "eye": "#b07ae0",
+   "body": "#1e1630",
+   "embers": 20,
+   "boss": true,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "phase2": {
+    "at": 0.5,
+    "weak": 1,
+    "resist": 4,
+    "armor": 2,
+    "mineOnStrike": 1,
+    "mineT": 5,
+    "mineDmg": 12,
+    "msg": "Некромант призывает сапёров! <em>Слабость сменилась на Камень</em>, после ударов он в броне, на доске мины."
+   },
+   "teach": {
+    "obj": {
+     "bone": 1
+    },
+    "title": "Некромант",
+    "text": "Некромант превращает руны в кости. Кости не собираются, но падают вместе с рунами и рассыпаются от совпадения рядом. На половине жизней он меняет слабость и зовёт сапёров."
+   }
+  }
+ ],
+ "chapter3": [
+  {
+   "name": "Паучонок",
+   "target": 86,
+   "art": "spider",
+   "hp": 395,
+   "moves": 19,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "webs": 6,
+   "eye": "#e03a3a",
+   "body": "#2a1a34",
+   "embers": 7,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "web": true,
+    "title": "Паутина",
+    "text": "Паутина лежит на клетке. Руна в ней не бьёт врага, а луч Стрелы застревает в первой же паутине. Соберите руну в паутине или ударьте спецруной, и паутина порвётся."
+   }
+  },
+  {
+   "name": "Паучиха-ткачиха",
+   "target": 76,
+   "art": "spider",
+   "hp": 455,
+   "moves": 19,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 0,
+   "webs": 4,
+   "webOnStrike": 2,
+   "eye": "#e03a3a",
+   "body": "#2a1a34",
+   "embers": 7,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Ткачиха",
+    "text": "Каждым ударом ткачиха плетёт две новые паутины. Рвите их, пока они не закрыли линии для Стрел."
+   }
+  },
+  {
+   "name": "Древень-корень",
+   "target": 64,
+   "art": "oak",
+   "hp": 500,
+   "moves": 20,
+   "every": 4,
+   "dmg": 14,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 0,
+   "hearts": 1,
+   "heartHp": 3,
+   "rootsStart": 3,
+   "rootEvery": 2,
+   "eye": "#ffb347",
+   "body": "#4a3018",
+   "embers": 8,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "obj": {
+     "heart": 3
+    },
+    "title": "Корни и Сердце",
+    "text": "От Сердца древня ползут корни: руна в корнях стоит на месте. Совпадение рядом перерубает корень. Разбейте само Сердце (три удара рядом), и все корни отомрут разом."
+   }
+  },
+  {
+   "name": "Нетопыри в паутине",
+   "target": 86,
+   "art": "bat",
+   "hp": 425,
+   "moves": 20,
+   "every": 3,
+   "dmg": 12,
+   "shadow": 2,
+   "spread": true,
+   "weak": 4,
+   "resist": 1,
+   "webs": 5,
+   "preset": [
+    "row"
+   ],
+   "eye": "#b07ae0",
+   "body": "#1e1630",
+   "embers": 8,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Передышка",
+    "text": "Тень и паутина вместе, но враг попроще. Стрела уже на доске: проверьте, где её остановит паутина."
+   }
+  },
+  {
+   "name": "Старый древень",
+   "target": 72,
+   "art": "oak",
+   "hp": 525,
+   "moves": 21,
+   "every": 4,
+   "dmg": 14,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "hearts": 1,
+   "heartHp": 3,
+   "rootsStart": 4,
+   "rootEvery": 2,
+   "rocks": 3,
+   "rockHp": 2,
+   "eye": "#ffb347",
+   "body": "#4a3018",
+   "embers": 8,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Светлячки в паутине",
+   "target": 60,
+   "art": "spider",
+   "hp": 9999,
+   "moves": 23,
+   "every": 4,
+   "dmg": 10,
+   "shadow": 0,
+   "spread": false,
+   "goal": "flies",
+   "flies": 4,
+   "fliesAt": 3,
+   "webs": 6,
+   "webOnStrike": 1,
+   "eye": "#fff27a",
+   "body": "#2a1a34",
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Ткачиха и древень",
+   "target": 86,
+   "art": "spider",
+   "hp": 450,
+   "moves": 21,
+   "every": 3,
+   "dmg": 13,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "webs": 4,
+   "webOnStrike": 1,
+   "hearts": 1,
+   "heartHp": 3,
+   "rootsStart": 3,
+   "rootEvery": 3,
+   "eye": "#e03a3a",
+   "body": "#2a1a34",
+   "embers": 10,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Экзамен",
+    "text": "Паутина и корни в одном бою. Что важнее: Сердце древня или чистые линии для Стрел?"
+   }
+  },
+  {
+   "name": "Королева пауков",
+   "target": 58,
+   "art": "spider",
+   "hp": 620,
+   "moves": 23,
+   "every": 3,
+   "dmg": 14,
+   "shadow": 2,
+   "spread": true,
+   "weak": 2,
+   "resist": 3,
+   "webs": 4,
+   "webOnStrike": 2,
+   "hearts": 1,
+   "heartHp": 4,
+   "rootsStart": 2,
+   "rootEvery": 3,
+   "eye": "#ff3a3a",
+   "body": "#1a0e24",
+   "embers": 20,
+   "boss": true,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "phase2": {
+    "at": 0.5,
+    "weak": 3,
+    "resist": 2,
+    "armor": 2,
+    "msg": "Королева сбрасывает панцирь! <em>Слабость сменилась на Воду</em>, после ударов она в броне."
+   },
+   "teach": {
+    "title": "Королева пауков",
+    "text": "Королева плетёт по две паутины за удар и держит при себе Сердце древня. На половине жизней она меняет слабость и прячется в броню."
+   }
+  }
+ ],
+ "chapters": [
+  {
+   "id": "chapter1",
+   "title": "Глава 1: Лес волков",
+   "bossStars": 27,
+   "allStarsEmbers": 40
+  },
+  {
+   "id": "chapter2",
+   "title": "Глава 2: Крысиные топи",
+   "bossStars": 27,
+   "allStarsEmbers": 50
+  },
+  {
+   "id": "chapter3",
+   "title": "Глава 3: Чаща Паучихи",
+   "bossStars": 18,
+   "allStarsEmbers": 50
+  }
+ ],
+ "skillCost": [
+  60,
+  120,
+  200
+ ],
+ "heroSkills": [
+  [
+   {
+    "name": "Колчан",
+    "desc": "+1 стрела (4 стрелы)"
+   },
+   {
+    "name": "Острые наконечники",
+    "desc": "каждая стрела бьёт на 8 вместо 6"
+   },
+   {
+    "name": "Залп",
+    "desc": "ещё +1 стрела (5 стрел)"
+   }
+  ],
+  [
+   {
+    "name": "Тяжёлый ответ",
+    "desc": "контрудар 30 вместо 20"
+   },
+   {
+    "name": "Крепкий щит",
+    "desc": "щит держит 3 удара вместо 2"
+   },
+   {
+    "name": "Стена",
+    "desc": "+20 к здоровью отряда"
+   }
+  ],
+  [
+   {
+    "name": "Сильные чары",
+    "desc": "4 спецруны вместо 3"
+   },
+   {
+    "name": "Великие чары",
+    "desc": "5 спецрун"
+   },
+   {
+    "name": "Предвидение",
+    "desc": "Сем начинает бой с половиной заряда"
+   }
+  ],
+  [
+   {
+    "name": "Тёплые лапы",
+    "desc": "лечит 40 вместо 30"
+   },
+   {
+    "name": "Привал у костра",
+    "desc": "на привале между уровнями +10 к лечению"
+   },
+   {
+    "name": "Очищение",
+    "desc": "выжигает всю Тень на доске"
+   }
+  ],
+  [
+   {
+    "name": "Ловкие лапы",
+    "desc": "крадёт 3 хода вместо 2"
+   },
+   {
+    "name": "Карманник",
+    "desc": "Медь за финал боя ×1,5"
+   },
+   {
+    "name": "Щедрость",
+    "desc": "и дарит вам +1 ход"
+   }
+  ]
+ ],
+ "economy": {
+  "startGems": 20,
+  "price": {
+   "lives": 12,
+   "moves": 9,
+   "breath": 9,
+   "booster": 6
+  },
+  "packs": [
+   {
+    "gems": 50,
+    "usd": "1,99 $"
+   },
+   {
+    "gems": 120,
+    "usd": "3,99 $",
+    "tag": "+20%"
+   },
+   {
+    "gems": 300,
+    "usd": "8,99 $",
+    "tag": "+35%"
+   },
+   {
+    "gems": 700,
+    "usd": "17,99 $",
+    "tag": "выгоднее всего"
+   }
+  ],
+  "exchange": [
+   {
+    "gems": 10,
+    "embers": 100
+   },
+   {
+    "gems": 50,
+    "embers": 600
+   }
+  ]
+ },
+ "achievements": [
+  {
+   "id": "first",
+   "name": "Первые шаги",
+   "desc": "Пройти первый уровень главы",
+   "stat": "ch1won",
+   "need": 1,
+   "gems": 5,
+   "reward": {
+    "kind": "embers",
+    "n": 5,
+    "text": "+5 меди"
+   }
+  },
+  {
+   "id": "arrows",
+   "name": "Меткий глаз",
+   "desc": "Запустить 15 Стрел",
+   "stat": "row",
+   "need": 15,
+   "gems": 5,
+   "reward": {
+    "kind": "embers",
+    "n": 10,
+    "text": "+10 меди"
+   }
+  },
+  {
+   "id": "falcons",
+   "name": "Сокольничий",
+   "desc": "Запустить 10 Соколов",
+   "stat": "falcon",
+   "need": 10,
+   "gems": 5,
+   "reward": {
+    "kind": "embers",
+    "n": 10,
+    "text": "+10 меди"
+   }
+  },
+  {
+   "id": "ice",
+   "name": "Ледокол",
+   "desc": "Разбить 30 льдин до конца",
+   "stat": "ice",
+   "need": 30,
+   "gems": 10,
+   "reward": {
+    "kind": "embers",
+    "n": 15,
+    "text": "+15 меди"
+   }
+  },
+  {
+   "id": "weak",
+   "name": "Слабое место",
+   "desc": "Нанести 500 урона по слабостям врагов",
+   "stat": "weak",
+   "need": 500,
+   "gems": 10,
+   "reward": {
+    "kind": "embers",
+    "n": 20,
+    "text": "+20 меди"
+   }
+  },
+  {
+   "id": "team",
+   "name": "Весь отряд",
+   "desc": "Применить умения всех пяти героев в одном бою",
+   "stat": "team",
+   "need": 1,
+   "gems": 10,
+   "reward": {
+    "kind": "embers",
+    "n": 15,
+    "text": "+15 меди"
+   }
+  },
+  {
+   "id": "ch1",
+   "name": "Глава 1 пройдена",
+   "desc": "Победить Вожака стаи",
+   "stat": "ch1boss",
+   "need": 1,
+   "gems": 15,
+   "reward": {
+    "kind": "unlock",
+    "id": "run",
+    "text": "Открывает режим «Поход»"
+   }
+  },
+  {
+   "id": "ch2",
+   "name": "Глава 2 пройдена",
+   "desc": "Победить Крысиного некроманта",
+   "stat": "ch2boss",
+   "need": 1,
+   "gems": 20,
+   "reward": {
+    "kind": "embers",
+    "n": 30,
+    "text": "30 медных монет"
+   }
+  },
+  {
+   "id": "ch3",
+   "name": "Глава 3 пройдена",
+   "desc": "Победить Королеву пауков",
+   "stat": "ch3boss",
+   "need": 1,
+   "gems": 20,
+   "reward": {
+    "kind": "embers",
+    "n": 30,
+    "text": "30 медных монет"
+   }
+  },
+  {
+   "id": "stars",
+   "name": "Знаток тропы",
+   "desc": "Собрать все 36 звёзд Главы 1",
+   "stat": "ch1stars",
+   "need": 36,
+   "gems": 25,
+   "reward": {
+    "kind": "trophy",
+    "text": "Трофей и рамка портрета «Знаток тропы» + 40 меди"
+   }
+  },
+  {
+   "id": "pure",
+   "name": "Чистые руки",
+   "desc": "Победить Вожака стаи, ни разу не пробудив Реликвию",
+   "stat": "pureBoss",
+   "need": 1,
+   "gems": 15,
+   "reward": {
+    "kind": "trophy",
+    "text": "Трофей «Чистые руки»"
+   }
+  },
+  {
+   "id": "run",
+   "name": "Первый Поход",
+   "desc": "Пройти Поход из четырёх боёв",
+   "stat": "runsWon",
+   "need": 1,
+   "gems": 15,
+   "reward": {
+    "kind": "unlock",
+    "id": "ch2",
+    "text": "Открывает Главу 2 (в разработке)"
+   }
+  },
+  {
+   "id": "shadow",
+   "name": "Тронутый Тенью",
+   "desc": "Пройти Поход с Шёпотом Тени 8 и выше",
+   "stat": "darkRun",
+   "need": 1,
+   "gems": 30,
+   "reward": {
+    "kind": "trophy",
+    "text": "Скин отряда «Тронутые Тенью» (не продаётся)"
+   }
+  }
+ ],
+ "boons": [
+  {
+   "id": "forge",
+   "name": "Пламя Кузни",
+   "desc": "руны Пламени бьют в полтора раза сильнее"
+  },
+  {
+   "id": "eye",
+   "name": "Острый глаз",
+   "desc": "каскад из 3+ шагов создаёт Стрелу на доске"
+  },
+  {
+   "id": "shoulder",
+   "name": "Плечом к плечу",
+   "desc": "щит Ника заряжает Чарльза наполовину"
+  },
+  {
+   "id": "blood",
+   "name": "Кровь земли",
+   "desc": "каждая выжженная клетка Тени лечит отряд на 3"
+  },
+  {
+   "id": "hands",
+   "name": "Лёгкая рука",
+   "desc": "+3 хода на каждом уровне"
+  },
+  {
+   "id": "songs",
+   "name": "Песни у костра",
+   "desc": "герои начинают каждый бой с 40% заряда"
+  },
+  {
+   "id": "bond",
+   "name": "Узы Реликвии",
+   "desc": "Реликвия копит силу в полтора раза быстрее"
+  },
+  {
+   "id": "aim",
+   "name": "Меткость",
+   "desc": "Джеф выпускает 5 стрел вместо 3"
+  },
+  {
+   "id": "skin",
+   "name": "Каменная кожа",
+   "desc": "удары врагов слабее на четверть"
+  },
+  {
+   "id": "dust",
+   "name": "Звёздная пыль",
+   "desc": "каждый бой начинается со Звёздным Светом на доске"
+  }
+ ],
+ "upgrades": [
+  {
+   "id": "hp",
+   "name": "Закалка",
+   "desc": "+10 к здоровью отряда",
+   "max": 3
+  },
+  {
+   "id": "train",
+   "name": "Выучка",
+   "desc": "герои заряжаются на 10% быстрее",
+   "max": 3
+  },
+  {
+   "id": "moves",
+   "name": "Знание тропы",
+   "desc": "+1 ход на каждом уровне",
+   "max": 3
+  },
+  {
+   "id": "pack",
+   "name": "Запасливость",
+   "desc": "+1 Факел в начале Похода",
+   "max": 2
+  },
+  {
+   "id": "lib",
+   "name": "Библиотека",
+   "desc": "выбор Дара из 4 вариантов, а не из 3",
+   "max": 1
+  }
+ ],
+ "upgradeCost": [
+  20,
+  45,
+  80
+ ],
+ "boosters": [
+  {
+   "id": "torch",
+   "name": "Факел",
+   "pre": true,
+   "desc": "2 спецруны на доске"
+  },
+  {
+   "id": "banner",
+   "name": "Знамя",
+   "pre": true,
+   "desc": "самый слабый герой полностью заряжен"
+  },
+  {
+   "id": "elixir",
+   "name": "Эликсир",
+   "pre": true,
+   "desc": "+5 ходов"
+  },
+  {
+   "id": "hammer",
+   "name": "Молот",
+   "pre": false,
+   "desc": "разбить одну руну или клетку Тени"
+  },
+  {
+   "id": "staff",
+   "name": "Посох ветра",
+   "pre": false,
+   "desc": "перемешать доску без траты хода"
+  },
+  {
+   "id": "breath",
+   "name": "Второе дыхание",
+   "pre": false,
+   "desc": "при поражении: +5 ходов и лечение"
+  }
+ ],
+ "startBoosters": {
+  "torch": 1,
+  "banner": 1,
+  "elixir": 1,
+  "hammer": 2,
+  "staff": 1,
+  "breath": 0
+ },
+ "barks": {
+  "foe": {
+   "scarecrow": {
+    "start": [
+     "…"
+    ],
+    "die": [
+     "*шурх*"
+    ]
+   },
+   "boar": {
+    "start": [
+     "Хрю! Моя поляна!"
+    ],
+    "half": [
+     "Хр-р… больно!"
+    ],
+    "die": [
+     "Хрю-у…"
+    ]
+   },
+   "crow": {
+    "start": [
+     "Кар! Хозяин узнает о вас!"
+    ],
+    "half": [
+     "Перья! Мои перья!"
+    ],
+    "hit": [
+     "Кар-р!"
+    ],
+    "die": [
+     "Ка-а…"
+    ]
+   },
+   "rat": {
+    "start": [
+     "Кошельки на землю, хвостатые!",
+     "Пи! Это наша тропа!",
+     "Окружай их, братва!"
+    ],
+    "half": [
+     "Пи-и! Отходим… нет, стоим!"
+    ],
+    "hit": [
+     "Получи!",
+     "Пи-пи-пи!"
+    ],
+    "die": [
+     "Пи-и-и…"
+    ]
+   },
+   "ratking": {
+    "start": [
+     "Король крыс не отступает!"
+    ],
+    "half": [
+     "Стража! Ко мне!"
+    ],
+    "hit": [
+     "На колени!"
+    ],
+    "die": [
+     "Корона… моя корона…"
+    ]
+   },
+   "shaman": {
+    "start": [
+     "Котёл кипит, кости шепчут…"
+    ],
+    "half": [
+     "Духи болот, ко мне!"
+    ],
+    "hit": [
+     "Хи-хи-хи!"
+    ],
+    "die": [
+     "Котёл… остывает…"
+    ]
+   },
+   "necro": {
+    "start": [
+     "Мёртвые помнят ваши имена."
+    ],
+    "half": [
+     "Встаньте, кости! Сапёры, вперёд!"
+    ],
+    "hit": [
+     "Тлен и прах!"
+    ],
+    "die": [
+     "Я… вернусь…"
+    ]
+   },
+   "badger": {
+    "start": [
+     "Р-р-р. Мой мост."
+    ],
+    "half": [
+     "Броня крепка!"
+    ],
+    "hit": [
+     "Р-РАХ!"
+    ],
+    "die": [
+     "Уф…"
+    ]
+   },
+   "bat": {
+    "start": [
+     "Тс-с-с… свет гасите!"
+    ],
+    "half": [
+     "Шш-ш!"
+    ],
+    "hit": [
+     "Тс-с!"
+    ],
+    "die": [
+     "Пш-ш…"
+    ]
+   },
+   "wolf": {
+    "start": [
+     "У-у-у! Стая, вперёд!"
+    ],
+    "half": [
+     "Р-р… сильные псы."
+    ],
+    "hit": [
+     "Р-р-раф!"
+    ],
+    "die": [
+     "Ау-у…"
+    ]
+   },
+   "wolfboss": {
+    "start": [
+     "Я вожак этого леса."
+    ],
+    "half": [
+     "ХВАТИТ! Теперь всерьёз!"
+    ],
+    "hit": [
+     "Р-Р-РАХ!"
+    ],
+    "die": [
+     "Лес… ваш…"
+    ]
+   },
+   "spider": {
+    "start": [
+     "Тс-с… в мою сеть, пёсики.",
+     "Ещё немного шёлка…"
+    ],
+    "half": [
+     "Порвали мою сеть?!"
+    ],
+    "hit": [
+     "Кусь!"
+    ],
+    "die": [
+     "Нити… рвутся…"
+    ]
+   },
+   "oak": {
+    "start": [
+     "Кто топчет мои корни?"
+    ],
+    "half": [
+     "Корни глубже, чем вы думаете."
+    ],
+    "hit": [
+     "Скр-р-рип!"
+    ],
+    "die": [
+     "Лес… уснёт…"
+    ]
+   },
+   "frost": {
+    "start": [
+     "Холодно? Будет холоднее."
+    ],
+    "half": [
+     "Тает… нет!"
+    ],
+    "hit": [
+     "Замри!"
+    ],
+    "die": [
+     "Весна…"
+    ]
+   }
+  },
+  "heroes": {
+   "combo": [
+    [
+     4,
+     "Мур-р, вот это да!"
+    ],
+    [
+     1,
+     "Неплохо. Для йорков."
+    ],
+    [
+     2,
+     "Ах, какие искры!"
+    ],
+    [
+     0,
+     "Тяв! Держим строй!"
+    ]
+   ],
+   "hurt": [
+    [
+     3,
+     "Держитесь, я рядом!"
+    ],
+    [
+     4,
+     "Ой. Шерсть дыбом."
+    ],
+    [
+     1,
+     "Царапина."
+    ]
+   ],
+   "low": [
+    [
+     3,
+     "Отряд слабеет! Дайте мне воды!"
+    ],
+    [
+     1,
+     "Держать строй! Ещё немного!"
+    ]
+   ],
+   "half": [
+    [
+     0,
+     "Он шатается! Добивай!"
+    ],
+    [
+     2,
+     "Ещё пара искр, и готово."
+    ]
+   ],
+   "win": [
+    [
+     0,
+     "Тяв! Победа!"
+    ],
+    [
+     4,
+     "Я же говорил, что справимся."
+    ],
+    [
+     3,
+     "Все целы? Отлично."
+    ]
+   ]
+  }
+ },
+ "foeVoice": {
+  "wolf": "growl",
+  "wolfboss": "roar",
+  "boar": "growl",
+  "badger": "growl",
+  "rat": "squeak",
+  "ratking": "roar",
+  "shaman": "squeak",
+  "necro": "squeak",
+  "spider": "hiss",
+  "bat": "squeak",
+  "crow": "squeak",
+  "oak": "roar",
+  "frost": "growl"
+ },
+ "sfx": {
+  "swap": {
+   "f": "swap",
+   "v": 0.35
+  },
+  "bad": {
+   "f": "bad",
+   "v": 0.4
+  },
+  "pop": {
+   "f": [
+    "pop1",
+    "pop2",
+    "pop3",
+    "pop4"
+   ],
+   "v": 0.45,
+   "jit": 0.1
+  },
+  "ice": {
+   "f": "icebreak",
+   "v": 0.6
+  },
+  "icehit": {
+   "f": "icecrack",
+   "v": 0.45,
+   "jit": 0.12
+  },
+  "made": {
+   "f": "made",
+   "v": 0.5
+  },
+  "arrow": {
+   "f": "arrow",
+   "v": 0.6,
+   "rate": 1.15
+  },
+  "bomb": {
+   "f": "bomb",
+   "v": 0.8,
+   "rate": 0.7
+  },
+  "falcon": {
+   "f": "falcon",
+   "v": 0.8,
+   "rate": 1.2
+  },
+  "star": {
+   "f": "star",
+   "v": 0.6,
+   "rate": 1.1
+  },
+  "hit": {
+   "f": "hit",
+   "v": 0.5
+  },
+  "hitbig": {
+   "f": "hitbig",
+   "v": 0.7
+  },
+  "claw": {
+   "f": "claw",
+   "v": 0.8,
+   "rate": 0.9
+  },
+  "block": {
+   "f": "block",
+   "v": 0.45,
+   "rate": 1.3
+  },
+  "hero": {
+   "f": "hero",
+   "v": 0.55
+  },
+  "ready": {
+   "f": "ready",
+   "v": 0.4
+  },
+  "relic": {
+   "f": "relic2",
+   "v": 0.75
+  },
+  "rockhit": {
+   "f": "hit",
+   "v": 0.5,
+   "rate": 0.6
+  },
+  "rockbreak": {
+   "f": "bomb",
+   "v": 0.7,
+   "rate": 1.1
+  },
+  "fly": {
+   "f": "chime",
+   "v": 0.5
+  },
+  "win": {
+   "f": "win",
+   "v": 0.6,
+   "jit": 0
+  },
+  "lose": {
+   "f": "lose",
+   "v": 0.5,
+   "jit": 0
+  },
+  "click": {
+   "f": "click",
+   "v": 0.25
+  },
+  "magic": {
+   "f": "magic",
+   "v": 0.55
+  },
+  "freeze": {
+   "f": "freeze",
+   "v": 0.45
+  },
+  "growl": {
+   "f": "growl",
+   "v": 0.5,
+   "jit": 0.08
+  },
+  "squeak": {
+   "f": "squeak",
+   "v": 0.45,
+   "jit": 0.12
+  },
+  "hiss": {
+   "f": "hiss",
+   "v": 0.45,
+   "jit": 0.08
+  },
+  "roar": {
+   "f": "roar",
+   "v": 0.6,
+   "jit": 0.05
+  },
+  "mine": {
+   "f": "mine",
+   "v": 0.7
+  },
+  "bubble": {
+   "f": "bubble",
+   "v": 0.4,
+   "jit": 0.1
+  },
+  "web": {
+   "f": "web",
+   "v": 0.5,
+   "jit": 0.12
+  },
+  "root": {
+   "f": "root",
+   "v": 0.55,
+   "jit": 0.1
+  },
+  "heart": {
+   "f": "heart",
+   "v": 0.6
+  },
+  "coin": {
+   "f": "coin",
+   "v": 0.5
+  },
+  "coinflip": {
+   "f": "coinflip",
+   "v": 0.5
+  },
+  "confetti": {
+   "f": "confetti",
+   "v": 0.5
+  }
+ },
+ "rules": {
+  "livesMax": 5,
+  "lifeRefillMin": 30,
+  "partyHp": 100,
+  "cascadeBonus": 0.5,
+  "relicPerCascade": 9,
+  "relicPerSpecialMade": 8,
+  "relicPerSpecialFired": 5,
+  "weakMul": 2,
+  "resistMul": 0.5,
+  "weakHeroHit": 15,
+  "noviceRandom": 0.35,
+  "spElem": {
+   "leafCharge": 2,
+   "fireMul": 1.25,
+   "waterHeal": 8,
+   "starTimer": 1
+  },
+  "finalePerMove": 0.5,
+  "finaleMax": 10,
+  "finaleShots": 12,
+  "nearWinPct": 0.1,
+  "nearWinMoves": 5,
+  "helpAfter": 2,
+  "helpCharge": 0.5,
+  "logMax": 400,
+  "nickCounter": 20,
+  "semSpecials": 3,
+  "campHeal": 10,
+  "minStartHp": 30,
+  "relicPerFight": 1,
+  "falconTarget": "single",
+  "relicDamage": 45,
+  "relicHealthCost": 25,
+  "runConsolationEmbers": 10,
+  "starMoves": [
+   0.12,
+   0.3
+  ],
+  "ch1BossStars": 27,
+  "ch1AllStarsEmbers": 40
+ },
+ "variants": [
+  {
+   "id": "size",
+   "name": "Размер доски",
+   "options": [
+    {
+     "v": "7x8",
+     "label": "7×8"
+    },
+    {
+     "v": "8x9",
+     "label": "8×9"
+    },
+    {
+     "v": "6x7",
+     "label": "6×7"
+    }
+   ]
+  },
+  {
+   "id": "spread",
+   "name": "Тень растёт",
+   "options": [
+    {
+     "v": 2,
+     "label": "раз в 2 хода"
+    },
+    {
+     "v": 1,
+     "label": "каждый ход"
+    },
+    {
+     "v": 3,
+     "label": "раз в 3 хода"
+    }
+   ]
+  },
+  {
+   "id": "burn",
+   "name": "Тень выжигается",
+   "options": [
+    {
+     "v": "adjacent",
+     "label": "совпадением рядом"
+    },
+    {
+     "v": "inside",
+     "label": "только совпадением на ней"
+    }
+   ]
+  },
+  {
+   "id": "relic",
+   "name": "Цена Реликвии",
+   "options": [
+    {
+     "v": "whisper",
+     "label": "Шёпот Тени"
+    },
+    {
+     "v": "health",
+     "label": "25 здоровья отряда"
+    }
+   ]
+  },
+  {
+   "id": "hpMul",
+   "name": "Жизни врагов",
+   "options": [
+    {
+     "v": 1,
+     "label": "×1"
+    },
+    {
+     "v": 0.8,
+     "label": "×0,8"
+    },
+    {
+     "v": 1.25,
+     "label": "×1,25"
+    }
+   ]
+  }
+ ]
+}
