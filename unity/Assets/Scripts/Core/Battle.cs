@@ -30,8 +30,10 @@ namespace Keepers.Core
         public Level L;
         int nextId = 1;
 
-        public int maxP, party, timer, moves, turns, shield, phase, armorT, fliesGot, fliesOut, spreadT, rootT;
-        public double heal;
+        public int maxP, party, timer, moves, turns, shield, phase, armorT, vulnT, strikes, broken, woundTurns, fliesGot, fliesOut, spreadT, rootT;
+        public double heal, goalMax;
+        /// <summary>Линия, которую босс отметил для большого удара. null — замаха нет.</summary>
+        public List<Cell> tele;
         public double foeHp, foeMax, relic;
         public int[] charge;
         public bool free, fresh = true, touched, extraUsed, helped;
@@ -71,11 +73,16 @@ namespace Keepers.Core
         public int JeffA() => Sk(0) >= 2 ? 8 : 6;
         public int NickShield() => Sk(1) >= 2 ? 3 : 2;
         public int SemN() => R.semSpecials + (Sk(2) >= 1 ? 1 : 0) + (Sk(2) >= 2 ? 1 : 0);
+        // На уровне «выжечь Тень» навык «Очищение» не решает уровень одним нажатием.
+        public int BurnN() => Sk(3) >= 3 ? (L.goal == "shadow" ? 6 : 99) : 4;
         public int HealAmt() => Sk(3) >= 1 ? 40 : 30;
         public int StealN() => Sk(4) >= 1 ? 3 : 2;
         public int Need(int i) => JsMath.Round(D.Heroes[i].need * (1 - 0.1 * up.L("train")));
         Tile NewTile(int c, string sp = null) => new Tile { id = nextId++, c = c, sp = sp };
-        public bool Inside(int x, int y) => x >= 0 && y >= 0 && x < W && y < H;
+        public bool InGrid(int x, int y) => x >= 0 && y >= 0 && x < W && y < H;
+        /// <summary>Дыра в доске (L.map, символ '#'): клетки нет, руны проваливаются сквозь неё, луч Стрелы пролетает над ней.</summary>
+        public bool IsHole(int x, int y) => L.map != null && L.map[y][x] == '#';
+        public bool Inside(int x, int y) => InGrid(x, y) && !IsHole(x, y);
         int Key(int x, int y) => y * 64 + x;
 
         void Fill()
@@ -84,12 +91,14 @@ namespace Keepers.Core
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
+                    if (IsHole(x, y)) continue;
                     int c;
                     do { c = rand.Int(5); }
-                    while ((x > 1 && board[y, x - 1].c == c && board[y, x - 2].c == c) || (y > 1 && board[y - 1, x].c == c && board[y - 2, x].c == c)
-                           || (x > 0 && y > 0 && board[y, x - 1].c == c && board[y - 1, x].c == c && board[y - 1, x - 1].c == c));
+                    while ((x > 1 && board[y, x - 1]?.c == c && board[y, x - 2]?.c == c) || (y > 1 && board[y - 1, x]?.c == c && board[y - 2, x]?.c == c)
+                           || (x > 0 && y > 0 && board[y, x - 1]?.c == c && board[y - 1, x]?.c == c && board[y - 1, x - 1]?.c == c));
                     board[y, x] = NewTile(c);
                 }
+            PlaceMap();
             for (int i = 0; i < L.shadow + run.whisper; i++) AddShadow();
             for (int i = 0; i < L.ice; i++) Freeze(L.iceLayers > 0 ? L.iceLayers : 1);
             for (int i = 0; i < L.rocks; i++) PlaceObj(new Tile { rock = L.rockHp > 0 ? L.rockHp : 2 });
@@ -103,7 +112,27 @@ namespace Keepers.Core
             foreach (var sp in L.preset ?? new List<string>()) PlaceSpecial(sp);
             if (Has("dust")) PlaceSpecial("star");
             if (!HasMove()) Shuffle();
+            goalMax = GoalLeft();
         }
+
+        // Помехи, расставленные на карте уровня руками: i и I — лёд в 1 и 2 слоя, s — Тень, r — валун, w — паутина.
+        void PlaceMap()
+        {
+            if (L.map == null) return;
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+                {
+                    char m = L.map[y][x];
+                    if (m == 'i') board[y, x].ice = 1;
+                    if (m == 'I') board[y, x].ice = 2;
+                    if (m == 's') shadow[y, x] = true;
+                    if (m == 'w') web[y, x] = 1;
+                    if (m == 'r') board[y, x] = new Tile { id = nextId++, c = -1, rock = L.rockHp > 0 ? L.rockHp : 2 };
+                }
+        }
+
+        /// <summary>Сколько осталось до победы: светлячки, лёд, Тень или жизни врага (цели flies, ice, shadow и обычный бой).</summary>
+        public double GoalLeft() => L.goal == "flies" ? L.flies - fliesGot : L.goal == "ice" ? IceCount() : L.goal == "shadow" ? ShadowCount() : Math.Max(0, foeHp);
+        public int IceCount() { int n = 0; foreach (var t in board) if (t != null && t.ice > 0) n++; return n; }
 
         public Snapshot TakeSnapshot(Dictionary<int, int> spawn = null, Dictionary<int, int> made = null)
         {
@@ -116,7 +145,7 @@ namespace Keepers.Core
         public void AddShadow()
         {
             var free = new List<Cell>();
-            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (!shadow[y, x] && board[y, x].sp != "star") free.Add(new Cell(x, y));
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (board[y, x] != null && !shadow[y, x] && board[y, x].sp != "star") free.Add(new Cell(x, y));
             if (free.Count == 0) return;
             var c = rand.Pick(free); shadow[c.y, c.x] = true;
         }
@@ -200,18 +229,20 @@ namespace Keepers.Core
             while (n-- > 0) { if (PlaceObj(new Tile { fly = true }, start ? new List<int> { 0, 1 } : new List<int> { 0 }) == null) break; fliesOut++; }
         }
 
+        bool IsBottom(int x, int y) { for (int k = y + 1; k < H; k++) if (Inside(x, k)) return false; return true; }
+
         int CollectFlies()
         {
             int got = 0;
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
                 {
                     var t = board[y, x];
-                    if (t != null && t.fly && (y == H - 1 || (board[y + 1, x] != null && (board[y + 1, x].rock > 0 || board[y + 1, x].pot > 0)))) { board[y, x] = null; got++; }
+                    if (t != null && t.fly && (IsBottom(x, y) || (board[y + 1, x] != null && (board[y + 1, x].rock > 0 || board[y + 1, x].pot > 0)))) { board[y, x] = null; got++; }
                 }
             fliesGot += got; return got;
         }
 
-        public bool Done() => L.goal == "flies" ? fliesGot >= L.flies : foeHp <= 0;
+        public bool Done() => GoalLeft() <= 0;
         public int ShadowCount() { int n = 0; foreach (var s in shadow) if (s) n++; return n; }
 
         public Cell? PlaceSpecial(string sp)
@@ -335,7 +366,7 @@ namespace Keepers.Core
                         for (int k = 1; ; k++)
                         {
                             int nx = x + ux * k * s, ny = y + uy * k * s;
-                            if (!Inside(nx, ny)) break;
+                            if (!InGrid(nx, ny)) break;
                             q.Enqueue(new Cell(nx, ny)); ext[s > 0 ? 1 : 0] = k;
                             if (web[ny, nx] != 0) break;
                         }
@@ -363,7 +394,9 @@ namespace Keepers.Core
             bool Far(Cell c) => Math.Abs(c.x - x) + Math.Abs(c.y - y) > 1 && !(taken != null && taken.Contains(Key(c.x, c.y)));
             var all = new List<Cell>(); EachTile((t, a, b) => all.Add(new Cell(a, b)));
             Cell? Pick(List<Cell> arr) => arr.Count > 0 ? rand.Pick(arr) : (Cell?)null;
-            return Pick(all.Where(c => Far(c) && (board[c.y, c.x].pot > 0 || board[c.y, c.x].heart > 0 || board[c.y, c.x].mine > 0)).ToList())
+            return (L.goal == "ice" ? Pick(all.Where(c => Far(c) && Frozen(c.x, c.y)).ToList()) : null)
+                ?? (L.goal == "shadow" ? Pick(all.Where(c => Far(c) && shadow[c.y, c.x]).ToList()) : null)
+                ?? Pick(all.Where(c => Far(c) && (board[c.y, c.x].pot > 0 || board[c.y, c.x].heart > 0 || board[c.y, c.x].mine > 0)).ToList())
                 ?? Pick(all.Where(c => Far(c) && Hard(c.x, c.y)).ToList())
                 ?? Pick(all.Where(c => Far(c) && shadow[c.y, c.x]).ToList())
                 ?? Pick(all.Where(c => Far(c) && L.weak.HasValue && board[c.y, c.x].c == L.weak.Value && board[c.y, c.x].sp == null).ToList())
@@ -376,7 +409,7 @@ namespace Keepers.Core
             for (int k = 0; ; k++)
             {
                 int cx = x + dx * k, cy = y + dy * k;
-                if (!Inside(cx, cy)) break;
+                if (!InGrid(cx, cy)) break;
                 for (int p = -1; p <= 1; p++) o.Add(dy != 0 ? new Cell(cx + p, cy) : new Cell(cx, cy + p));
             }
             return o.Where(c => Inside(c.x, c.y)).ToList();
@@ -389,16 +422,17 @@ namespace Keepers.Core
             var spawn = new Dictionary<int, int>();
             for (int x = 0; x < W; x++)
             {
-                // Столбец режется льдом на отрезки: вмёрзшая руна стоит на месте.
-                int bottom = H - 1;
+                // Столбец режется льдом на отрезки: вмёрзшая руна стоит на месте. Дыры доски в столбец не входят (ys — его клетки сверху вниз).
+                var ys = new List<int>(); for (int y = 0; y < H; y++) if (!IsHole(x, y)) ys.Add(y);
+                int bottom = ys.Count - 1;
                 while (bottom >= 0)
                 {
                     int top = bottom;
-                    while (top > 0 && !Fixed(x, top - 1)) top--;
+                    while (top > 0 && !Fixed(x, ys[top - 1])) top--;
                     int write = bottom;
-                    for (int y = bottom; y >= top; y--) if (board[y, x] != null) { var t = board[y, x]; board[y, x] = null; board[write, x] = t; write--; }
-                    int k = 1, from = top == 0 ? 0 : top - 1;
-                    for (int y = write; y >= top; y--) { var t = NewTile(rand.Int(5)); board[y, x] = t; spawn[t.id] = top == 0 ? -k : from; k++; }
+                    for (int i = bottom; i >= top; i--) if (board[ys[i], x] != null) { var t = board[ys[i], x]; board[ys[i], x] = null; board[ys[write], x] = t; write--; }
+                    int k = 1;
+                    for (int i = write; i >= top; i--) { var t = NewTile(rand.Int(5)); board[ys[i], x] = t; spawn[t.id] = top == 0 ? ys[0] - k : ys[top - 1]; k++; }
                     bottom = top - 2;
                 }
             }
@@ -412,7 +446,7 @@ namespace Keepers.Core
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    if (shadow[y, x] || Fixed(x, y)) continue;
+                    if (board[y, x] == null || shadow[y, x] || Fixed(x, y)) continue;
                     if (board[y, x].sp != null && board[y, x].sp != "used" && board[y, x].sp == "star") return true;
                     foreach (var d in new[] { new[] { 1, 0 }, new[] { 0, 1 } })
                     {

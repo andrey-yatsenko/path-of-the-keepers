@@ -15,11 +15,13 @@ namespace Keepers.Core
             int cascade = 0;
             for (; ; )
             {
-                List<Cell> baseCells; var specials = new List<Special>(); var matched = new List<Cell>();
+                List<Cell> baseCells; var specials = new List<Special>(); var matched = new List<Cell>(); bool combo = false;
                 if (first != null)
                 {
                     // Совпадения, собранные тем же свайпом, исчезают вместе со спецруной, как в Candy Crush.
                     baseCells = first; first = null;
+                    // Звёздный Свет и пары спецрун к этому шагу уже помечены used: они тоже считаются ударом спецруны.
+                    combo = baseCells.Any(c => InGrid(c.x, c.y) && board[c.y, c.x]?.sp == "used");
                     if (extra != null) { specials = extra.specials; matched = extra.matched; }
                 }
                 else
@@ -38,6 +40,8 @@ namespace Keepers.Core
                 bool stone = elems.Contains(1);
                 var pop = cells.Select(c => board[c.y, c.x].id).ToList();
                 var keep = new HashSet<int>(specials.Select(s => Key(s.x, s.y)));
+                // Спецруна задела отмеченный ряд: замах босса сбит, он оглушён.
+                bool broke = tele != null && (fired > 0 || combo) && cells.Any(c => tele.Any(p => p.x == c.x && p.y == c.y));
                 double dmg = 0, wk = 0; int burned = 0;
                 var cracked = new List<Cracked>();
                 var inCells = new HashSet<int>(cells.Select(c => Key(c.x, c.y)));
@@ -110,6 +114,8 @@ namespace Keepers.Core
                     if (c == 3) { int h = Math.Min(E.waterHeal, maxP - party); party += h; elemFx.Add(new ElemFx { c = c, t = Loc.T("elem.water", E.waterHeal) }); }
                     if (c == 4 && L.dmg != 0) { timer += E.starTimer; elemFx.Add(new ElemFx { c = c, t = Loc.T("elem.star") }); }
                 }
+                if (vulnT > 0) { dmg *= R.vulnMul; wk *= R.vulnMul; }
+                if (broke) BreakTele(msgs);
                 cnt["weak"] += wk;
                 if (!RelicSpent()) relic = Math.Min(100, relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.Count * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (Has("bond") ? 1.5 : 1));
                 foreach (var p in cells) if (!keep.Contains(Key(p.x, p.y))) board[p.y, p.x] = null;
@@ -245,6 +251,7 @@ namespace Keepers.Core
         void EndTurn(List<string> msgs)
         {
             strike = null; heal = 0; booms = new List<Cell>();
+            if (WoundedN() > 0) woundTurns++;
             if (CheckEnd()) return;
             // Крысиные мины: каждый ход таймер −1, на нуле взрыв бьёт отряд.
             int boom = 0;
@@ -254,30 +261,35 @@ namespace Keepers.Core
             int pots = Count("pot");
             if (pots > 0 && foeHp < foeMax) { double h = Math.Min(foeMax - foeHp, pots * (L.potHeal > 0 ? L.potHeal : 6)); foeHp += h; heal = h; msgs.Add(Loc.T("msg.pot", h)); }
             if (armorT > 0) armorT--;
+            if (vulnT > 0) vulnT--;
             // Корни растут каждые rootEvery ходов, пока цело Сердце древня.
             if (Count("heart") > 0 && L.rootEvery > 0 && (++rootT) >= L.rootEvery) { rootT = 0; if (GrowRoot() != null) msgs.Add(Loc.T("msg.roots")); }
             if (CheckEnd()) return;
             timer--;
             if (timer <= 0)
             {
-                timer = L.every;
+                timer = L.every; strikes++;
+                bool big = tele != null;
                 var prev = strike;
-                strike = new Strike { dmg = prev != null ? prev.dmg : 0 };
+                strike = new Strike { dmg = prev != null ? prev.dmg : 0, big = big };
                 if (shield > 0)
                 {
                     shield--; strike.blocked = prev == null;
                     int c = CounterDmg(); foeHp -= c; strike.counter = c;
                     msgs.Add(Loc.T("msg.block", L.name, c));
                 }
-                else if (L.dmg != 0) { int d = JsMath.Round(L.dmg * (Has("skin") ? 0.75 : 1)); party -= d; strike.dmg += d; msgs.Add(Loc.T("msg.strike", L.name, d)); }
-                if (L.armor > 0) { armorT = L.armor; msgs.Add(Loc.T("msg.armor", L.name, L.armor)); }
+                else if (L.dmg != 0) { int d = JsMath.Round(L.dmg * (big ? R.bigDmg : 1) * (Has("skin") ? 0.75 : 1)); party -= d; strike.dmg += d; msgs.Add(Loc.T("msg.strike", L.name, d)); }
+                if (big) LandBig(msgs);
+                else if (L.armor > 0) { armorT = L.armor; msgs.Add(Loc.T("msg.armor", L.name, L.armor)); }
                 for (int i = 0; i < L.mineOnStrike; i++) if (PlaceMine() != null && i == 0) msgs.Add(Loc.T("msg.mineplant"));
                 for (int i = 0; i < L.webOnStrike; i++) if (AddWeb() != null && i == 0) msgs.Add(Loc.T("msg.web", L.name));
                 for (int i = 0; i < L.bones; i++) if (PlaceObj(new Tile { bone = 1 }) != null && i == 0) msgs.Add(Loc.T("msg.bones", L.name));
                 if (L.boss == true) AddShadow();
+                for (int i = 0; i < L.shadowOnStrike; i++) { AddShadow(); if (i == 0) msgs.Add(Loc.T("msg.shadowstrike", L.name)); }
                 for (int i = 0; i < L.freeze; i++) { var c = Freeze(1); if (c != null && i == 0) msgs.Add(Loc.T("msg.freeze", L.name)); }
             }
             PhaseCheck(msgs);
+            AimBig(msgs);
             if (L.spread == false) { }
             else if (touched) spreadT = 0;
             else if (++spreadT >= cfg.spread)
@@ -287,6 +299,42 @@ namespace Keepers.Core
             }
             if (CheckEnd()) return;
             if (!HasMove()) { Shuffle(); msgs.Add(Loc.T("msg.shuffle")); }
+        }
+
+        /* ----- Большой удар босса (L.big): за 2 хода отмечает ряд или столбец. Спецруна, задевшая отметку, сбивает замах:
+           удара нет, босс оглушён на R.vulnBreak хода и получает урон ×R.vulnMul. Если удар прошёл, окно короче: R.vulnHit. ----- */
+        bool BigNext() => L.big != null && foeHp <= foeMax * R.bigAt && vulnT == 0 && strikes % (foeHp <= foeMax * R.rageAt ? 1 : 2) == 0;
+
+        void AimBig(List<string> msgs)
+        {
+            if (tele != null || timer > 2 || !BigNext()) return;
+            var lines = new List<List<Cell>>();
+            for (int y = 0; y < H; y++) lines.Add(Enumerable.Range(0, W).Select(x => new Cell(x, y)).ToList());
+            for (int x = 0; x < W; x++) lines.Add(Enumerable.Range(0, H).Select(y => new Cell(x, y)).ToList());
+            var ok = lines.Select(l => l.Where(c => Inside(c.x, c.y)).ToList()).Where(l => l.Count(c => Plain(board[c.y, c.x])) >= 5).ToList();
+            if (ok.Count == 0) return;
+            tele = rand.Pick(ok);
+            msgs?.Add(Loc.T("msg.big.aim", L.name));
+        }
+
+        void BreakTele(List<string> msgs)
+        {
+            tele = null; broken++; strikes++;
+            vulnT = R.vulnBreak + 1; armorT = 0; timer = L.every + 1;
+            msgs?.Add(Loc.T("msg.big.broken", L.name, R.vulnMul, R.vulnBreak));
+        }
+
+        void LandBig(List<string> msgs)
+        {
+            foreach (var p in tele)
+            {
+                var t = board[p.y, p.x]; if (!Plain(t) || shadow[p.y, p.x]) continue;
+                if (L.big.kind == "ice") t.ice = 1;
+                if (L.big.kind == "web") web[p.y, p.x] = 1;
+                if (L.big.kind == "bone" && rand.Next() < .6) board[p.y, p.x] = new Tile { id = nextId++, c = -1, bone = 1 };
+            }
+            tele = null; vulnT = R.vulnHit;
+            msgs.Add(Loc.T("msg.big.hit", L.name, R.vulnMul, R.vulnHit));
         }
 
         // Поворот босса: на заданной доле жизней он меняет слабость и правила.
@@ -305,7 +353,7 @@ namespace Keepers.Core
         {
             if (Done()) { status = "win"; return true; }
             if (party <= 0) { status = "lose"; reason = Loc.T("reason.party"); return true; }
-            if (moves <= 0) { status = "lose"; reason = Loc.T(L.goal == "flies" ? "reason.flies" : "reason.moves"); return true; }
+            if (moves <= 0) { status = "lose"; reason = Loc.T(L.goal == "flies" || L.goal == "ice" || L.goal == "shadow" ? "reason." + L.goal : "reason.moves"); return true; }
             return false;
         }
     }

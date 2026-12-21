@@ -18,7 +18,7 @@ namespace Keepers.Game
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
         bool busy, hammerMode, hinted;
         Cell? selected;
-        bool half, low; double shownHp; int shownParty; float idle; int flying;
+        bool half, low; double shownHp; int shownParty; float idle; int flying, broken, wounds;
 
         void ShowLevel(BoardView.Move mode)
         {
@@ -33,7 +33,8 @@ namespace Keepers.Game
             Say(L.teach != null ? (string)L.teach["text"] : Loc.T("ui.hint.default"));
             shownHp = b.foeHp; shownParty = b.party;
             foeBar.Reset(); partyBar.Reset(); relicBar.Reset();
-            board.Clear();
+            board.Clear(); board.Shape(b); board.Mark(b.tele); broken = b.broken; wounds = b.WoundedN();
+            foeBody.localRotation = Quaternion.identity;
             var s = b.TakeSnapshot();
             // Вступление: руны ссыпаются на доску.
             if (mode == BoardView.Move.Fall) for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
@@ -157,6 +158,12 @@ namespace Keepers.Game
             // Ждём, пока долетят снаряды.
             for (float w = 0; flying > 0 && w < 1.5f; w += Time.deltaTime) yield return null;
 
+            if (b.broken > broken)
+            {
+                // Спецруна задела отмеченную линию: удара не будет, босс оглушён.
+                broken = b.broken; board.Mark(null); sfx.Play("hitbig"); vfx.Shake(boardFrame, 14); vfx.Shock(vfx.At(foeFace), Gold, 420);
+                Banner(Loc.T("ui.big.broken"), Gold); Hud(); yield return new WaitForSeconds(0.35f);
+            }
             if (b.heal > 0) { vfx.Number(vfx.At(foeFace), "+" + Mathf.RoundToInt((float)b.heal), new Color(0.5f, 1, 0.5f), 60); sfx.Play("bubble"); shownHp += b.heal; Hud(); yield return new WaitForSeconds(0.25f); }
             if (b.strike != null) yield return FoeStrike(b.strike);
 
@@ -164,13 +171,26 @@ namespace Keepers.Game
             if (shownParty < b.party) { vfx.Number(vfx.At(partyBar.root), "+" + (b.party - shownParty), new Color(0.55f, 1, 0.6f), 54); vfx.Burst(vfx.At(partyBar.root), 3, 10); }
             shownHp = b.foeHp; shownParty = b.party;
             if (r.msgs.Count > 0) Say(string.Join(" ", r.msgs.Skip(Mathf.Max(0, r.msgs.Count - 2))));
-            busy = false; Touch(); Hud();
+            busy = false; Touch(); board.Mark(b.tele); Hud();
             if (b.status != "play") { busy = true; yield return Finish(); yield break; }
             if (!b.fresh) { meta.Track(run, b, Seconds); SaveMeta(); }
+            if (WoundNews()) yield break;
             // Реплики на переломах боя.
-            if (!half && b.L.goal != "flies" && b.foeHp <= b.foeMax / 2) { half = true; if (Art.Get("Portraits/" + b.L.art + "_rage") != null) { Art.Set(foeFace, "Portraits/" + b.L.art + "_rage", Ui.Circle, Color.white); vfx.Shock(vfx.At(foeFace), new Color(1, 0.35f, 0.2f), 300); } FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
+            if (!half && b.L.goal == null && b.foeHp <= b.foeMax / 2) { half = true; if (Art.Get("Portraits/" + b.L.art + "_rage") != null) { Art.Set(foeFace, "Portraits/" + b.L.art + "_rage", Ui.Circle, Color.white); vfx.Shock(vfx.At(foeFace), new Color(1, 0.35f, 0.2f), 300); } FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
             else if (!low && b.party < b.maxP * 0.3f) { low = true; HeroBark("low"); }
             else if (r.steps.Any(st => st.cascade >= 4)) HeroBark("combo");
+        }
+
+        /// <summary>Герой выбыл от ран или вернулся. true — об этом уже сказано, другие реплики лишние.</summary>
+        bool WoundNews()
+        {
+            if (b.L.heroes == false) return false;
+            int n = b.WoundedN(), was = wounds; wounds = n;
+            if (n < was) sfx.Play("ready");
+            if (n <= was) return false;
+            int i = Db.R.woundOrder[n - 1]; Bark(i, Loc.T("ui.wound.bark")); Say(Loc.T("ui.wound.say", Db.D.Heroes[i].name, b.WoundHeal(i)));
+            if (!meta.seen.Contains("wound")) { meta.seen.Add("wound"); SaveMeta(); Toast(Loc.T("ui.wound.rule")); }
+            return true;
         }
 
         /// <summary>Взрыв одного шага каскада. Возвращает паузу до падения рун.</summary>
@@ -208,12 +228,12 @@ namespace Keepers.Game
                 }
             }
             int n = by.Sum();
-            if (st.dmg > 0 && b.L.goal != "flies" && n > 0)
+            if (st.dmg > 0 && b.L.goal == null && n > 0)
             {
                 int main = System.Array.IndexOf(by, by.Max());
                 Shoot(from / n, main, st.dmg, st.wk > 0, 0.06f, Mathf.Clamp(44 + (float)st.dmg * 0.7f, 48, 110));
             }
-            else if (st.dmg > 0 && b.L.goal != "flies") Shoot(vfx.At(boardFrame), 4, st.dmg, false, 0, 60);
+            else if (st.dmg > 0 && b.L.goal == null) Shoot(vfx.At(boardFrame), 4, st.dmg, false, 0, 60);
 
             if (st.flown > 0)
             {
@@ -268,6 +288,8 @@ namespace Keepers.Game
         void HitFoe(int elem, double dmg, bool weak)
         {
             var at = vfx.At(foeFace);
+            // Цель на доске: врага не победить, цифры урона только путают.
+            if (b.L.goal != null) { vfx.Burst(at, elem, 6); return; }
             shownHp = System.Math.Max(0, shownHp - dmg); Hud();
             sfx.Play(dmg >= 40 ? "hitbig" : "hit");
             vfx.Burst(at, elem, dmg >= 40 ? 18 : 9, 1.3f); vfx.Shock(at, Elem.Bright(elem), dmg >= 40 ? 340 : 230);
@@ -291,6 +313,11 @@ namespace Keepers.Game
                 vfx.Tween(foeBody, 0.42f, t => foeBody.localScale = Vector3.one * (t < 0.45f ? 1 - 0.1f * Ease.Out(t / 0.45f) : 0.9f + 0.36f * Mathf.Sin((t - 0.45f) / 0.55f * Mathf.PI) + 0.1f * (t - 0.45f) / 0.55f));
                 if (Db.D.Raw["foeVoice"]?[b.L.art] is JToken voice) sfx.Play((string)voice);
                 yield return new WaitForSeconds(0.26f);
+            }
+            if (s.big && b.L.big != null)
+            {
+                foreach (var c in board.Marked()) { vfx.Shock(CellPos(c.x, c.y), new Color(1, 0.4f, 0.15f), board.CellSize * 1.8f); vfx.Burst(CellPos(c.x, c.y), b.L.big.kind == "ice" ? Elem.Frost : b.L.big.kind == "web" ? 4 : 1, 6); }
+                board.Mark(null); sfx.Play("bomb"); vfx.Shake(boardFrame, 24, 0.4f);
             }
             sfx.Play(s.blocked ? "block" : "claw");
             if (!s.mine && Random.value < 0.35f) FoeBark("hit"); else if (!s.blocked && s.dmg >= 12 && Random.value < 0.3f) Later(0.4f, () => HeroBark("hurt"));
@@ -320,7 +347,7 @@ namespace Keepers.Game
             if (win)
             {
                 yield return Finale(); FoeBark("die");
-                if (b.L.goal != "flies")
+                if (b.L.goal == null)
                 {
                     for (int k = 0; k < 3; k++) { var p = vfx.At(foeFace) + Random.insideUnitCircle * 60; vfx.Shock(p, Gold, 260); vfx.Burst(p, 4, 14, 1.6f); vfx.Shake(foeBody, 16, 0.2f); sfx.Play("hit"); yield return new WaitForSeconds(0.16f); }
                     vfx.Tween(foeFace, 0.45f, t => { foeFace.rectTransform.localScale = Vector3.one * (1 - 0.75f * Ease.In(t)); foeFace.color = new Color(1 - 0.6f * t, 1 - 0.6f * t, 1 - 0.6f * t, 1 - t); });
@@ -339,12 +366,14 @@ namespace Keepers.Game
             if (b == null || screen != "") return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time;
             foeBar.Tick(dt); partyBar.Tick(dt); relicBar.Tick(dt);
-            foeHpText.text = b.L.goal == "flies" ? Loc.T("ui.flies", b.fliesGot, b.L.flies) : $"{Mathf.Max(0, Mathf.CeilToInt(foeBar.v * (float)b.foeMax))} / {b.foeMax}";
+            foeHpText.text = b.L.goal != null ? GoalLeftText() : $"{Mathf.Max(0, Mathf.CeilToInt(foeBar.v * (float)b.foeMax))} / {b.foeMax}";
             // Враг дышит, при ударе вспыхивает.
             foeFlash = Mathf.MoveTowards(foeFlash, 0, dt * 5); foeWhite.color = new Color(1, 1, 1, 0.75f * foeFlash);
             if (b.status == "play") foeFace.rectTransform.localScale = Vector3.one * (1.03f + 0.02f * Mathf.Sin(now * 1.8f));
-            bool danger = b.status == "play" && b.L.dmg > 0 && b.timer <= 1;
-            foeDanger.color = new Color(1, 0.25f, 0.1f, Mathf.MoveTowards(foeDanger.color.a, danger ? 0.55f + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
+            // Оглушённый босс качается в золотом свете: самое время бить.
+            bool stun = b.status == "play" && b.vulnT > 0, danger = stun || b.status == "play" && b.L.dmg > 0 && (b.timer <= 1 || b.tele != null);
+            foeBody.localRotation = Quaternion.Slerp(foeBody.localRotation, Quaternion.Euler(0, 0, stun ? 9 * Mathf.Sin(now * 3.2f) : 0), dt * 8);
+            foeDanger.color = new Color(1, stun ? 0.8f : 0.25f, stun ? 0.3f : 0.1f, Mathf.MoveTowards(foeDanger.color.a, danger ? 0.55f + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
             foreach (var h in heroes) h.Tick(dt, now);
             bool relicReady = b.relic >= 100 && b.L.relic != false && !b.RelicSpent();
             relicGlow.color = Vfx.Fade(Gold, relicReady ? 0.45f + 0.25f * Mathf.Sin(now * 5) : 0);

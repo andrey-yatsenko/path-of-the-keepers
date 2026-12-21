@@ -54,6 +54,10 @@ msg.roots;The roots creep further.;Корни ползут дальше.;Кор�
 msg.block;{0} strikes, but Nick's shield holds and he hits back: {1} damage.;{0} бьёт, но щит Ника держит удар, и Ник бьёт в ответ: {1} урона.;{0} б'є, але щит Ніка тримає удар, і Нік б'є у відповідь: {1} шкоди.;{0} = foe name
 msg.strike;{0} deals {1} damage.;{0} наносит {1} урона.;{0} завдає {1} шкоди.;{0} = foe name
 msg.armor;{0} hides in armour: for {1} moves only the weakness gets through.;{0} закрывается бронёй: ходов {1} её пробивает только слабость.;{0} ховається в броню: ходів {1} її пробиває лише слабкість.;
+msg.shadowstrike;{0} lets the Shadow in.;{0} напускает Тень.;{0} напускає Тінь.;{0} = foe name
+msg.big.aim;{0} winds up: hit the marked line with a special rune to stop the strike.;{0} замахивается: заденьте отмеченную линию спецруной, чтобы сбить удар.;{0} замахується: зачепіть позначену лінію спецруною, щоб збити удар.;{0} = foe name
+msg.big.broken;The strike fails! {0} is stunned: damage ×{1}, moves: {2}.;Замах сбит! {0} оглушён: урон ×{1}, ходов: {2}.;Замах збито! {0} приголомшено: шкода ×{1}, ходів: {2}.;{0} = foe name
+msg.big.hit;A big strike! {0} is wide open: damage ×{1}, moves: {2}.;Большой удар! {0} открылся: урон ×{1}, ходов: {2}.;Великий удар! {0} відкрився: шкода ×{1}, ходів: {2}.;{0} = foe name
 msg.mineplant;The rat sapper plants a mine.;Крыса-сапёр подкладывает мину.;Щур-сапер підкладає міну.;
 msg.web;{0} spins a web.;{0} плетёт паутину.;{0} плете павутину.;
 msg.bones;{0} raises bones: runes go dead.;{0} поднимает кости: руны мертвеют.;{0} здіймає кістки: руни мертвіють.;
@@ -61,20 +65,34 @@ msg.freeze;{0} binds a rune in ice.;{0} сковывает руну льдом.;
 msg.shuffle;No moves left, the runes were shuffled.;Руны перемешались: ходов не осталось.;Руни перемішалися: ходів не лишилося.;
 reason.party;The party is exhausted.;Отряд выбился из сил.;Загін вибився з сил.;
 reason.flies;Out of moves, not all fireflies were saved.;Ходы закончились, не все светлячки спасены.;Ходи скінчилися, не всіх світлячків врятовано.;
+reason.ice;Out of moves, and the ice still holds.;Ходы закончились, лёд ещё держится.;Ходи скінчилися, лід ще тримається.;
+reason.shadow;Out of moves, and the Shadow is still on the board.;Ходы закончились, Тень ещё на доске.;Ходи скінчилися, Тінь ще на дошці.;
 reason.moves;Out of moves, and the foe still stands.;Ходы закончились, враг ещё стоит.;Ходи скінчилися, ворог ще стоїть.;
 lang.name;English;Русский;Українська;name of the language in its own language
 ui.settings;Settings;Настройки;Налаштування;
+ui.test.on;Test mode: on;Тестовый режим: включён;Тестовий режим: увімкнено;
+ui.test.off;Test mode: off;Тестовый режим: выключен;Тестовий режим: вимкнено;
+ui.test.text;All levels are open, any battle can be skipped;Все уровни открыты, любой бой можно пропустить;Усі рівні відкриті, будь-який бій можна пропустити;
+ui.test.win;TEST: win with 3 stars;ТЕСТ: пройти на 3 звезды;ТЕСТ: пройти на 3 зірки;
+ui.test.all;TEST: pass everything before this level;ТЕСТ: пройти всё до этого уровня;ТЕСТ: пройти все до цього рівня;
+ui.test.play;Play;Играть;Грати;
 ui.sound.on;Sound: on;Звук: включён;Звук: увімкнено;
 ui.sound.off;Sound: off;Звук: выключен;Звук: вимкнено;
 ui.close;Close;Закрыть;Закрити;
 ui.goal.flies;Goal: rescue the fireflies ({0});Цель: спасти светлячков ({0});Мета: врятувати світлячків ({0});
+ui.goal.ice;Goal: break all the ice;Цель: расколоть весь лёд;Мета: розколоти весь лід;
+ui.goal.shadow;Goal: burn away all the Shadow;Цель: выжечь всю Тень;Мета: випалити всю Тінь;
 ui.weak;Weakness: {0} ×2;Слабость: {0} ×2;Слабкість: {0} ×2;{0} = coloured element name
 ui.resist;Resists: {0} ×½;Устойчив: {0} ×½;Стійкий: {0} ×½;
 ui.armor;Armour {0}: only the weakness gets through.;Броня {0}: пробивает только слабость.;Броня {0}: пробиває лише слабкість.;
+ui.big.tip;Hit the marked line with a special rune!;Задень линию спецруной: удар сорвётся!;Зачепи лінію спецруною: удар зірветься!;
+ui.stun;Wide open: damage ×{0}, moves: {1};Открыт: урон ×{0}, ходов: {1};Відкритий: шкода ×{0}, ходів: {1};
+ui.big.broken;Strike stopped!;Замах сбит!;Замах збито!;
 ui.goal.default;Defeat the foe with runes;Победи врага рунами;Переможи ворога рунами;
 ui.timer.none;doesn't strike;не бьёт;не б'є;
 ui.timer.now;Strikes after your move!;Ударит после хода!;Вдарить після ходу!;
 ui.timer;Strikes in {0};Удар через {0};Удар через {0};
+ui.timer.big;Big strike in {0}!;Большой удар через {0}!;Великий удар через {0}!;
 ui.shield;Shield ×{0};Щит ×{0};Щит ×{0};
 ui.relic.spent;Relic faded;Реликвия угасла;Реліквія згасла;
 ui.relic.ready;Awaken!;Пробудить!;Пробудити!;
@@ -92,6 +110,8 @@ ui.lose;Defeat;Поражение;Поразка;
 ui.movesgain;{0} moves;{0} ходов;{0} ходів;{0} = +5
 ui.almost;Almost! {0} more moves.;Почти! Ещё {0} ходов.;Майже! Ще {0} ходів.;
 ui.flies;Fireflies {0}/{1};Светлячки {0}/{1};Світлячки {0}/{1};
+ui.left.ice;Ice left: {0};Осталось льда: {0};Залишилося льоду: {0};
+ui.left.shadow;Shadow left: {0};Осталось Тени: {0};Залишилося Тіні: {0};
 ui.title;Path of the Keepers;Тропа Хранителей;Стежка Хранителів;
 ui.title.sub;Five friends set out to find a lost companion.;Пятеро друзей выходят в путь, чтобы найти пропавшего товарища.;П'ятеро друзів вирушають у путь, щоб знайти зниклого товариша.;
 ui.title.back;The party is waiting for you.;Отряд ждёт тебя.;Загін чекає на тебе.;
@@ -107,6 +127,7 @@ ui.fight;To battle!;В бой!;До бою!;
 ui.copper;copper;меди;міді;used after a number: +100 copper
 ui.gold;gold;золота;золота;used after a number: +5 gold
 ui.have.gold;You have {0} gold;У тебя золота: {0};У тебе золота: {0};
+ui.have.copper;You have {0} copper;У тебя меди: {0};У тебе міді: {0};
 ui.map.home;Haven: the corgi village;Убежище: деревня корги;Притулок: село коргі;
 ui.map.locked;Opens after the boss of chapter {0};Откроется после босса главы {0};Відкриється після боса розділу {0};
 ui.map.stars;Stars: {0} of {1};Звёзд: {0} из {1};Зірок: {0} із {1};
@@ -122,6 +143,8 @@ ui.gate;"The boss only fights a strong party. You need {0} stars on levels 1–{
 ui.lives;Lives: {0}/{1};Жизни: {0}/{1};Життя: {0}/{1};
 ui.lives.full;"All lives are full. A defeat costs one life; one returns every {0} minutes.";Все жизни на месте. Поражение стоит одну жизнь, одна возвращается каждые {0} минут.;Усі життя на місці. Поразка коштує одне життя, одне повертається кожні {0} хвилин.;
 ui.lives.fill;Refill to {0} lives;Пополнить до {0} жизней;Поповнити до {0} життів;
+ui.lives.one;One life;Одна жизнь;Одне життя;
+ui.lives.one.text;One more try;Сыграть ещё одну попытку;Зіграти ще одну спробу;
 ui.lives.ask;Ask a friend for a life;Попросить жизнь у друга;Попросити життя у друга;
 ui.lives.ask.text;Test build: gives 1 life at once;В тестовой версии сразу даёт 1 жизнь;У тестовій версії одразу дає 1 життя;
 ui.lives.wait;Wait;Подождать;Зачекати;
@@ -132,10 +155,10 @@ ui.life.quit;<b>−1 life</b> for leaving a battle.;<b>−1 жизнь</b> за 
 ui.life.run;<b>−1 life</b> for the lost Journey.;<b>−1 жизнь</b> за проигранный Поход.;<b>−1 життя</b> за програний Похід.;
 ui.life.left;Left: {0} of {1}.;Осталось: {0} из {1}.;Залишилося: {0} із {1}.;
 ui.shop;Shop;Лавка;Крамниця;
-ui.shop.text;"Copper: <b>{0}</b>, earned in battle, buys party skills.
-Gold: <b>{1}</b>, from achievements and packs, buys lives, moves and boosters.";"Медь: <b>{0}</b>, даётся за бои, тратится на навыки отряда.
-Золото: <b>{1}</b>, даётся за достижения и покупки, тратится на жизни, ходы и бустеры.";"Мідь: <b>{0}</b>, дається за бої, витрачається на навички загону.
-Золото: <b>{1}</b>, дається за досягнення й покупки, витрачається на життя, ходи та бустери.";
+ui.shop.text;"Copper: <b>{0}</b>, earned in battle, buys party skills and boosters.
+Gold: <b>{1}</b>, from achievements and packs, buys lives and extra moves.";"Медь: <b>{0}</b>, даётся за бои, тратится на навыки отряда и бустеры.
+Золото: <b>{1}</b>, даётся за достижения и покупки, тратится на жизни и продолжение боя.";"Мідь: <b>{0}</b>, дається за бої, витрачається на навички загону та бустери.
+Золото: <b>{1}</b>, дається за досягнення й покупки, витрачається на життя і продовження бою.";
 ui.shop.short;Gold needed: {0} more.;Не хватает золота: {0}.;Бракує золота: {0}.;
 ui.shop.pack;{0} gold;Золото: {0};Золото: {0};
 ui.shop.free;Test build: free, no payment;В тестовой версии бесплатно, без оплаты;У тестовій версії безкоштовно, без оплати;
@@ -181,6 +204,11 @@ ui.hero.weak;Hits the foe's weakness;Бьёт по слабости врага;�
 ui.hero.resist;The foe resists this element;Враг устойчив к этой стихии;Ворог стійкий до цієї стихії;
 ui.hero.charge;Charge: {0} of {1};Заряд: {0} из {1};Заряд: {0} із {1};
 ui.hero.how;Match runes: {0}. When the ring is full, tap the hero. It doesn't cost a move.;Собирай руны: {0}. Когда кольцо заполнится, нажми на героя. Ход не тратится.;Збирай руни: {0}. Коли кільце заповниться, натисни на героя. Хід не витрачається.;
+ui.hero.wounded;Wounded. Comes back when the party has {0} health. The charge keeps growing.;Ранен. Вернётся, когда у отряда будет {0} здоровья. Заряд копится и сейчас.;Поранений. Повернеться, коли в загону буде {0} здоров'я. Заряд накопичується й зараз.;
+ui.wounded;Wounded;Ранен;Поранений;short, on the hero card
+ui.wound.bark;I am hurt…;Я ранен…;Я поранений…;
+ui.wound.say;{0} is wounded and cannot help. Heal the party with Jessica: he returns at {1} health.;{0} ранен и не может помочь. Лечи отряд Джессикой: от {1} здоровья он вернётся.;{0} поранений і не може допомогти. Лікуй загін Джессікою: від {1} здоров'я він повернеться.;{0} = hero name
+ui.wound.rule;Every 20% of lost health puts one hero out of the fight. Jessica can always heal.;Каждые 20% потерянного здоровья выводят из боя одного героя. Джессика лечит всегда.;Кожні 20% втраченого здоров'я виводять із бою одного героя. Джессіка лікує завжди.;
 ui.foe.hero;{0} is strong against this foe;Против этого врага силён {0};Проти цього ворога сильний герой {0};
 ui.relic.name;Relic;Реликвия;Реліквія;
 ui.relic.info;{0} damage to the foe and burns away all Shadow. Once per battle.;Наносит врагу {0} урона и выжигает всю Тень. Один раз за бой.;Завдає ворогу {0} шкоди й випалює всю Тінь. Один раз за бій.;
@@ -258,11 +286,11 @@ data.chapter1.5.name;Swamp Rat Shaman;Болотная крыса-шаманка
 data.chapter1.5.teach.title;Seal;Печать;Печатка;
 data.chapter1.5.teach.text;Runes in an L or T shape make a Seal. Match it in a row and it explodes 3×3.;Руны буквой L или T дают Печать. Соберите её в ряд, и она взорвётся 3×3.;Руни літерою L або T дають Печатку. Зберіть її в ряд, і вона вибухне 3×3.;
 data.chapter1.6.name;Bat at the Old Well;Нетопырь у старого колодца;Кажан біля старої криниці;
-data.chapter1.6.teach.title;Shadow;Тень;Тінь;
-data.chapter1.6.teach.text;Shadow binds runes: they can't be moved and give no charge. Left alone, it spreads. A match next to it burns it away.;Тень сковывает руны: их нельзя двигать, и они не дают заряд. Если её не трогать, она расползается. Совпадение рядом выжигает её.;Тінь сковує руни: їх не можна рухати, і вони не дають заряду. Якщо її не чіпати, вона розповзається. Збіг поруч випалює її.;
+data.chapter1.6.teach.title;Burn the Shadow;Выжечь Тень;Випалити Тінь;
+data.chapter1.6.teach.text;A new goal: no need to hit the foe. Clear all the Shadow off the board before you run out of moves. A match next to it burns it away. Left alone, it spreads.;Новая цель: врага бить не нужно. Уберите с доски всю Тень, пока не кончились ходы. Совпадение рядом выжигает её, а если Тень не трогать, она расползается.;Нова мета: ворога бити не треба. Приберіть із дошки всю Тінь, доки не скінчилися ходи. Збіг поруч випалює її, а якщо Тінь не чіпати, вона розповзається.;
 data.chapter1.7.name;Frost Spirit;Морозный дух;Морозний дух;
-data.chapter1.7.teach.title;Ice;Лёд;Лід;
-data.chapter1.7.teach.text;A frozen rune can't be moved and holds its column. A match next to it or including it chips off a layer of ice.;Вмёрзшую руну нельзя двигать, и она держит свой столбец. Совпадение рядом или с её участием откалывает слой льда.;Вмерзлу руну не можна рухати, і вона тримає свій стовпчик. Збіг поруч або з її участю відколює шар льоду.;
+data.chapter1.7.teach.title;Break the Ice;Разбить лёд;Розбити лід;
+data.chapter1.7.teach.text;A new goal: crack all the ice before you run out of moves. A frozen rune can't be moved. A match next to it or including it chips off a layer.;Новая цель: расколите весь лёд, пока не кончились ходы. Вмёрзшую руну нельзя двигать. Совпадение рядом или с её участием откалывает слой.;Нова мета: розколіть увесь лід, доки не скінчилися ходи. Вмерзлу руну не можна рухати. Збіг поруч або з її участю відколює шар.;
 data.chapter1.8.name;Stone Badger Troll;Каменный барсук-тролль;Кам'яний борсук-троль;
 data.chapter1.8.teach.title;Starlight;Звёздный Свет;Зоряне Світло;
 data.chapter1.8.teach.text;Five in a row make Starlight. Swap it with any rune and it removes every rune of that colour. One is already on the board.;Пять в ряд дают Звёздный Свет. Поменяйте его с любой руной, и он уберёт все руны её цвета. Один уже на доске.;П'ять у ряд дають Зоряне Світло. Поміняйте його з будь-якою руною, і воно прибере всі руни її кольору. Одне вже на дошці.;
@@ -275,11 +303,13 @@ data.chapter1.10.teach.text;Wolves freeze a rune with every strike. Boosters hav
 data.chapter1.11.name;Pack Leader;Вожак стаи;Ватажок зграї;
 data.chapter1.11.phase2.msg;The Pack Leader is enraged! <em>His weakness changed: strike with Star now.</em> His strikes freeze 2 runes.;Вожак в ярости! <em>Слабость сменилась: теперь бейте Звездой.</em> Удары замораживают 2 руны.;Ватажок лютує! <em>Слабкість змінилася: тепер бийте Зіркою.</em> Удари заморожують 2 руни.;
 data.chapter1.11.teach.title;Chapter Boss;Босс главы;Бос розділу;
-data.chapter1.11.teach.text;At half health the Pack Leader changes his weakness. Watch the line under his name and switch to another colour in time.;На половине жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.;На половині здоров'я Ватажок змінює слабкість. Стежте за рядком під його ім'ям і вчасно перемикайтеся на інший колір.;
+data.chapter1.11.teach.text;When the Pack Leader winds up, he marks a row or a column. Hit it with a special rune and he is stunned: damage ×2. At two thirds of his health he changes his weakness. Watch the line under his name and switch to another colour in time.;Когда Вожак замахнётся, он отметит ряд или столбец: заденьте его спецруной, и босс будет оглушён, урон ×2. На двух третях жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.;Коли Ватажок замахнеться, він позначить ряд або стовпчик: зачепіть його спецруною, і бос буде оглушений, шкода ×2. На двох третинах здоров'я Ватажок змінює слабкість. Стежте за рядком під його ім'ям і вчасно перемикайтеся на інший колір.;
 data.chapter2.0.name;Swamp Rat;Болотная крыса;Болотяний щур;
 data.chapter2.0.teach.title;Boulder;Валун;Валун;
 data.chapter2.0.teach.text;A boulder can't be moved, and runes don't fall through it. Every match next to it or a special-rune hit chips off a piece. Break it to open the column.;Валун нельзя сдвинуть, и руны не падают сквозь него. Каждое совпадение рядом или удар спецруны откалывает кусок. Разбейте его, чтобы открыть столбец.;Валун не можна зрушити, і руни не падають крізь нього. Кожен збіг поруч або удар спецруни відколює шматок. Розбийте його, щоб відкрити стовпчик.;
 data.chapter2.1.name;Rat Bandit;Крыса-разбойник;Щур-розбійник;
+data.chapter2.1.teach.title;Two Halves;Две половины;Дві половини;
+data.chapter2.1.teach.text;The board is split, and there is double ice at the bottom. Break all of it: runes pass between the halves only in the middle.;Доска разделена, а внизу двойной лёд. Разбейте его весь: руны проходят между половинами только в середине.;Дошка розділена, а внизу подвійний лід. Розбийте його весь: руни проходять між половинами лише посередині.;
 data.chapter2.2.name;Rat Sapper;Крыса-сапёр;Щур-сапер;
 data.chapter2.2.teach.title;Rat Mine;Крысиная мина;Щуряча міна;
 data.chapter2.2.teach.text;A rune with a mine is ticking: the number shows the moves left before it blows. The blast hits the party. Match the mined rune and the mine is defused. The sapper plants a new one with every strike.;Руна с миной тикает: число — сколько ходов до взрыва. Взрыв бьёт отряд. Соберите руну с миной в ряд, и мина обезврежена. Сапёр подкладывает новую каждым ударом.;Руна з міною цокає: число показує, скільки ходів до вибуху. Вибух б'є загін. Зберіть руну з міною в ряд, і міну знешкоджено. Сапер підкладає нову кожним ударом.;
@@ -306,7 +336,7 @@ data.chapter2.10.teach.text;Everything you've seen in the marshes in one battle.
 data.chapter2.11.name;Rat Necromancer;Крысиный некромант;Щур-некромант;
 data.chapter2.11.phase2.msg;The Necromancer summons sappers! <em>His weakness changed to Stone</em>, he hides in armour after strikes, and mines are on the board.;Некромант призывает сапёров! <em>Слабость сменилась на Камень</em>, после ударов он в броне, на доске мины.;Некромант кличе саперів! <em>Слабкість змінилася на Камінь</em>, після ударів він у броні, на дошці міни.;
 data.chapter2.11.teach.title;Necromancer;Некромант;Некромант;
-data.chapter2.11.teach.text;The Necromancer turns runes into bones. Bones can't be matched, but they fall with the runes and crumble from a match next to them. At half health he changes his weakness and calls sappers.;Некромант превращает руны в кости. Кости не собираются, но падают вместе с рунами и рассыпаются от совпадения рядом. На половине жизней он меняет слабость и зовёт сапёров.;Некромант перетворює руни на кістки. Кістки не збираються, але падають разом із рунами й розсипаються від збігу поруч. На половині здоров'я він змінює слабкість і кличе саперів.;
+data.chapter2.11.teach.text;The Necromancer turns runes into bones. Bones can't be matched, but they fall with the runes and crumble from a match next to them. At two thirds of his health he changes his weakness and calls sappers. Hit the marked line with a special rune: his strike fails and he is stunned.;Некромант превращает руны в кости. Кости не собираются, но падают вместе с рунами и рассыпаются от совпадения рядом. На двух третях жизней он меняет слабость и зовёт сапёров. Отмеченную линию заденьте спецруной: удар сорвётся, а он будет оглушён.;Некромант перетворює руни на кістки. Кістки не збираються, але падають разом із рунами й розсипаються від збігу поруч. На двох третинах здоров'я він змінює слабкість і кличе саперів. Позначену лінію зачепіть спецруною: удар зірветься, а він буде оглушений.;
 data.chapter3.0.name;Spiderling;Паучонок;Павучок;
 data.chapter3.0.teach.title;Web;Паутина;Павутина;
 data.chapter3.0.teach.text;A web lies over a cell. A rune in it doesn't hit the foe, and an Arrow's beam gets stuck in the first web. Match the webbed rune or hit it with a special rune to tear the web.;Паутина лежит на клетке. Руна в ней не бьёт врага, а луч Стрелы застревает в первой же паутине. Соберите руну в паутине или ударьте спецруной, и паутина порвётся.;Павутина лежить на клітинці. Руна в ній не б'є ворога, а промінь Стріли застрягає в першій же павутині. Зберіть руну в павутині або вдарте спецруною, і павутина порветься.;
@@ -327,7 +357,7 @@ data.chapter3.6.teach.text;Web and roots in one battle. What matters more: the T
 data.chapter3.7.name;Spider Queen;Королева пауков;Королева павуків;
 data.chapter3.7.phase2.msg;The Queen sheds her shell! <em>Her weakness changed to Water</em>, and she hides in armour after strikes.;Королева сбрасывает панцирь! <em>Слабость сменилась на Воду</em>, после ударов она в броне.;Королева скидає панцир! <em>Слабкість змінилася на Воду</em>, після ударів вона в броні.;
 data.chapter3.7.teach.title;Spider Queen;Королева пауков;Королева павуків;
-data.chapter3.7.teach.text;The Queen spins two webs per strike and keeps a Treant's Heart beside her. At half health she changes her weakness and hides in armour.;Королева плетёт по две паутины за удар и держит при себе Сердце древня. На половине жизней она меняет слабость и прячется в броню.;Королева плете по дві павутини за удар і тримає при собі Серце деревня. На половині здоров'я вона змінює слабкість і ховається в броню.;
+data.chapter3.7.teach.text;The Queen spins two webs per strike and keeps a Treant's Heart beside her. At two thirds of her health she changes her weakness and hides in armour.;Королева плетёт по две паутины за удар и держит при себе Сердце древня. На двух третях жизней она меняет слабость и прячется в броню.;Королева плете по дві павутини за удар і тримає при собі Серце деревня. На двох третинах здоров'я вона змінює слабкість і ховається в броню.;
 data.chapters.chapter1.title;Chapter 1: Wolf Forest;Глава 1: Лес волков;Розділ 1: Вовчий ліс;
 data.chapters.chapter2.title;Chapter 2: Rat Marshes;Глава 2: Крысиные топи;Розділ 2: Щурячі болота;
 data.chapters.chapter3.title;Chapter 3: Spider Thicket;Глава 3: Чаща Паучихи;Розділ 3: Хащі Павучихи;

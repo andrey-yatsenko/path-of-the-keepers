@@ -84,7 +84,7 @@ namespace Keepers.Core
         public Snapshot swapped, back;
     }
 
-    public sealed class Strike { public double dmg; public bool blocked, mine; public double counter; }
+    public sealed class Strike { public double dmg; public bool blocked, mine, big; public double counter; }
 
     public sealed class Special { public int x, y, c; public string sp; }
 }

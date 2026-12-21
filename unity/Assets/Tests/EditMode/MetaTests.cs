@@ -67,6 +67,46 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void BoostersCostCopperAndCarryOver()
+        {
+            int cost = Db.D.Economy.price.boosterCu, gold = m.gems; var r = m.StartLevel("chapter1", 10); int had = r.Boost("hammer");
+            Assert.IsFalse(m.BuyBooster(r, "hammer")); m.embers = cost; Assert.IsTrue(m.BuyBooster(r, "hammer")); Assert.AreEqual(0, m.embers); Assert.AreEqual(gold, m.gems);
+            Assert.AreEqual(had + 1, m.StartLevel("chapter2", 0).Boost("hammer")); Assert.AreEqual(had + 1, Meta.Load(m.Save()).StartLevel("chapter1", 0).Boost("hammer"));
+        }
+
+        [Test]
+        public void TestModeOpensAndSkips()
+        {
+            Assert.IsFalse(m.test); m.test = true; Assert.IsTrue(m.LevelOpen("chapter3", 5)); Assert.IsTrue(m.BossOpen("chapter1")); Assert.AreEqual(("chapter1", 0), m.Current());
+            m.PassUntil("chapter2", 3); Assert.IsTrue(m.Done("chapter1")); Assert.AreEqual(3, m.Passed("chapter2")); Assert.AreEqual(9, m.Stars("chapter2"));
+            var r = m.StartLevel("chapter2", 3); m.Win(r, Won(r, 9), 1, true); Assert.IsEmpty(m.log); Assert.AreEqual(4, m.Passed("chapter2"));
+        }
+
+        [Test]
+        public void WoundsFollowPartyHealth()
+        {
+            var b = m.NewBattle(m.StartLevel("chapter1", 10), new Rng(1)); var order = Db.R.woundOrder;
+            for (int n = 0; n <= order.Length; n++)
+            {
+                b.party = (int)System.Math.Ceiling(b.maxP * (1 - 0.2 * n)) - (n > 0 ? 1 : 0);
+                Assert.AreEqual(n, b.WoundedN()); Assert.IsFalse(b.Wounded(3), "Джессика лечит всегда");
+                if (n > 0) { int i = order[n - 1]; Assert.IsTrue(b.Wounded(i)); b.party = b.WoundHeal(i); Assert.IsFalse(b.Wounded(i)); }
+            }
+        }
+
+        [Test]
+        public void MapsMatchBoardAndHolesStayEmpty()
+        {
+            foreach (var c in Db.D.Chapters) for (int i = 0; i < Meta.Count(c.id); i++)
+                {
+                    var b = m.NewBattle(m.StartLevel(c.id, i), new Rng(3)); var map = b.L.map; if (map == null) continue;
+                    Assert.AreEqual(b.H, map.Count); foreach (var line in map) Assert.AreEqual(b.W, line.Length);
+                    Bot.PlayBattle(b);
+                    for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) Assert.AreEqual(b.IsHole(x, y), b.board[y, x] == null, $"{c.id} {i + 1}: {x},{y}");
+                }
+        }
+
+        [Test]
         public void SaveAndLoad()
         {
             Pass("chapter1", 0); m.LoseLife(); var r = m.StartLevel("chapter1", 1); m.Track(r, m.NewBattle(r, new Rng(2)), 12);

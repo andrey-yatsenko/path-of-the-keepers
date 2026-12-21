@@ -43,7 +43,7 @@ namespace Keepers.Game
         sealed class HeroCard
         {
             public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, info, pillText, tag; public Image icon, tagBg;
-            public Color color; public float charge, shown, pulse = 1; public bool ready;
+            public Image por; public Color color; public float charge, shown, pulse = 1; public bool ready;
             public void Pulse() => pulse = 0;
             public void Tick(float dt, float now)
             {
@@ -63,6 +63,7 @@ namespace Keepers.Game
         Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow;
         Text title, foeName, foeGoal, foeHpText, foeTimer, movesText, partyText, shieldText, msgText, relicText;
         Bar foeBar, partyBar, relicBar; float foeFlash;
+        readonly List<Image> woundMarks = new List<Image>();
         readonly List<HeroCard> heroes = new List<HeroCard>();
         readonly Dictionary<string, BoostBtn> boosts = new Dictionary<string, BoostBtn>();
         Button relicBtn;
@@ -79,32 +80,42 @@ namespace Keepers.Game
 
         void Banner(string text, Color c) => vfx.Number(vfx.At(boardFrame) + Vector2.up * 150, text, c, 92, 1.15f * GameBoot.AnimSpeed);
 
+        /// <summary>Цель уровня словами: светлячки, лёд, Тень. Пусто — обычный бой.</summary>
+        string GoalText() => b.L.goal == null ? "" : b.L.goal == "flies" ? Loc.T("ui.goal.flies", b.L.flies) : Loc.T(b.L.goal == "ice" ? "ui.goal.ice" : "ui.goal.shadow");
+        string GoalLeftText() => b.L.goal == "flies" ? Loc.T("ui.flies", b.fliesGot, b.L.flies) : Loc.T(b.L.goal == "ice" ? "ui.left.ice" : "ui.left.shadow", (int)b.GoalLeft());
+
         static string Hex(int c) => ColorUtility.ToHtmlStringRGB(Color.Lerp(Elem.Main(c), Color.white, 0.25f));
 
         void Hud()
         {
-            var L = b.L; bool flies = L.goal == "flies";
+            var L = b.L;
             movesText.text = Mathf.Max(0, b.moves).ToString(); movesText.color = b.moves <= 3 ? new Color(1, 0.5f, 0.35f) : Color.white;
             foeName.text = L.name;
-            string goal = flies ? Loc.T("ui.goal.flies", L.flies) : "";
+            string goal = GoalText();
             if (L.weak is int w) goal += (goal != "" ? "   " : "") + Loc.T("ui.weak", $"<color=#{Hex(w)}><b>{ColorName(w)}</b></color>");
             if (L.resist is int rs) goal += (goal != "" ? "   " : "") + Loc.T("ui.resist", $"<color=#{Hex(rs)}><b>{ColorName(rs)}</b></color>");
             if (b.armorT > 0) goal = Loc.T("ui.armor", b.armorT) + " " + goal;
+            // Во время замаха и оглушения строка говорит только о них.
+            if (b.status == "play" && b.tele != null) goal = $"<color=#ff9a70><b>{Loc.T("ui.big.tip")}</b></color>";
+            else if (b.status == "play" && b.vulnT > 0) goal = $"<color=#ffd76a><b>{Loc.T("ui.stun", Db.R.vulnMul, b.vulnT)}</b></color>";
             foeGoal.text = goal != "" ? goal : Loc.T("ui.goal.default");
-            foeBar.Set(flies ? 1 - (float)b.fliesGot / L.flies : (float)(shownHp / b.foeMax));
-            foeTimer.text = L.dmg <= 0 ? Loc.T("ui.timer.none") : b.timer <= 1 ? Loc.T("ui.timer.now") : Loc.T("ui.timer", b.timer);
-            foeTimer.color = L.dmg > 0 && b.timer <= 1 ? new Color(1, 0.5f, 0.35f) : Soft;
+            foeBar.Set(L.goal != null ? (float)(b.GoalLeft() / System.Math.Max(1, b.goalMax)) : (float)(shownHp / b.foeMax));
+            foeTimer.text = L.dmg <= 0 ? Loc.T("ui.timer.none") : b.tele != null ? Loc.T("ui.timer.big", b.timer) : b.timer <= 1 ? Loc.T("ui.timer.now") : Loc.T("ui.timer", b.timer);
+            foeTimer.color = L.dmg > 0 && (b.timer <= 1 || b.tele != null) ? new Color(1, 0.5f, 0.35f) : Soft;
             partyBar.Set((float)shownParty / b.maxP);
             partyText.text = $"{Mathf.Max(0, shownParty)} / {b.maxP}";
+            for (int k = 0; k < woundMarks.Count; k++) { woundMarks[k].transform.parent.parent.gameObject.SetActive(L.heroes != false); woundMarks[k].color = b.WoundedN(shownParty) > k ? new Color(0.32f, 0.3f, 0.3f) : Color.white; }
             shieldText.text = b.shield > 0 ? Loc.T("ui.shield", b.shield) : "";
             for (int i = 0; i < 5; i++)
             {
                 var h = heroes[i]; int need = b.Need(i);
                 h.card.gameObject.SetActive(L.heroes != false);
-                bool was = h.ready; h.ready = L.heroes != false && b.charge[i] >= need && b.status == "play";
+                bool hurt = b.Wounded(i, shownParty), was = h.ready; h.ready = !hurt && L.heroes != false && b.charge[i] >= need && b.status == "play";
                 if (h.ready && !was) sfx.Play("ready");
                 h.charge = Mathf.Clamp01((float)b.charge[i] / need);
-                h.pill.gameObject.SetActive(h.ready); h.info.gameObject.SetActive(!h.ready); h.icon.gameObject.SetActive(!h.ready);
+                h.pill.gameObject.SetActive(h.ready || hurt); h.info.gameObject.SetActive(!h.ready && !hurt); h.icon.gameObject.SetActive(!h.ready && !hurt);
+                h.pill.color = hurt ? new Color(0.5f, 0.16f, 0.12f) : Gold; h.pillText.text = Loc.T(hurt ? "ui.wounded" : "ui.tap"); h.pillText.color = hurt ? Cream : new Color(0.13f, 0.09f, 0.02f);
+                h.por.color = hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
                 h.info.text = i == 0 ? $"{b.JeffN()}×{Mathf.RoundToInt((float)(b.JeffA() * b.Mult(0)))}" : i == 1 ? b.NickShield().ToString() : i == 2 ? b.SemN().ToString() : i == 3 ? "+" + b.HealAmt() : "+" + b.StealN();
                 bool weak = L.weak == i, res = L.resist == i;
                 h.tagBg.gameObject.SetActive(weak || res); h.tag.text = weak ? "×2" : "×½"; h.tagBg.color = weak ? new Color(0.2f, 0.5f, 0.2f) : new Color(0.4f, 0.32f, 0.25f);
@@ -219,6 +230,11 @@ namespace Keepers.Game
             var l = Ui.Label("PartyL", root, Loc.T("ui.party"), 30, Cream, TextAnchor.MiddleLeft).Shade(); l.rectTransform.Place(0.04f, 0.797f, 0.16f, 0.826f);
             partyBar = new Bar("Party", root, new Color(0.27f, 0.62f, 0.33f), new Color(1, 0.55f, 0.4f), 48); partyBar.root.rectTransform.Place(0.16f, 0.799f, 0.965f, 0.824f);
             partyText = Ui.Label("T", partyBar.root.transform, "", 28, Color.white).Shade(); partyText.fontStyle = FontStyle.Bold; partyText.rectTransform.Place(0, 0, 1, 1);
+            // Портреты на полоске: где полоска кончилась левее портрета, тот герой ранен.
+            for (int k = 0; k < Db.R.woundOrder.Length; k++)
+            {
+                var f = Portrait(partyBar.root.transform, out var p); Square(p, 0.8f - 0.2f * k, 0.5f, 50); Art.Set(f, "Portraits/" + Db.D.Heroes[Db.R.woundOrder[k]].art, Ui.Circle, Elem.Main(Db.R.woundOrder[k])); woundMarks.Add(f);
+            }
             shieldText = Ui.Label("Shield", partyBar.root.transform, "", 28, Elem.Bright(3), TextAnchor.MiddleRight).Shade(); shieldText.rectTransform.Place(0.6f, 0, 0.97f, 1);
         }
 
@@ -243,7 +259,7 @@ namespace Keepers.Game
                 h.glow = Ui.Img("Glow", slot, Color.clear, Ui.Glow); h.glow.rectTransform.Place(-0.3f, -0.15f, 1.3f, 1.25f);
                 var p = Ui.Kit("Panel", slot, "card_wood"); p.rectTransform.Place(0, 0, 1, 1); h.button = Clickable(p, () => UseHero(k)); h.frame = Ui.Kit("Ready", p.transform, "card_gold"); h.frame.rectTransform.Place(-0.05f, -0.035f, 1.05f, 1.035f); h.frame.color = Color.clear;
                 h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.735f, 134); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
-                h.face = Wrap(holder, h.face);
+                h.por = h.face; h.face = Wrap(holder, h.face);
                 var track = Ui.Img("Track", holder, new Color(0.03f, 0.06f, 0.05f), Ui.Ring); track.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
                 h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
                 h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;

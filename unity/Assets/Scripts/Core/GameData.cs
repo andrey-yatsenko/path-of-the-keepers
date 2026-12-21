@@ -65,7 +65,10 @@ namespace Keepers.Core
         public double finalePerMove; public int finaleMax, finaleShots;
         public double nearWinPct; public int nearWinMoves;
         public int helpAfter; public double helpCharge;
-        public int nickCounter, semSpecials, campHeal, minStartHp, relicPerFight;
+        public int nickCounter, semSpecials, campHeal, minStartHp, avgFinale, avgStartHp, relicPerFight;
+        public int[] woundOrder;                       // кто выбывает от ран, по порядку
+        public double bigDmg, vulnMul, bigAt, rageAt;  // большой удар босса
+        public int vulnBreak, vulnHit;
         public string falconTarget;
         public int relicDamage, relicHealthCost, runConsolationEmbers, logMax;
         public double[] starMoves;
@@ -83,9 +86,12 @@ namespace Keepers.Core
     public sealed class AchievementDef { public string id, name, desc, stat; public int need, gems; public Reward reward; }
     public sealed class Reward { public string kind, id, text; public int n; }
     public sealed class Economy { public int startGems; public Price price; public List<Pack> packs; public List<Exchange> exchange; }
-    public sealed class Price { public int lives, moves, breath, booster; }
+    public sealed class Price { public int lives, life, moves, breath, boosterCu; }
     public sealed class Pack { public int gems; public string usd, tag; }
     public sealed class Exchange { public int gems, embers; }
+
+    /// <summary>Большой удар босса: что остаётся на отмеченной линии (ice, web, bone).</summary>
+    public sealed class BigStrike { public string kind; }
 
     /// <summary>Уровень (бой). Числа, которых нет в JSON, — null/0, как в прототипе.</summary>
     public sealed class Level
@@ -99,6 +105,9 @@ namespace Keepers.Core
         public int rocks, rockHp, pots, potHp, potHeal, mines, mineT, mineDmg, mineOnStrike;
         public int bonesStart, bones, webs, webOnStrike, hearts, heartHp, rootsStart, rootEvery;
         public int flies, fliesAt, armor;
+        public List<string> map;       // форма доски и помехи, расставленные руками ('#' — дыра)
+        public int shadowOnStrike;
+        public BigStrike big;
         public JObject teach;
         public JObject phase2;
         // Поля фазы босса (приходят из phase2).

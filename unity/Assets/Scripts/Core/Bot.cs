@@ -31,6 +31,7 @@ namespace Keepers.Core
                 {
                     int x = p.x, y = p.y; var t = b.board[y, x];
                     if (t.sp != null) s += 8;
+                    if (b.L.goal == "ice" && t.ice > 0) s += 4;
                     if (t.mine > 0) s += 6 + System.Math.Max(0, 4 - t.mine) * 4;
                     if (b.web[y, x] > 0) s += 1;
                     s += b.Mult(t.c) - 1;
@@ -40,6 +41,7 @@ namespace Keepers.Core
                         if (!b.Inside(nx, ny)) continue;
                         var u = b.board[ny, nx];
                         if (b.shadow[ny, nx] || b.Hard(nx, ny)) s += u != null && (u.pot > 0 || u.heart > 0) ? 5 : 2;
+                        if ((b.L.goal == "shadow" && b.shadow[ny, nx]) || (b.L.goal == "ice" && u != null && u.ice > 0)) s += 4;
                     }
                     if (b.L.goal == "flies") for (int yy = 0; yy < y; yy++) if (b.board[yy, x] != null && b.board[yy, x].fly) s += 5;
                     s += (double)y / b.H;
@@ -90,7 +92,8 @@ namespace Keepers.Core
                 for (int i = 0; i < 5; i++)
                 {
                     if (b.charge[i] < b.Need(i)) continue;
-                    if (!novice && i == 3 && b.party > b.maxP * 0.7 && b.ShadowCount() < 4) continue;
+                    // Лечение приберегают, пока отряд цел (кроме уровней, где Джессика нужна против Тени).
+                    if (i == 3 && b.party > b.maxP * (novice ? 0.8 : 0.7) && b.ShadowCount() < (b.L.goal == "shadow" ? 1 : 4)) continue;
                     b.UseHero(i); Battle.TraceHook?.Invoke("useHero", "[" + i + "]");
                 }
                 if (b.status != "play") break;

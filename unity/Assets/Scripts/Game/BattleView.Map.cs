@@ -180,7 +180,7 @@ namespace Keepers.Game
                 else if (st > 0) for (int s = 0; s < 3; s++) { var si = At(Ui.Img("S", col, Color.white), nd.p + new Vector2((s - 1) * size * 0.3f, -size / 2 - (s == 1 ? 12 : 5)), Vector2.one * size * 0.32f); Art.Set(si, s < st ? "Kit/star_on2" : "Kit/star_off2", Ui.Star, Gold); }
                 if (nd.L.teach != null && open && st == 0) { var bg2 = At(Ui.Img("New", col, new Color(0.78f, 0.26f, 0.22f), Ui.Rounded), nd.p + new Vector2(size * 0.52f, size * 0.42f), new Vector2(130, 48)); bg2.pixelsPerUnitMultiplier = 1.6f; var nt = Ui.Label("T", bg2.transform, Loc.T("ui.map.new"), 28, Color.white); nt.fontStyle = FontStyle.Bold; nt.rectTransform.Place(0.05f, 0, 0.95f, 1); }
                 if (!open) continue;
-                var target = nd; Clickable(im, () => { sfx.Play("click"); StartLevel(target.t, target.i); });
+                var target = nd; Clickable(im, () => { sfx.Play("click"); if (meta.test) TestMenu(target.t, target.i); else StartLevel(target.t, target.i); });
             }
 
             var fog = Ui.Img("Fog", body, Color.white); fog.rectTransform.anchorMin = new Vector2(0, 1); fog.rectTransform.anchorMax = Vector2.one; fog.rectTransform.pivot = new Vector2(0.5f, 1); fog.rectTransform.sizeDelta = new Vector2(0, Fog + 40); fog.rectTransform.anchoredPosition = Vector2.zero; Art.Set(fog, "Map/fog", Ui.FadeUp, new Color(0.03f, 0.07f, 0.055f));

@@ -29,7 +29,7 @@ namespace Keepers.Game
 
         int W, H;
         RectTransform rect, tilesRt;
-        Image[,] cell, shade, web; float[,] shadeA, webA;
+        Image[,] cell, shade, web, mark, hole; float[,] shadeA, webA;
         Image cursor;
         readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
         readonly List<int> dead = new List<int>();
@@ -41,10 +41,10 @@ namespace Keepers.Game
         public void Build(int w, int h, BattleView view)
         {
             W = w; H = h; rect = (RectTransform)transform;
-            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W];
+            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; mark = new Image[H, W]; hole = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W];
             var cells = Ui.Rect("Cells", rect); cells.Place(0, 0, 1, 1);
             tilesRt = Ui.Rect("Tiles", rect); tilesRt.Place(0, 0, 1, 1); tilesRt.gameObject.AddComponent<RectMask2D>();
-            var top = Ui.Rect("Overlays", rect); top.Place(0, 0, 1, 1);
+            var top = Ui.Rect("Overlays", rect); top.Place(0, 0, 1, 1); top.gameObject.AddComponent<RectMask2D>();
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -53,8 +53,31 @@ namespace Keepers.Game
                     var inp = c.gameObject.AddComponent<CellInput>(); inp.x = x; inp.y = y; inp.view = view;
                     web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
                     shade[y, x] = Ui.Img("Shadow", top, Color.white); Art.Set(shade[y, x], "Obj/shadow", Ui.Rounded, new Color(0.18f, 0.05f, 0.25f)); Put(shade[y, x].rectTransform, x, y, 0); shade[y, x].enabled = false;
+                    mark[y, x] = Ui.Img("Mark", top, new Color(1, 0.3f, 0.12f), Ui.Rounded); Put(mark[y, x].rectTransform, x, y, 3); mark[y, x].enabled = false;
+                    // Дыра закрыта доской поверх рун: руны проваливаются под ней.
+                    hole[y, x] = Ui.Img("Hole", top, HoleColor); Put(hole[y, x].rectTransform, x, y, -1); hole[y, x].enabled = false;
                 }
             cursor = Ui.Img("Cursor", top, new Color(1, 0.85f, 0.4f), Ui.Outline); cursor.pixelsPerUnitMultiplier = 0.75f; cursor.enabled = false;
+        }
+
+        static readonly Color HoleColor = new Color(0.2f, 0.125f, 0.065f);
+
+        /// <summary>Форма доски: вместо дыр — глухое дерево, нажать туда нельзя.</summary>
+        public void Shape(Battle b)
+        {
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { bool h = b.IsHole(x, y); hole[y, x].enabled = h; cell[y, x].enabled = !h; }
+        }
+
+        /// <summary>Линия, по которой ударит босс. null — отметки нет.</summary>
+        public void Mark(List<Cell> line)
+        {
+            foreach (var m in mark) m.enabled = false;
+            if (line != null) foreach (var c in line) mark[c.y, c.x].enabled = true;
+        }
+
+        public List<Cell> Marked()
+        {
+            var o = new List<Cell>(); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (mark[y, x].enabled) o.Add(new Cell(x, y)); return o;
         }
 
         void Put(RectTransform r, float x, float y, float pad)
@@ -109,7 +132,7 @@ namespace Keepers.Game
                         {
                             // Столбец перекрыт льдом: новые руны выходят из-под него по очереди, нижняя первой, иначе они летят стопкой.
                             int before = 0;
-                            for (int q = y + 1; q < H && s.board[q, x] != null && s.spawn.TryGetValue(s.board[q, x].id, out var same) && same == src; q++) before++;
+                            for (int q = y + 1; q < H; q++) { var under = s.board[q, x]; if (under == null) continue; if (s.spawn.TryGetValue(under.id, out var same) && same == src) before++; else break; }
                             v.delay += before * FallTime; v.born = -v.delay / BornTime; v.rt.SetAsFirstSibling();
                         }
                         longest = Mathf.Max(longest, v.dur + v.delay);
@@ -217,6 +240,7 @@ namespace Keepers.Game
                 {
                     Approach(shade[y, x], shadeA[y, x] * (0.88f + 0.12f * Mathf.Sin(now * 1.7f + x * 1.3f + y * 2.1f)), dt);
                     Approach(web[y, x], webA[y, x], dt);
+                    if (mark[y, x].enabled) { var m = mark[y, x].color; m.a = 0.34f + 0.16f * Mathf.Sin(now * 6 - (x + y) * 0.7f); mark[y, x].color = m; }
                 }
             if (cursor.enabled) { var c = cursor.color; c.a = 0.75f + 0.25f * Mathf.Sin(now * 8); cursor.color = c; }
         }

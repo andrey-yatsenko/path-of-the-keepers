@@ -28,8 +28,17 @@ namespace Keepers.Core
             return D.Heroes[i].desc;
         }
 
+        // Раны: каждые 20% потерянного здоровья выводят из строя одного героя, сильных раньше (R.woundOrder).
+        // Джессики в списке нет: лечить можно всегда, и лечение возвращает остальных.
+        // hp — здоровье, которое сейчас показано на экране: герой выбывает в момент, когда удар долетел.
+        public int WoundedN(int? hp = null) => R.woundOrder != null ? Math.Min(R.woundOrder.Length, (int)Math.Floor((1 - Math.Max(0, hp ?? party) / (double)maxP) * 5 + 1e-9)) : 0;
+        public bool Wounded(int i, int? hp = null) => L.heroes != false && R.woundOrder != null && Array.IndexOf(R.woundOrder, i, 0, WoundedN(hp)) >= 0;
+        /// <summary>Здоровье, при котором герой вернётся в строй.</summary>
+        public int WoundHeal(int i) => (int)Math.Floor(maxP * (1 - (Array.IndexOf(R.woundOrder, i) + 1) * 0.2)) + 1;
+
         public ActionResult UseHero(int i)
         {
+            if (Wounded(i)) return null;
             if (status != "play" || charge[i] < Need(i) || L.heroes == false) return null;
             charge[i] = 0;
             if (!heroesUsed.Contains(i)) heroesUsed.Add(i);
@@ -37,7 +46,7 @@ namespace Keepers.Core
             if (i == 0)
             {
                 // Джеф: каждая стрела бьёт врага и сносит одну помеху на доске.
-                int n = JeffN(); double a = JeffA() * Mult(0);
+                int n = JeffN(); double a = JeffA() * Mult(0) * (vulnT > 0 ? R.vulnMul : 1);
                 for (int k = 0; k < n; k++) { foeHp -= a; hits.Add(a); }
                 var targets = JeffTargets(n);
                 msgs.Add(Loc.T("msg.jeff", n * a));
@@ -63,7 +72,7 @@ namespace Keepers.Core
             if (i == 3)
             {
                 party = Math.Min(maxP, party + HealAmt());
-                int n = 0, nMax = Sk(3) >= 3 ? 99 : 4;
+                int n = 0, nMax = BurnN();
                 for (int y = 0; y < H && n < nMax; y++) for (int x = 0; x < W && n < nMax; x++) if (shadow[y, x]) { shadow[y, x] = false; n++; }
                 steps.Add(new Step { snap = TakeSnapshot() });
                 msgs.Add(Loc.T("msg.jessica", n));
@@ -165,7 +174,7 @@ namespace Keepers.Core
             if (!CanBoost("hammer")) return null;
             run.boost["hammer"]--;
             var res = new ActionResult();
-            if (shadow[c.y, c.x]) { shadow[c.y, c.x] = false; res.msgs.Add(Loc.T("msg.hammer")); res.steps.Add(new Step { snap = TakeSnapshot() }); return res; }
+            if (shadow[c.y, c.x]) { shadow[c.y, c.x] = false; res.msgs.Add(Loc.T("msg.hammer")); CheckEnd(); res.steps.Add(new Step { snap = TakeSnapshot() }); return res; }
             res.steps.AddRange(Resolve(new List<Cell> { c }, null, res.msgs));
             res.steps.AddRange(Resolve(null, null, res.msgs));
             CheckEnd();
@@ -176,7 +185,7 @@ namespace Keepers.Core
         public bool NearWin()
         {
             if (status != "lose" || moves > 0 || party <= 0 || extraUsed) return false;
-            return L.goal == "flies" ? L.flies - fliesGot <= 1 : foeHp <= foeMax * R.nearWinPct;
+            return L.goal == "flies" ? GoalLeft() <= 1 : L.goal != null ? GoalLeft() <= 2 : foeHp <= foeMax * R.nearWinPct;
         }
 
         public bool ExtraMoves()

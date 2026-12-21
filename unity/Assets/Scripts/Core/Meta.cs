@@ -31,6 +31,10 @@ namespace Keepers.Core
         public Dictionary<string, int> passed = new Dictionary<string, int>();         // сколько уровней главы пройдено
         public Dictionary<string, List<int>> stars = new Dictionary<string, List<int>>();
         public Dictionary<string, int> party = new Dictionary<string, int>();          // здоровье отряда между уровнями главы
+        public Dictionary<string, int> boost;                                          // запас бустеров: общий для всех уровней глав
+        /// <summary>ТЕСТ (убрать перед релизом): все уровни открыты, бой можно пройти кнопкой. Включается в настройках.</summary>
+        public bool test;
+        public int v;                                                                  // версия уровней: после смены карт и целей карточки «Новое» показываем заново
         public Dictionary<string, int> streak = new Dictionary<string, int>();         // поражения подряд
         public List<string> seen = new List<string>(), ach = new List<string>(), trophies = new List<string>();
         public List<LogRow> log = new List<LogRow>();
@@ -42,7 +46,8 @@ namespace Keepers.Core
         static GameData D => Db.D;
         static Rules R => Db.R;
 
-        public static Meta New() => new Meta { gems = D.Economy.startGems, lives = R.livesMax };
+        const int Version = 32;
+        public static Meta New() => new Meta { v = Version, gems = D.Economy.startGems, lives = R.livesMax, boost = new Dictionary<string, int>(D.StartBoosters) };
 
         public static Meta Load(string json)
         {
@@ -50,6 +55,8 @@ namespace Keepers.Core
             if (!string.IsNullOrEmpty(json)) try { m = Json.Parse<Meta>(json); } catch (JsonException) { }
             if (m == null) return New();
             if (m.skills == null || m.skills.Length != 5) m.skills = new int[5];
+            if (m.v != Version) { m.v = Version; m.seen.Clear(); }
+            if (m.boost == null) m.boost = new Dictionary<string, int>(D.StartBoosters);
             if (m.pending != null) { m.pending.r = "quit"; m.AddLog(m.pending); m.pending = null; }
             return m;
         }
@@ -74,9 +81,9 @@ namespace Keepers.Core
         public int Stars(string t, bool withoutBoss = false) => Enumerable.Range(0, Count(t) - (withoutBoss ? 1 : 0)).Sum(i => StarsAt(t, i));
         public int AllStars() => D.Chapters.Sum(c => Stars(c.id));
         /// <summary>Следующая глава открывается победой над боссом предыдущей.</summary>
-        public bool ChapterOpen(string t) => Ix(t) <= 0 || Done(D.Chapters[Ix(t) - 1].id);
-        public bool BossOpen(string t) => Stars(t, true) >= Info(t).bossStars;
-        public bool LevelOpen(string t, int i) => ChapterOpen(t) && i <= Passed(t);
+        public bool ChapterOpen(string t) => test || Ix(t) <= 0 || Done(D.Chapters[Ix(t) - 1].id);
+        public bool BossOpen(string t) => test || Stars(t, true) >= Info(t).bossStars;
+        public bool LevelOpen(string t, int i) => test || (ChapterOpen(t) && i <= Passed(t));
         /// <summary>Текущий уровень на карте: первый непройденный в последней открытой главе.</summary>
         public (string t, int i) Current()
         {
@@ -88,11 +95,26 @@ namespace Keepers.Core
         public static int StarsFor(Battle b) => b.moves >= b.L.moves * R.starMoves[1] ? 3 : b.moves >= b.L.moves * R.starMoves[0] ? 2 : 1;
         public static string FightKey(Run r) => (r.track ?? "run") + ":" + r.level;
 
+        /// <summary>ТЕСТ: отмечает всё до уровня i пройденным на три звезды.</summary>
+        public void PassUntil(string t, int i)
+        {
+            foreach (var c in D.Chapters)
+            {
+                int n = c.id == t ? i : Count(c.id);
+                if (!stars.TryGetValue(c.id, out var a)) stars[c.id] = a = new List<int>();
+                while (a.Count < n) a.Add(0);
+                for (int k = 0; k < n; k++) a[k] = 3;
+                passed[c.id] = Math.Max(Passed(c.id), n);
+                if (c.id == t) break;
+            }
+        }
+
         /* ---------- Начало боя ---------- */
         public Run StartLevel(string t, int i)
         {
             mode = "chapter"; track = t;
             var r = Battle.NewRun(Ups(), t, i);
+            r.boost = boost;   // запас бустеров переходит между уровнями
             // Здоровье отряда переходит только на новый уровень; старые переигрываются с полным.
             if (i == Passed(t) && i > 0 && party.TryGetValue(t, out var hp)) r.partyHp = Math.Max(R.minStartHp, hp);
             return r;
@@ -120,11 +142,12 @@ namespace Keepers.Core
             if (b.heroesUsed.Distinct().Count() == 5) Add("team");
         }
 
-        public WinInfo Win(Run r, Battle b, int seconds)
+        public WinInfo Win(Run r, Battle b, int seconds, bool skipped = false)
         {
             var w = new WinInfo { stars = StarsFor(b), finale = b.FinaleEmbers() };
             w.embers = b.L.embers + w.finale;
-            Log("win", r, b, seconds); streak.Remove(FightKey(r)); Bank(b);
+            if (skipped) pending = null; else Log("win", r, b, seconds);   // пропущенный бой не портит статистику
+            streak.Remove(FightKey(r)); Bank(b);
             embers += w.embers; Add("levels");
             if (r.track == null)
             {
@@ -176,6 +199,12 @@ namespace Keepers.Core
 
         /* ---------- Деньги, навыки, улучшения ---------- */
         public bool Pay(int cost) { if (gems < cost) return false; gems -= cost; Add("gemsSpent", cost); return true; }
+        /// <summary>Бустер покупается за медь. Золото тратится только на жизни и продолжение боя.</summary>
+        public bool BuyBooster(Run r, string id)
+        {
+            int c = D.Economy.price.boosterCu; if (embers < c) return false;
+            embers -= c; r.boost[id] = r.Boost(id) + 1; Add("bought"); return true;
+        }
         public bool BuySkill(int hero)
         {
             int l = skills[hero]; if (l >= D.HeroSkills[hero].Count || embers < D.SkillCost[l]) return false;
@@ -205,7 +234,7 @@ namespace Keepers.Core
         {
             k = FightKey(r), n = b.L.art, r = res, mv = b.turns, ml = Math.Max(0, b.moves), m0 = b.L.moves, s = seconds,
             st = res == "win" ? StarsFor(b) : 0, cas = b.cnt.TryGetValue("maxCas", out var mc) ? (int)mc : 0, sp = (int)(b.cnt["row"] + b.cnt["bomb"] + b.cnt["falcon"] + b.cnt["star"]),
-            hp = b.L.goal == "flies" ? JsMath.Round((1 - (double)b.fliesGot / b.L.flies) * 100) : JsMath.Round(Math.Max(0, b.foeHp) / b.foeMax * 100),
+            hp = b.L.goal != null ? JsMath.Round(Math.Min(1, b.GoalLeft() / Math.Max(1, b.goalMax)) * 100) : JsMath.Round(Math.Max(0, b.foeHp) / b.foeMax * 100),
             h = b.helped ? 1 : 0, x = b.extraUsed ? 1 : 0,
         };
         void AddLog(LogRow e) { if (e.t == 0) e.t = Now(); log.Add(e); if (log.Count > R.logMax) log.RemoveRange(0, log.Count - R.logMax); }
