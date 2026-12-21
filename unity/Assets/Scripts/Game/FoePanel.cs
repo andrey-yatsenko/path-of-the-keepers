@@ -19,6 +19,7 @@ namespace Keepers.Game
         public readonly Bar Bar;
         /// <summary>Вспышка после удара по врагу: 1 — только что, гаснет сама.</summary>
         public float Flash;
+        int shownValue = -1; double shownMax; string shownGoal, shownLang;
         readonly Text name, goal, timer, hpText;
         readonly List<(RectTransform rt, Image icon, Text text, LayoutElement size)> chips = new List<(RectTransform, Image, Text, LayoutElement)>();
 
@@ -104,7 +105,13 @@ namespace Keepers.Game
         public void Tick(Battle b, float dt, float now)
         {
             Bar.Tick(dt);
-            hpText.text = b.L.goal != null ? GoalLeftText(b) : $"{Mathf.Max(0, Mathf.CeilToInt(Bar.v * (float)b.foeMax))} / {b.foeMax}";
+            // Строку собираем, только когда число изменилось: каждый кадр она давала бы мусор для сборщика.
+            int shown = b.L.goal != null ? (int)b.GoalLeft() : Mathf.Max(0, Mathf.CeilToInt(Bar.v * (float)b.foeMax));
+            if (shown != shownValue || b.foeMax != shownMax || b.L.goal != shownGoal || Loc.Lang != shownLang)
+            {
+                shownValue = shown; shownMax = b.foeMax; shownGoal = b.L.goal; shownLang = Loc.Lang;
+                hpText.text = b.L.goal != null ? GoalLeftText(b) : $"{shown} / {b.foeMax}";
+            }
             Flash = Mathf.MoveTowards(Flash, 0, dt * 5); White.color = new Color(1, 1, 1, 0.75f * Flash);
             if (b.status == "play") Face.rectTransform.localScale = Vector3.one * (1.03f + 0.02f * Mathf.Sin(now * 1.8f));
             // Оглушённый босс качается в золотом свете: самое время бить.

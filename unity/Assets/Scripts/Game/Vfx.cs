@@ -90,10 +90,30 @@ namespace Keepers.Game
 
         public void Puff(Vector2 at, Color c, float size, float life = 0.35f) { c.a *= 0.8f; Emit(Ui.Glow, c, at, Vector2.zero, size, life, grow: true); }
 
-        Image Temp(string name, Sprite s, Color c, Vector2 at, Vector2 size, float rot = 0)
+        // Запасы: вспышки, лучи, снаряды, стрелы и цифры не создаются и не удаляются на каждом ходу, а гаснут и ждут следующего раза.
+        readonly Stack<Image> spareFlat = new Stack<Image>(), spareShots = new Stack<Image>(), spareArrows = new Stack<Image>();
+        readonly Stack<Text> spareNumbers = new Stack<Text>();
+
+        static T Take<T>(Stack<T> spare) where T : Component
         {
-            var im = Ui.Img(name, layer, c, s); im.type = Image.Type.Simple;
-            im.rectTransform.sizeDelta = size; im.rectTransform.anchoredPosition = at; im.rectTransform.localRotation = Quaternion.Euler(0, 0, rot);
+            if (spare.Count == 0) return null;
+            var x = spare.Pop(); x.gameObject.SetActive(true); x.transform.SetAsLastSibling();
+            return x;
+        }
+
+        static void Give<T>(Stack<T> spare, T x) where T : Component { x.gameObject.SetActive(false); spare.Push(x); }
+
+        static void Reset(RectTransform r, Vector2 at, Vector2 size, float rot)
+        {
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f); r.localScale = Vector3.one;
+            r.sizeDelta = size; r.anchoredPosition = at; r.localRotation = Quaternion.Euler(0, 0, rot);
+        }
+
+        Image Temp(string name, Sprite s, Color c, Vector2 at, Vector2 size, float rot = 0, Stack<Image> spare = null)
+        {
+            var im = Take(spare ?? spareFlat) ?? Ui.Img(name, layer, c, s);
+            im.sprite = s; im.color = c; im.enabled = true; im.type = Image.Type.Simple;
+            Reset(im.rectTransform, at, size, rot);
             return im;
         }
 
@@ -101,8 +121,9 @@ namespace Keepers.Game
         public void Arrow(Vector2 a, Vector2 b, Color c, float size, float dur, Action hit, float delay)
         {
             var sp = Art.Get("Kit/Icons/w_arrow");
-            var im = Temp("Arrow", sp ?? Ui.Shard, Color.Lerp(c, Color.white, 0.3f), a, Vector2.one * size); im.enabled = false;
-            var glow = Ui.Img("Glow", im.transform, Fade(c, 0.8f), Ui.Glow); glow.rectTransform.Place(-0.2f, -0.2f, 1.2f, 1.2f); glow.transform.SetAsFirstSibling(); glow.enabled = false;
+            var im = Temp("Arrow", sp ?? Ui.Shard, Color.Lerp(c, Color.white, 0.3f), a, Vector2.one * size, 0, spareArrows); im.enabled = false;
+            var glow = im.transform.childCount > 0 ? im.transform.GetChild(0).GetComponent<Image>() : Ui.Img("Glow", im.transform, Color.clear, Ui.Glow);
+            glow.color = Fade(c, 0.8f); glow.rectTransform.Place(-0.2f, -0.2f, 1.2f, 1.2f); glow.transform.SetAsFirstSibling(); glow.enabled = false;
             var lift = Vector2.up * Mathf.Min(220, (b - a).magnitude * 0.25f); var last = a; float acc = 0;
             Tween(im, dur, t =>
             {
@@ -111,13 +132,13 @@ namespace Keepers.Game
                 var d = p - last; if (d.sqrMagnitude > 0.01f) im.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 45);
                 last = p; im.rectTransform.anchoredPosition = p;
                 acc += Time.deltaTime; if (acc > 0.025f) { acc = 0; Emit(Ui.Glow, c, p, Random.insideUnitCircle * 30, size * 0.4f, 0.22f); }
-            }, () => { Destroy(im.gameObject); hit?.Invoke(); }, delay);
+            }, () => { Give(spareArrows, im); hit?.Invoke(); }, delay);
         }
 
         public void Shock(Vector2 at, Color c, float size)
         {
             var im = Temp("Shock", Ui.Shock, c, at, Vector2.one * size);
-            Tween(im, 0.42f, t => { im.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.2f, 1.1f, Ease.Out(t)); im.color = Fade(c, 1 - t); }, () => Destroy(im.gameObject));
+            Tween(im, 0.42f, t => { im.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.2f, 1.1f, Ease.Out(t)); im.color = Fade(c, 1 - t); }, () => Give(spareFlat, im));
             Puff(at, c, size * 0.8f);
         }
 
@@ -133,7 +154,7 @@ namespace Keepers.Game
                     float k = Ease.Out(Mathf.Clamp01(t * 2.4f)); var p0 = Vector2.Lerp(from, a, k); var p1 = Vector2.Lerp(from, b, k);
                     im.rectTransform.anchoredPosition = (p0 + p1) / 2; im.rectTransform.sizeDelta = new Vector2((p1 - p0).magnitude, w * (1 - 0.6f * t));
                     im.color = Fade(col, Mathf.Clamp01((1 - t) * 2));
-                }, () => Destroy(im.gameObject));
+                }, () => Give(spareFlat, im));
             }
             One(c, width); One(Color.white, width * 0.35f);
         }
@@ -141,8 +162,9 @@ namespace Keepers.Game
         /// <summary>Снаряд по дуге со шлейфом искр.</summary>
         public void Shot(Vector2 a, Vector2 b, Color c, float size, float dur, Action hit = null, float delay = 0, bool trail = true)
         {
-            var im = Temp("Shot", Ui.Glow, c, a, Vector2.one * size * 1.8f); im.enabled = false;
-            var core = Ui.Img("Core", im.transform, Color.white, Ui.Circle); core.rectTransform.Place(0.36f, 0.36f, 0.64f, 0.64f); core.enabled = false;
+            var im = Temp("Shot", Ui.Glow, c, a, Vector2.one * size * 1.8f, 0, spareShots); im.enabled = false;
+            var core = im.transform.childCount > 0 ? im.transform.GetChild(0).GetComponent<Image>() : Ui.Img("Core", im.transform, Color.white, Ui.Circle);
+            core.rectTransform.Place(0.36f, 0.36f, 0.64f, 0.64f); core.enabled = false;
             var side = Vector2.Perpendicular(b - a).normalized * Random.Range(-160f, 160f); float acc = 0;
             Tween(im, dur, t =>
             {
@@ -151,20 +173,25 @@ namespace Keepers.Game
                 im.rectTransform.anchoredPosition = p;
                 acc += Time.deltaTime;
                 if (trail && acc > 0.022f) { acc = 0; Emit(Ui.Glow, c, p, Random.insideUnitCircle * 40, size * 0.7f, 0.28f); }
-            }, () => { Destroy(im.gameObject); hit?.Invoke(); }, delay);
+            }, () => { Give(spareShots, im); hit?.Invoke(); }, delay);
         }
 
         public void Number(Vector2 at, string text, Color c, int size, float dur = 0.95f)
         {
-            var t = Ui.Label("Num", layer, text, size, c); t.fontStyle = FontStyle.Bold; t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
-            var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.08f, 0.04f, 0.02f, 0.9f); o.effectDistance = new Vector2(3, -3);
-            t.rectTransform.sizeDelta = new Vector2(700, 120); t.rectTransform.anchoredPosition = at;
+            var t = Take(spareNumbers);
+            if (t == null)
+            {
+                t = Ui.Label("Num", layer, text, size, c); t.fontStyle = FontStyle.Bold; t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+                var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.08f, 0.04f, 0.02f, 0.9f); o.effectDistance = new Vector2(3, -3);
+            }
+            t.text = text; t.fontSize = Ui.Big(size); t.color = c;
+            Reset(t.rectTransform, at, new Vector2(700, 120), 0);
             Tween(t, dur, k =>
             {
                 t.rectTransform.anchoredPosition = at + Vector2.up * (90 * Ease.Out(k));
                 t.rectTransform.localScale = Vector3.one * (k < 0.22f ? Ease.Back(k / 0.22f) : 1);
                 t.color = Fade(c, Mathf.Clamp01((1 - k) * 3));
-            }, () => Destroy(t.gameObject));
+            }, () => Give(spareNumbers, t));
         }
 
         public void Claws(Vector2 at, float size)
@@ -173,14 +200,14 @@ namespace Keepers.Game
             {
                 var im = Temp("Claw", Ui.Claw, new Color(1, 0.93f, 0.85f), at + new Vector2((i - 1) * size * 0.24f, (1 - i) * size * 0.05f), new Vector2(size, size * 0.6f), -58);
                 im.color = Color.clear;
-                Tween(im, 0.34f, t => { im.rectTransform.localScale = new Vector3(Ease.Out(Mathf.Clamp01(t * 3)), 1, 1); im.color = new Color(1, 0.93f - t * 0.6f, 0.85f - t * 0.7f, 1 - t * t); }, () => Destroy(im.gameObject), i * 0.045f);
+                Tween(im, 0.34f, t => { im.rectTransform.localScale = new Vector3(Ease.Out(Mathf.Clamp01(t * 3)), 1, 1); im.color = new Color(1, 0.93f - t * 0.6f, 0.85f - t * 0.7f, 1 - t * t); }, () => Give(spareFlat, im), i * 0.045f);
             }
         }
 
         public void Flash(Sprite s, Color c, float dur)
         {
-            var im = Ui.Img("Flash", layer, c, s); im.rectTransform.Place(-0.2f, -0.1f, 1.2f, 1.1f);
-            Tween(im, dur, t => im.color = Fade(c, 1 - t), () => Destroy(im.gameObject));
+            var im = Temp("Flash", s, c, Vector2.zero, Vector2.zero); im.rectTransform.Place(-0.2f, -0.1f, 1.2f, 1.1f);
+            Tween(im, dur, t => im.color = Fade(c, 1 - t), () => Give(spareFlat, im));
         }
 
         public void Confetti()
