@@ -96,7 +96,7 @@ namespace Keepers.Game
             bool run = meta.Unlocked("run");
             Big("Run", Loc.T("ui.run"), run ? "Icons/campfire" : "Map/lock", 0.05f, 0.265f, 0.495f, 0.34f, false, () => { if (run) StartRun(); else Toast(Loc.T("ui.run.locked")); });
             Big("Ach", Loc.T("ui.ach"), "Icons/trophy", 0.505f, 0.265f, 0.95f, 0.34f, false, Achievements);
-            Big("Skills", Loc.T("ui.skills"), "Icons/paw", 0.05f, 0.18f, 0.495f, 0.255f, false, () => Skills());
+            SkillBadge(Big("Skills", Loc.T("ui.skills"), "Icons/paw", 0.05f, 0.18f, 0.495f, 0.255f, false, () => Skills(TitleScreen)));
             Big("Shop", Loc.T("ui.shop"), "Icons/shop", 0.505f, 0.18f, 0.95f, 0.255f, false, () => Shop());
             if (has) Big("New", Loc.T("ui.title.new"), null, 0.3f, 0.095f, 0.7f, 0.16f, false, () => Window(Loc.T("ui.new.title"), Loc.T("ui.new.text"),
                 new List<Item> { new Item { title = Loc.T("ui.new.yes"), color = new Color(0.5f, 0.2f, 0.15f), fn = () => { meta = Meta.New(); b = null; mapAt = null; SaveMeta(); TitleScreen(); } } }, Loc.T("ui.cancel"), CloseModal, tapOut: true));
@@ -200,7 +200,8 @@ namespace Keepers.Game
 
             var top = Ui.Img("Top", screens, new Color(0.03f, 0.07f, 0.055f, 0.9f), Ui.FadeUp); top.rectTransform.anchorMin = new Vector2(0, 1); top.rectTransform.anchorMax = Vector2.one; top.rectTransform.pivot = new Vector2(0.5f, 0); top.rectTransform.sizeDelta = new Vector2(0, 230); top.rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
             bool fighting = b != null && b.status == "play" && !b.fresh;
-            StatBar(Center(), () => { if (fighting) { ClearScreen(); Touch(); Hud(); } else TitleScreen(); });
+            var hud = Center(); StatBar(hud, () => { if (fighting) { ClearScreen(); Touch(); Hud(); } else TitleScreen(); });
+            HeroesButton(hud);
             if (go != null) { autoGo = go; autoAt = Time.time + 1.9f; }
         }
 

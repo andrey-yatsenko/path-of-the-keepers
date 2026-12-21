@@ -50,7 +50,7 @@ namespace Keepers.Game
             Hud();
         }
 
-        IEnumerator Intro(float wait) { busy = true; yield return new WaitForSeconds(wait); busy = false; Hud(); }
+        IEnumerator Intro(float wait) { busy = true; yield return new WaitForSeconds(wait); busy = false; Hud(); AnnounceSkills(); }
 
 
         void Deselect() { selected = null; board.Select(null); Touch(); }
