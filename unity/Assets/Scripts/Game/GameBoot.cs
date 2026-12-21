@@ -15,7 +15,9 @@ namespace Keepers.Game
         {
             if (Object.FindAnyObjectByType<BattleView>() != null) return;
             Db.D = GameData.FromJson(Resources.Load<TextAsset>("Data/game-data").text);
-            Application.targetFrameRate = 60;
+#if !UNITY_WEBGL || UNITY_EDITOR
+            Application.targetFrameRate = 60; // в браузере частоту задаёт сама страница
+#endif
             if (Object.FindAnyObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             if (Camera.main == null)

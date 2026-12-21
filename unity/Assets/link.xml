@@ -1,0 +1,4 @@
+<!-- Поля таблиц баланса читаются из JSON через отражение: сборщик не должен их вырезать. -->
+<linker>
+  <assembly fullname="Keepers.Core" preserve="all"/>
+</linker>

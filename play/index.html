@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08120e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Тропа Хранителей</title>
+<style>
+html,body{margin:0;height:100%;background:#08120e;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;background:#08120e}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#f1ead6;font-family:Georgia,"Times New Roman",serif;text-align:center;padding:24px;background:radial-gradient(120% 80% at 50% 20%,#1d3a2c,#08120e);transition:opacity .4s}
+#load h1{margin:0;font-size:clamp(28px,8vw,46px);color:#e2b23a;font-weight:700}
+#bar{width:min(320px,70vw);height:12px;border-radius:8px;background:#050b08;border:1px solid #3a5a48;overflow:hidden}
+#fill{height:100%;width:0;border-radius:8px;background:linear-gradient(#f0cc62,#c48f1c);transition:width .2s}
+#msg{font:16px/1.4 system-ui,sans-serif;color:#b9bfae;max-width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="load"><h1>Тропа Хранителей</h1><div id="bar"><div id="fill"></div></div><div id="msg">Загрузка…</div></div>
+<script>
+// Unity 6.7 собирает движок с экспериментальным JSPI (нужен только WebGPU). В Chrome он роняет обработку
+// касаний: «SuspendError: trying to suspend without WebAssembly.promising». Прячем JSPI до загрузки,
+// и движок берёт свой запасной путь, как в браузерах без JSPI.
+try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {}
+const $ = id => document.getElementById(id);
+const fail = t => { $('load').style.display = 'flex'; $('load').style.opacity = 1; $('msg').textContent = t; };
+document.addEventListener('contextmenu', e => e.preventDefault());
+const config = {
+  dataUrl: "Build/45670747834ecc74aa04b67dfd7dd58d.data.unityweb",
+  frameworkUrl: "Build/76b979a15461c9d672b4587cdd504037.framework.js.unityweb",
+  codeUrl: "Build/fc1aadb76302038d1b2bf4c7775bbd87.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "DefaultCompany",
+  productName: "Path of the Keepers",
+  productVersion: "1.0",
+  // Больше 2 точек на пиксель глазу незаметно, а телефону тяжело.
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+  showBanner: (m, type) => { if (type === 'error') fail('Игра не запустилась: ' + m); }
+};
+const s = document.createElement('script');
+s.src = "Build/6f03e705f1048f708ccdf32dc183d2fc.loader.js";
+s.onerror = () => fail('Не удалось загрузить игру. Проверь интернет и обнови страницу.');
+s.onload = () => createUnityInstance($('c'), config, p => {
+  $('fill').style.width = Math.round(p * 100) + '%';
+  if (p >= 0.9) $('msg').textContent = 'Почти готово…';
+}).then(u => { window.unity = u; $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 400); })
+  .catch(e => fail('Игра не запустилась: ' + (e.message || e)));
+document.body.appendChild(s);
+</script>
+</body>
+</html>

@@ -9,7 +9,8 @@ namespace Keepers.Game
         static Font font;
         static readonly System.Collections.Generic.Dictionary<string, Sprite> made = new System.Collections.Generic.Dictionary<string, Sprite>();
 
-        public static Font Font => font != null ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        /// <summary>Шрифт лежит в проекте: встроенный берёт кириллицу из системы, а в браузере её нет.</summary>
+        public static Font Font => font != null ? font : (font = Resources.Load<Font>("Fonts/LiberationSans"));
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 

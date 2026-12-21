@@ -12,7 +12,9 @@ namespace Keepers.Game
 
         public void OnPointerDown(PointerEventData e) => swiped = false;
 
-        public void OnDrag(PointerEventData e)
+        public void OnDrag(PointerEventData e) => Swipe(e);
+
+        void Swipe(PointerEventData e)
         {
             if (swiped) return;
             var d = e.position - e.pressPosition;
@@ -24,6 +26,7 @@ namespace Keepers.Game
             view.OnSwipe(x, y, dx, dy);
         }
 
-        public void OnPointerUp(PointerEventData e) { if (!swiped) view.OnTap(x, y); }
+        // Быстрый взмах на слабом телефоне может уместиться в один кадр: досчитываем его при отпускании.
+        public void OnPointerUp(PointerEventData e) { Swipe(e); if (!swiped) view.OnTap(x, y); }
     }
 }
