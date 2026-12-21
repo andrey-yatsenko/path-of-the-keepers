@@ -103,7 +103,8 @@ namespace Keepers.Game
             if (b.L.boss == true) sfx.Play("roar");
             // Карточка новой механики — один раз на уровень, иначе короткая плашка.
             var t = b.L.teach; var key = Meta.FightKey(r);
-            if (t != null && r.track != null && !meta.seen.Contains(key))
+            // Окно «В бой!» только когда уровень приносит что-то новое; в «тихих» уровнях сразу бой с плашкой.
+            if (t != null && !Quiet(t) && r.track != null && !meta.seen.Contains(key))
             {
                 meta.seen.Add(key); SaveMeta();
                 Window((string)t["title"], (string)t["text"], (bool?)t["heroes"] == true ? HeroLegend() : null, Loc.T("ui.fight"), () => { CloseModal(); FoeBark("start"); }, pic: TeachPic(t));
@@ -111,6 +112,8 @@ namespace Keepers.Game
             else { Banner(b.L.name, b.L.boss == true ? new Color(1, 0.45f, 0.3f) : Gold); Later(1.1f, () => FoeBark("start")); }
             if (r.track == null && r.boons.Count > 0) Say(Loc.T("ui.run.boons", string.Join(", ", r.boons.Select(BoonName))));
         }
+
+        static bool Quiet(JObject t) => t != null && (bool?)t["quiet"] == true;
 
         static string BoonName(string id) => Db.D.Boons.Find(x => x.id == id)?.name ?? id;
 
@@ -341,7 +344,7 @@ namespace Keepers.Game
             else
             {
                 var nl = Db.D.Track(t)[i + 1];
-                best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
+                best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !Quiet(nl.teach) && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
             }
             if (best != null) items.Insert(0, best);
             if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });

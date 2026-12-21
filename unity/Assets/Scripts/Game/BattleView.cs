@@ -26,11 +26,10 @@ namespace Keepers.Game
             half = low = false;
             var L = b.L;
             Art.Set(bg, "Bg/" + (run.track ?? "chapter" + (run.level % Db.D.Chapters.Count + 1)) + "_art", null, new Color(0.07f, 0.12f, 0.09f)); // фоны глав: Bg/chapterN_art
-            title.text = run.track == null ? Loc.T("ui.run.fight", run.level + 1, Meta.Count(null)) : $"{Meta.Info(run.track).title} · {run.level + 1}/{Meta.Count(run.track)}";
+            title.text = $"{run.level + 1}/{Meta.Count(run.track)}"; // глава видна на карте, здесь только номер уровня
             Art.Set(foeFace, "Portraits/" + L.art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
             foeFace.rectTransform.localScale = Vector3.one; foeFace.color = Color.white;
             foeRing.color = L.boss == true ? new Color(1, 0.55f, 0.42f) : Color.white;
-            Say(L.teach != null ? (string)L.teach["text"] : Loc.T("ui.hint.default"));
             shownHp = b.foeHp; shownParty = b.party;
             foeBar.Reset(); partyBar.Reset(); relicBar.Reset();
             board.Clear(); board.Shape(b); board.Mark(b.tele); broken = b.broken; wounds = b.WoundedN();
