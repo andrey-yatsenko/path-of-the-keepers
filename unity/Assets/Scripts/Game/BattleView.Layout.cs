@@ -81,17 +81,17 @@ namespace Keepers.Game
             var L = b.L; bool flies = L.goal == "flies";
             movesText.text = Mathf.Max(0, b.moves).ToString(); movesText.color = b.moves <= 3 ? new Color(1, 0.5f, 0.35f) : Color.white;
             foeName.text = L.name;
-            string goal = flies ? $"Цель: спасти светлячков ({L.flies})" : "";
-            if (L.weak is int w) goal += (goal != "" ? "   " : "") + $"Слабость: <color=#{Hex(w)}><b>{ColorName(w)}</b></color> ×2";
-            if (L.resist is int rs) goal += (goal != "" ? "   " : "") + $"Устойчив: <color=#{Hex(rs)}><b>{ColorName(rs)}</b></color> ×½";
-            if (b.armorT > 0) goal = $"Броня {b.armorT}: пробивает только слабость. " + goal;
-            foeGoal.text = goal != "" ? goal : "Победи врага рунами";
+            string goal = flies ? Loc.T("ui.goal.flies", L.flies) : "";
+            if (L.weak is int w) goal += (goal != "" ? "   " : "") + Loc.T("ui.weak", $"<color=#{Hex(w)}><b>{ColorName(w)}</b></color>");
+            if (L.resist is int rs) goal += (goal != "" ? "   " : "") + Loc.T("ui.resist", $"<color=#{Hex(rs)}><b>{ColorName(rs)}</b></color>");
+            if (b.armorT > 0) goal = Loc.T("ui.armor", b.armorT) + " " + goal;
+            foeGoal.text = goal != "" ? goal : Loc.T("ui.goal.default");
             foeBar.Set(flies ? 1 - (float)b.fliesGot / L.flies : (float)(shownHp / b.foeMax));
-            foeTimer.text = L.dmg <= 0 ? "не бьёт" : b.timer <= 1 ? "Ударит после хода!" : $"Удар через {b.timer}";
+            foeTimer.text = L.dmg <= 0 ? Loc.T("ui.timer.none") : b.timer <= 1 ? Loc.T("ui.timer.now") : Loc.T("ui.timer", b.timer);
             foeTimer.color = L.dmg > 0 && b.timer <= 1 ? new Color(1, 0.5f, 0.35f) : Soft;
             partyBar.Set((float)shownParty / b.maxP);
             partyText.text = $"{Mathf.Max(0, shownParty)} / {b.maxP}";
-            shieldText.text = b.shield > 0 ? $"Щит ×{b.shield}" : "";
+            shieldText.text = b.shield > 0 ? Loc.T("ui.shield", b.shield) : "";
             for (int i = 0; i < 5; i++)
             {
                 var h = heroes[i]; int need = b.Need(i);
@@ -106,7 +106,7 @@ namespace Keepers.Game
             }
             relicBtn.gameObject.SetActive(L.relic != false);
             relicBar.Set((float)(b.relic / 100));
-            relicText.text = b.RelicSpent() ? "Реликвия угасла" : b.relic >= 100 ? "Пробудить!" : $"Реликвия {(int)b.relic}%";
+            relicText.text = b.RelicSpent() ? Loc.T("ui.relic.spent") : b.relic >= 100 ? Loc.T("ui.relic.ready") : Loc.T("ui.relic", (int)b.relic);
             foreach (var kv in boosts)
             {
                 kv.Value.button.gameObject.SetActive(L.boosters != false);
@@ -184,9 +184,13 @@ namespace Keepers.Game
 
         void BuildTop()
         {
-            title = Ui.Label("Title", root, "", 34, Cream, TextAnchor.MiddleLeft).Shade(); title.rectTransform.Place(0.035f, 0.955f, 0.62f, 0.992f);
+            title = Ui.Label("Title", root, "", 34, Cream, TextAnchor.MiddleLeft).Shade(); title.rectTransform.Place(0.035f, 0.955f, 0.52f, 0.992f);
+            // Язык: тап переключает по кругу (English → Русский → Українська), бой начинается заново на новом языке.
+            var lang = Ui.Img("Lang", root, PanelColor, Ui.Rounded); lang.rectTransform.Place(0.535f, 0.953f, 0.635f, 0.993f); lang.Frame(Line);
+            var langT = Ui.Label("T", lang.transform, Loc.Lang.ToUpperInvariant(), 30, Cream); langT.fontStyle = FontStyle.Bold; langT.rectTransform.Place(0, 0, 1, 1);
+            Clickable(lang, () => { if (!busy) GameBoot.NextLanguage(); });
             var mv = Ui.Img("Moves", root, PanelColor, Ui.Rounded); mv.rectTransform.Place(0.65f, 0.953f, 0.85f, 0.993f); mv.Frame(Line);
-            var l = Ui.Label("L", mv.transform, "Ходы", 30, Soft, TextAnchor.MiddleLeft); l.rectTransform.Place(0.13f, 0, 0.6f, 1);
+            var l = Ui.Label("L", mv.transform, Loc.T("ui.moves"), 30, Soft, TextAnchor.MiddleLeft); l.rectTransform.Place(0.13f, 0, 0.6f, 1);
             movesText = Ui.Label("N", mv.transform, "", 46, Color.white, TextAnchor.MiddleRight); movesText.fontStyle = FontStyle.Bold; movesText.rectTransform.Place(0.5f, 0, 0.88f, 1);
             var mute = Ui.Img("Mute", root, PanelColor, Ui.Rounded); mute.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f); mute.Frame(Line);
             muteIcon = Ui.Img("I", mute.transform, Cream); Art.Set(muteIcon, "Icons/sound", Ui.Circle, Cream); muteIcon.color = Cream; Square(muteIcon.rectTransform, 0.5f, 0.5f, 52);
@@ -209,7 +213,7 @@ namespace Keepers.Game
 
         void BuildParty()
         {
-            var l = Ui.Label("PartyL", root, "Отряд", 30, Cream, TextAnchor.MiddleLeft).Shade(); l.rectTransform.Place(0.04f, 0.797f, 0.16f, 0.826f);
+            var l = Ui.Label("PartyL", root, Loc.T("ui.party"), 30, Cream, TextAnchor.MiddleLeft).Shade(); l.rectTransform.Place(0.04f, 0.797f, 0.16f, 0.826f);
             partyBar = new Bar("Party", root, new Color(0.27f, 0.62f, 0.33f), new Color(1, 0.55f, 0.4f)); partyBar.root.rectTransform.Place(0.16f, 0.799f, 0.965f, 0.824f);
             partyText = Ui.Label("T", partyBar.root.transform, "", 28, Color.white).Shade(); partyText.fontStyle = FontStyle.Bold; partyText.rectTransform.Place(0, 0, 1, 1);
             shieldText = Ui.Label("Shield", partyBar.root.transform, "", 28, Elem.Bright(3), TextAnchor.MiddleRight).Shade(); shieldText.rectTransform.Place(0.6f, 0, 0.97f, 1);
@@ -246,7 +250,7 @@ namespace Keepers.Game
                 h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + icons[i], Ui.Circle, h.color); h.icon.color = h.color; Square(h.icon.rectTransform, 0.3f, 0.095f, 30);
                 h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.rectTransform.Place(0.43f, 0.02f, 0.97f, 0.17f);
                 h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.025f, 0.9f, 0.17f);
-                h.pillText = Ui.Label("T", h.pill.transform, "Нажми!", 27, new Color(0.13f, 0.09f, 0.02f)); h.pillText.fontStyle = FontStyle.Bold; h.pillText.rectTransform.Place(0, 0, 1, 1);
+                h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, new Color(0.13f, 0.09f, 0.02f)); h.pillText.fontStyle = FontStyle.Bold; h.pillText.rectTransform.Place(0, 0, 1, 1);
                 h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.85f, 0.3f, 1.02f);
                 h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.fontStyle = FontStyle.Bold; h.tag.rectTransform.Place(0, 0, 1, 1);
                 heroes.Add(h);
@@ -296,7 +300,7 @@ namespace Keepers.Game
             resultTitle = Ui.Label("Title", card.transform, "", 82, Gold).Shade(4); resultTitle.fontStyle = FontStyle.Bold; resultTitle.rectTransform.Place(0.05f, 0.48f, 0.95f, 0.66f);
             resultText = Ui.Label("Text", card.transform, "", 38, Cream); resultText.rectTransform.Place(0.06f, 0.28f, 0.94f, 0.47f);
             resultMain = Ui.Btn("Main", card.transform, "", new Color(0.72f, 0.53f, 0.15f), OnResultMain, 44);
-            resultExtra = Ui.Btn("Extra", card.transform, "Почти! +5 ходов", new Color(0.24f, 0.5f, 0.27f), OnResultExtra, 36);
+            resultExtra = Ui.Btn("Extra", card.transform, Loc.T("ui.extra", 5), new Color(0.24f, 0.5f, 0.27f), OnResultExtra, 36);
             ((RectTransform)resultExtra.transform).Place(0.07f, 0.07f, 0.48f, 0.25f);
             resultPanel.SetActive(false);
         }

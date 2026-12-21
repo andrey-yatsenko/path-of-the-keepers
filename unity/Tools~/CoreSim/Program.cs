@@ -8,6 +8,8 @@ static class Program
     static int Main(string[] args)
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
+        Loc.Load(File.ReadAllText(Path.Combine(root, "Assets/Resources/Localization/strings.csv")));
+        if (Environment.GetEnvironmentVariable("LANG_CODE") is string lc) Loc.SetLang(lc);
         Db.D = GameData.FromJson(File.ReadAllText(Path.Combine(root, "Assets/Resources/Data/game-data.json")));
         string mode = args.Length > 0 ? args[0] : "sim";
         if (mode == "sim")
@@ -32,6 +34,7 @@ static class Program
             return 0;
         }
         if (mode == "trace") { Trace(args); return 0; }
+        if (mode == "loc") return LocCheck(root);
         if (mode == "parity") return Parity(Path.Combine(root, "Tools~/parity/goldens.json"), args.Length > 1 && args[1] == "-v");
         return 1;
     }
@@ -101,6 +104,31 @@ static class Program
         var rows = new System.Collections.Generic.List<string>();
         for (int y = 0; y < b.H; y++) { var c = new System.Collections.Generic.List<string>(); for (int x = 0; x < b.W; x++) { var t = b.board[y, x]; c.Add(t == null ? "_" : t.c + (t.sp != null ? t.sp.Substring(0, 1) : "") + (t.ice > 0 ? "i" : "")); } rows.Add(string.Join(",", c)); }
         return string.Join("/", rows) + " sh" + b.ShadowCount();
+    }
+
+    // Проверка таблицы текстов: все ключи из кода есть, во всех языках одинаковые {0} {1}, нет пустых строк в en.
+    static int LocCheck(string root)
+    {
+        var rows = Loc.ParseCsv(File.ReadAllText(Path.Combine(root, "Assets/Resources/Localization/strings.csv")));
+        var head = rows[0]; int bad = 0; var keys = new System.Collections.Generic.HashSet<string>();
+        var ph = new System.Text.RegularExpressions.Regex(@"\{\d+\}");
+        for (int r = 1; r < rows.Count; r++)
+        {
+            var row = rows[r]; if (row[0] == "_readme") continue;
+            if (!keys.Add(row[0])) { Console.WriteLine("дубль " + row[0]); bad++; }
+            string Ph(string s) => string.Join(",", ph.Matches(s).Select(m => m.Value).Distinct().OrderBy(x => x));
+            string en = row[1];
+            if (en == "") { Console.WriteLine("пусто en: " + row[0]); bad++; }
+            for (int c = 2; c < head.Count - 1 && c < row.Count; c++)
+                if (row[c] != "" && Ph(row[c]) != Ph(en)) { Console.WriteLine($"{{}} не совпадают: {row[0]} [{head[c]}]"); bad++; }
+        }
+        var src = string.Join("\n", Directory.GetFiles(Path.Combine(root, "Assets/Scripts"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
+        foreach (System.Text.RegularExpressions.Match m in new System.Text.RegularExpressions.Regex(@"Loc\.T\(""([a-z0-9_.]+)""").Matches(src))
+            if (!keys.Contains(m.Groups[1].Value)) { Console.WriteLine("нет ключа: " + m.Groups[1].Value); bad++; }
+        foreach (System.Text.RegularExpressions.Match m in new System.Text.RegularExpressions.Regex(@"""((?:hero|msg|elem|reason|ui)\.[a-z0-9_.]+)""").Matches(src))
+            if (!keys.Contains(m.Groups[1].Value)) { Console.WriteLine("нет ключа: " + m.Groups[1].Value); bad++; }
+        Console.WriteLine($"Таблица: {keys.Count} ключей, языки {string.Join(", ", Loc.Langs)}, проблем {bad}");
+        return bad == 0 ? 0 : 3;
     }
 
     static string Num(double v) => Math.Round(v, 6).ToString(System.Globalization.CultureInfo.InvariantCulture);

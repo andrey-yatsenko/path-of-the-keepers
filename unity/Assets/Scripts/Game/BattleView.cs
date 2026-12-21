@@ -45,7 +45,7 @@ namespace Keepers.Game
             Art.Set(foeFace, "Portraits/" + L.art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
             foeFace.rectTransform.localScale = Vector3.one; foeFace.color = Color.white;
             foeRing.color = L.boss == true ? new Color(0.95f, 0.35f, 0.2f) : Gold;
-            Say(L.teach != null ? (string)L.teach["text"] : "Собери три в ряд: руны бьют врага.");
+            Say(L.teach != null ? (string)L.teach["text"] : Loc.T("ui.hint.default"));
             shownHp = b.foeHp; shownParty = b.party;
             foeBar.Reset(); partyBar.Reset(); relicBar.Reset();
             board.Clear();
@@ -149,7 +149,7 @@ namespace Keepers.Game
         {
             if (busy || !b.CanBoost(id)) return;
             Deselect();
-            if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? "Молот: коснись клетки." : ""); Hud(); return; }
+            if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? Loc.T("ui.hammer") : ""); Hud(); return; }
             Clean(); var r = b.UseBooster(id); if (r == null) return;
             sfx.Play("made"); vfx.Shock(vfx.At(boosts[id].button), Gold, 260);
             StartCoroutine(PlayResult(r, null, false));
@@ -236,7 +236,7 @@ namespace Keepers.Game
                 for (int k = 0; k < st.flown; k++) vfx.Shot(vfx.At(boardFrame) + new Vector2(Random.Range(-300f, 300f), -380), vfx.At(foeFace), Elem.Bright(4), 60, 0.7f, null, k * 0.1f);
             }
             for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
-            if (st.cascade >= 2) Banner("Каскад ×" + st.cascade, st.cascade >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);
+            if (st.cascade >= 2) Banner(Loc.T("ui.cascade", st.cascade), st.cascade >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);
             if (st.pop.Count >= 9 || st.fx.Any(f => f.sp == "bomb" || f.sp == "star")) vfx.Shake(boardFrame, Mathf.Min(20, 7 + st.pop.Count * 0.5f), 0.3f);
             return wait;
         }
@@ -310,7 +310,7 @@ namespace Keepers.Game
             sfx.Play(s.blocked ? "block" : "claw");
             if (s.blocked)
             {
-                vfx.Shock(target, Elem.Bright(3), 520); vfx.Number(target, "Блок!", Elem.Bright(3), 64);
+                vfx.Shock(target, Elem.Bright(3), 520); vfx.Number(target, Loc.T("ui.block"), Elem.Bright(3), 64);
             }
             else if (s.dmg > 0)
             {
@@ -348,12 +348,12 @@ namespace Keepers.Game
         void ShowResult(bool win)
         {
             sfx.Play(win ? "win" : "lose");
-            resultTitle.text = win ? "Победа!" : "Поражение"; resultTitle.color = win ? Gold : new Color(0.95f, 0.5f, 0.4f);
-            resultText.text = win ? $"Осталось ходов: {b.moves}\nМедь за финал: {b.FinaleEmbers()}" : b.reason;
+            resultTitle.text = Loc.T(win ? "ui.win" : "ui.lose"); resultTitle.color = win ? Gold : new Color(0.95f, 0.5f, 0.4f);
+            resultText.text = win ? Loc.T("ui.win.text", b.moves, b.FinaleEmbers()) : b.reason;
             bool near = !win && b.NearWin();
             resultExtra.gameObject.SetActive(near);
             ((RectTransform)resultMain.transform).Place(near ? 0.52f : 0.25f, 0.07f, near ? 0.93f : 0.75f, win ? 0.25f : 0.31f); ((RectTransform)resultExtra.transform).Place(0.07f, 0.07f, 0.48f, 0.31f);
-            resultMain.GetComponentInChildren<Text>().text = win ? "Дальше" : "Ещё раз";
+            resultMain.GetComponentInChildren<Text>().text = Loc.T(win ? "ui.next" : "ui.retry");
             // Без звёзд карточка ниже, чтобы не было пустого места.
             resultCard.sizeDelta = new Vector2(860, win ? 680 : 470);
             resultTitle.rectTransform.Place(0.05f, win ? 0.48f : 0.66f, 0.95f, win ? 0.66f : 0.92f); resultText.rectTransform.Place(0.06f, win ? 0.28f : 0.38f, 0.94f, win ? 0.47f : 0.64f);
@@ -390,7 +390,7 @@ namespace Keepers.Game
         void OnResultExtra()
         {
             if (!b.ExtraMoves()) return;
-            resultPanel.SetActive(false); busy = false; Touch(); Banner("+5 ходов", Gold); Say("Почти! Ещё пять ходов."); Hud();
+            resultPanel.SetActive(false); busy = false; Touch(); Banner(Loc.T("ui.movesgain", "+" + Db.R.nearWinMoves), Gold); Say(Loc.T("ui.almost", Db.R.nearWinMoves)); Hud();
         }
 
         /* ---------- Каждый кадр ---------- */
@@ -400,7 +400,7 @@ namespace Keepers.Game
             FitSafeArea();
             float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time;
             foeBar.Tick(dt); partyBar.Tick(dt); relicBar.Tick(dt);
-            foeHpText.text = b.L.goal == "flies" ? $"Светлячки {b.fliesGot}/{b.L.flies}" : $"{Mathf.Max(0, Mathf.CeilToInt(foeBar.v * (float)b.foeMax))} / {b.foeMax}";
+            foeHpText.text = b.L.goal == "flies" ? Loc.T("ui.flies", b.fliesGot, b.L.flies) : $"{Mathf.Max(0, Mathf.CeilToInt(foeBar.v * (float)b.foeMax))} / {b.foeMax}";
             // Враг дышит, при ударе вспыхивает.
             foeFlash = Mathf.MoveTowards(foeFlash, 0, dt * 5); foeWhite.color = new Color(1, 1, 1, 0.75f * foeFlash);
             if (b.status == "play") foeFace.rectTransform.localScale = Vector3.one * (1.03f + 0.02f * Mathf.Sin(now * 1.8f));

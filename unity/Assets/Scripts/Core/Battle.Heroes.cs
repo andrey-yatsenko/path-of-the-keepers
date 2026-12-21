@@ -7,26 +7,24 @@ namespace Keepers.Core
     /// <summary>Герои, Реликвия, бустеры и помощь — вторая половина Battle из core.js.</summary>
     public sealed partial class Battle
     {
-        static string Plural(int n, string few, string many) => n < 5 ? few : many;
-
         /* ----- Умения героев ----- */
         public string HeroDesc(int i)
         {
             var b = HeroBase(i);
-            if (L.weak == i) return b + (i == 0 ? ". Бьёт по слабости врага: урон ×2" : $". Знает слабость врага: +{R.weakHeroHit} урона");
+            if (L.weak == i) return b + ". " + (i == 0 ? Loc.T("hero.weak.jeff") : Loc.T("hero.weak.other", R.weakHeroHit));
             return b;
         }
 
         public string HeroBase(int i)
         {
             int n = JeffN(), sem = SemN();
-            if (i == 0) return $"{n} {Plural(n, "стрелы", "стрел")}: {n * JeffA()} урона врагу, и каждая сносит помеху на доске";
-            if (i == 1) return $"щит от {NickShield()} ударов врага, на каждый удар Ник бьёт в ответ на {CounterDmg()}";
-            if (i == 2) return $"чары: {sem} {Plural(sem, "руны", "рун")} цвета слабости врага становятся спецрунами ({sem - 1} {Plural(sem - 1, "Стрелы", "Стрел")} и Печать)";
-            if (i == 3) return $"лечит {HealAmt()} и выжигает {(Sk(3) >= 3 ? "всю Тень" : "4 клетки Тени")}";
-            if (i == 4 && run.whisper < 4) return $"крадёт {StealN()} хода у врага{(Sk(4) >= 3 ? ", дарит вам +1 ход" : "")} и даёт свободный обмен любых двух рун";
-            if (i == 4 && run.whisper >= 7) return "крадёт 3 хода и даёт свободный обмен, но приносит клетку Тени";
-            if (i == 4) return "крадёт ход у врага и 20% заряда у Джессики, даёт свободный обмен";
+            if (i == 0) return Loc.T("hero.desc.jeff", n, n * JeffA());
+            if (i == 1) return Loc.T("hero.desc.nick", NickShield(), CounterDmg());
+            if (i == 2) return Loc.T("hero.desc.sem", sem, sem - 1);
+            if (i == 3) return Loc.T(Sk(3) >= 3 ? "hero.desc.jessica.all" : "hero.desc.jessica", HealAmt());
+            if (i == 4 && run.whisper < 4) return Loc.T(Sk(4) >= 3 ? "hero.desc.charles.gift" : "hero.desc.charles", StealN());
+            if (i == 4 && run.whisper >= 7) return Loc.T("hero.desc.charles.w7");
+            if (i == 4) return Loc.T("hero.desc.charles.w4");
             return D.Heroes[i].desc;
         }
 
@@ -42,7 +40,7 @@ namespace Keepers.Core
                 int n = JeffN(); double a = JeffA() * Mult(0);
                 for (int k = 0; k < n; k++) { foeHp -= a; hits.Add(a); }
                 var targets = JeffTargets(n);
-                msgs.Add($"Джеф: «{n} стрел — ни одной мимо.» {n * a} урона.");
+                msgs.Add(Loc.T("msg.jeff", n * a));
                 if (targets.Count > 0)
                 {
                     fx = targets.Select(c => new Fx { sp = "jeff", x = c.x, y = c.y, c = 0 }).ToList();
@@ -54,13 +52,13 @@ namespace Keepers.Core
             {
                 int sh = NickShield(); shield += sh;
                 if (Has("shoulder")) charge[4] += JsMath.Ceil(Need(4) / 2.0);
-                msgs.Add($"Ник поднимает щит: {sh} удара отражены, ответ {CounterDmg()}.");
+                msgs.Add(Loc.T("msg.nick", sh, CounterDmg()));
             }
             if (i == 2)
             {
                 int made = Enchant(SemN());
                 steps.Add(new Step { convert = true, snap = TakeSnapshot() });
-                msgs.Add($"Сем: «Мяу. То есть — чары!» {made} руны стали спецрунами.");
+                msgs.Add(Loc.T("msg.sem", made));
             }
             if (i == 3)
             {
@@ -68,17 +66,17 @@ namespace Keepers.Core
                 int n = 0, nMax = Sk(3) >= 3 ? 99 : 4;
                 for (int y = 0; y < H && n < nMax; y++) for (int x = 0; x < W && n < nMax; x++) if (shadow[y, x]) { shadow[y, x] = false; n++; }
                 steps.Add(new Step { snap = TakeSnapshot() });
-                msgs.Add($"Джессика лечит отряд и выжигает {n} клетки Тени.");
+                msgs.Add(Loc.T("msg.jessica", n));
             }
             if (i == 4)
             {
                 free = true;
-                if (run.whisper >= 7) { timer += 3; AddShadow(); steps.Add(new Step { snap = TakeSnapshot() }); msgs.Add("Чарльз крадёт 3 хода. Рядом проступает Тень."); }
-                else if (run.whisper >= 4) { timer += 1; charge[3] = Math.Max(0, charge[3] - JsMath.Ceil(Need(3) * 0.2)); msgs.Add("Чарльз крадёт ход у врага и часть силы у Джессики."); }
-                else { int st = StealN(); timer += st; if (Sk(4) >= 3) moves += 1; msgs.Add($"Чарльз украл у врага {st} хода. Следующий обмен: любые две руны."); }
+                if (run.whisper >= 7) { timer += 3; AddShadow(); steps.Add(new Step { snap = TakeSnapshot() }); msgs.Add(Loc.T("msg.charles.w7")); }
+                else if (run.whisper >= 4) { timer += 1; charge[3] = Math.Max(0, charge[3] - JsMath.Ceil(Need(3) * 0.2)); msgs.Add(Loc.T("msg.charles.w4")); }
+                else { int st = StealN(); timer += st; if (Sk(4) >= 3) moves += 1; msgs.Add(Loc.T("msg.charles", st)); }
             }
             PhaseCheck(msgs);
-            if (L.weak == i && i != 0) { foeHp -= R.weakHeroHit; hits.Add(R.weakHeroHit); msgs.Add($"{D.Heroes[i].name} знает слабость врага: +{R.weakHeroHit} урона."); }
+            if (L.weak == i && i != 0) { foeHp -= R.weakHeroHit; hits.Add(R.weakHeroHit); msgs.Add(Loc.T("msg.weakhero", D.Heroes[i].name, R.weakHeroHit)); }
             CheckEnd();
             return res;
         }
@@ -126,9 +124,9 @@ namespace Keepers.Core
             if (status != "play" || relic < 100 || L.relic == false || RelicSpent()) return null;
             relic = 0; cnt["relic"]++;
             var res = new ActionResult(); int d = R.relicDamage;
-            if (cfg.relic == "health") { party -= R.relicHealthCost; res.msgs.Add($"Реликвия вспыхивает: {d} урона, Тень выжжена. Отряд платит {R.relicHealthCost} здоровья."); }
-            else { run.whisper = Math.Min(10, run.whisper + 1); res.msgs.Add($"Реликвия вспыхивает: {d} урона, Тень выжжена. Шёпот Тени: {run.whisper}."); }
-            if (RelicSpent()) res.msgs.Add("Реликвия угасает до следующего боя.");
+            if (cfg.relic == "health") { party -= R.relicHealthCost; res.msgs.Add(Loc.T("msg.relic.health", d, R.relicHealthCost)); }
+            else { run.whisper = Math.Min(10, run.whisper + 1); res.msgs.Add(Loc.T("msg.relic", d, run.whisper)); }
+            if (RelicSpent()) res.msgs.Add(Loc.T("msg.relic.spent"));
             shadow = new bool[H, W];
             foeHp -= d;
             PhaseCheck(res.msgs);
@@ -149,15 +147,15 @@ namespace Keepers.Core
             if (!CanBoost(id) || id == "hammer") return null;
             run.boost[id]--;
             var res = new ActionResult();
-            if (id == "torch") { PlaceSpecial(rand.Pick(new[] { "row", "col", "bomb" })); PlaceSpecial(rand.Pick(new[] { "row", "col", "bomb" })); res.msgs.Add("Факел освещает доску: две спецруны."); }
+            if (id == "torch") { PlaceSpecial(rand.Pick(new[] { "row", "col", "bomb" })); PlaceSpecial(rand.Pick(new[] { "row", "col", "bomb" })); res.msgs.Add(Loc.T("msg.torch")); }
             if (id == "banner")
             {
                 int i = 0;
                 for (int k = 0; k < 5; k++) if ((double)charge[k] / Need(k) < (double)charge[i] / Need(i)) i = k;
-                charge[i] = Need(i); res.msgs.Add($"Знамя поднято: {D.Heroes[i].name} готов к бою.");
+                charge[i] = Need(i); res.msgs.Add(Loc.T("msg.banner", D.Heroes[i].name));
             }
-            if (id == "elixir") { moves += 5; res.msgs.Add("Эликсир: +5 ходов."); }
-            if (id == "staff") { Shuffle(); res.msgs.Add("Посох ветра перемешал руны."); }
+            if (id == "elixir") { moves += 5; res.msgs.Add(Loc.T("msg.elixir", 5)); }
+            if (id == "staff") { Shuffle(); res.msgs.Add(Loc.T("msg.staff")); }
             res.steps.Add(new Step { snap = TakeSnapshot() });
             return res;
         }
@@ -167,7 +165,7 @@ namespace Keepers.Core
             if (!CanBoost("hammer")) return null;
             run.boost["hammer"]--;
             var res = new ActionResult();
-            if (shadow[c.y, c.x]) { shadow[c.y, c.x] = false; res.msgs.Add("Молот гнома раскалывает Тень."); res.steps.Add(new Step { snap = TakeSnapshot() }); return res; }
+            if (shadow[c.y, c.x]) { shadow[c.y, c.x] = false; res.msgs.Add(Loc.T("msg.hammer")); res.steps.Add(new Step { snap = TakeSnapshot() }); return res; }
             res.steps.AddRange(Resolve(new List<Cell> { c }, null, res.msgs));
             res.steps.AddRange(Resolve(null, null, res.msgs));
             CheckEnd();

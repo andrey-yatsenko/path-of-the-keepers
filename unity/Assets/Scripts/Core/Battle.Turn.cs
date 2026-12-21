@@ -104,11 +104,11 @@ namespace Keepers.Core
                 foreach (int c in elems)
                 {
                     var E = R.spElem;
-                    if (c == 0) { for (int i = 0; i < 5; i++) charge[i] += E.leafCharge; elemFx.Add(new ElemFx { c = c, t = $"+{E.leafCharge} заряда всем" }); }
-                    if (c == 1) elemFx.Add(new ElemFx { c = c, t = "двойной удар по льду" });
-                    if (c == 2) { dmg *= E.fireMul; wk *= E.fireMul; elemFx.Add(new ElemFx { c = c, t = $"урон ×{E.fireMul}" }); }
-                    if (c == 3) { int h = Math.Min(E.waterHeal, maxP - party); party += h; elemFx.Add(new ElemFx { c = c, t = $"+{E.waterHeal} здоровья" }); }
-                    if (c == 4 && L.dmg != 0) { timer += E.starTimer; elemFx.Add(new ElemFx { c = c, t = "враг теряет ход" }); }
+                    if (c == 0) { for (int i = 0; i < 5; i++) charge[i] += E.leafCharge; elemFx.Add(new ElemFx { c = c, t = Loc.T("elem.leaf", E.leafCharge) }); }
+                    if (c == 1) elemFx.Add(new ElemFx { c = c, t = Loc.T("elem.stone") });
+                    if (c == 2) { dmg *= E.fireMul; wk *= E.fireMul; elemFx.Add(new ElemFx { c = c, t = Loc.T("elem.flame", E.fireMul) }); }
+                    if (c == 3) { int h = Math.Min(E.waterHeal, maxP - party); party += h; elemFx.Add(new ElemFx { c = c, t = Loc.T("elem.water", E.waterHeal) }); }
+                    if (c == 4 && L.dmg != 0) { timer += E.starTimer; elemFx.Add(new ElemFx { c = c, t = Loc.T("elem.star") }); }
                 }
                 cnt["weak"] += wk;
                 if (!RelicSpent()) relic = Math.Min(100, relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.Count * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (Has("bond") ? 1.5 : 1));
@@ -121,7 +121,7 @@ namespace Keepers.Core
                 // Светлячки: спасённые улетают, руны досыпаются, наверху появляются новые.
                 int flown = 0;
                 for (int g = CollectFlies(); g > 0; g = CollectFlies()) { flown += g; foreach (var kv in Gravity()) spawn[kv.Key] = kv.Value; }
-                if (flown > 0) { SpawnFlies(); msgs?.Add(flown > 1 ? $"Спасено светлячков: {flown}!" : "Светлячок спасён!"); }
+                if (flown > 0) { SpawnFlies(); msgs?.Add(flown > 1 ? Loc.T("msg.flies", flown) : Loc.T("msg.fly")); }
                 if (cascade == 3 && Has("eye")) PlaceSpecial(rand.Pick(new[] { "row", "col" }));
                 var stepFx = fx ?? new List<Fx>(); fx = new List<Fx>();
                 var popOut = pop.Where(id => !iceIds.Contains(id)).ToList(); popOut.AddRange(gone);
@@ -129,7 +129,7 @@ namespace Keepers.Core
                 if (Done()) break;
             }
             cnt.TryGetValue("maxCas", out var mc); cnt["maxCas"] = Math.Max(mc, cascade);
-            if (cascade >= 3) msgs?.Add($"Каскад ×{cascade}!");
+            if (cascade >= 3) msgs?.Add(Loc.T("msg.cascade", cascade));
             return steps;
         }
 
@@ -186,10 +186,10 @@ namespace Keepers.Core
                         else { for (int i = 0; i < H; i++) first.Add(new Cell(fx_ + d, i)); }
                     }
                     first = first.Where(c => Inside(c.x, c.y)).ToList();
-                    msgs.Add(dx != 0 ? "Сокол и Стрела: <em>три ряда сметены.</em>" : "Сокол и Стрела: <em>три столбца сметены.</em>");
+                    msgs.Add(Loc.T(dx != 0 ? "msg.falconarrow.rows" : "msg.falconarrow.cols"));
                 }
-                else if (other.sp == "falcon") { other.sp = "used"; first.AddRange(Ray(f1 ? x1 : x2, f1 ? y1 : y2, -dx, -dy)); msgs.Add("Два Сокола: <em>летят в разные стороны.</em>"); }
-                else msgs.Add(other.sp != null ? "Сокол уносит спецруну в полёт." : "Сокол летит, <em>сметая полосу рун.</em>");
+                else if (other.sp == "falcon") { other.sp = "used"; first.AddRange(Ray(f1 ? x1 : x2, f1 ? y1 : y2, -dx, -dy)); msgs.Add(Loc.T("msg.falcon2")); }
+                else msgs.Add(Loc.T(other.sp != null ? "msg.falcon.carry" : "msg.falcon"));
                 first.AddRange(joined);
             }
             else if (t1.sp != null && t2.sp != null && adj) first = ComboCells(t1, t2, x2, y2, msgs);
@@ -224,7 +224,7 @@ namespace Keepers.Core
             t1.sp = t2.sp = "used";
             void Row(int yy) { for (int i = 0; i < W; i++) o.Add(new Cell(i, yy)); }
             void Col(int xx) { for (int i = 0; i < H; i++) o.Add(new Cell(xx, i)); }
-            if (s == "star+star") { EachTile((t, xx, yy) => o.Add(new Cell(xx, yy))); msgs.Add("Звёздный Свет и Звёздный Свет! <em>Доска очищена.</em>"); }
+            if (s == "star+star") { EachTile((t, xx, yy) => o.Add(new Cell(xx, yy))); msgs.Add(Loc.T("msg.starstar")); }
             else if (s.Contains("star"))
             {
                 // Звёздный Свет копирует спецруну на все руны её цвета, и все они срабатывают.
@@ -236,12 +236,11 @@ namespace Keepers.Core
                     o.Add(new Cell(xx, yy));
                 });
                 preStep = TakeSnapshot();
-                string nm = osp == "row" || osp == "col" ? "Стрелами" : osp == "bomb" ? "Печатями" : osp == "falcon" ? "Соколами" : "спецрунами";
-                msgs.Add($"Звёздный Свет копирует спецруну: <em>все руны этого цвета стали {nm} и срабатывают!</em>");
+                msgs.Add(Loc.T(osp == "row" || osp == "col" ? "msg.starcopy.arrow" : osp == "bomb" ? "msg.starcopy.seal" : osp == "falcon" ? "msg.starcopy.falcon" : "msg.starcopy.other"));
             }
-            else if (s == "bomb+bomb") { for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) o.Add(new Cell(x + dx, y + dy)); msgs.Add("Две Печати: <em>взрыв 5×5.</em>"); }
-            else if (s.Contains("bomb")) { for (int d = -1; d <= 1; d++) { if (y + d >= 0 && y + d < H) Row(y + d); if (x + d >= 0 && x + d < W) Col(x + d); } msgs.Add("Стрела и Печать: <em>огненный крест!</em>"); }
-            else { Row(y); Col(x); msgs.Add("Две Стрелы: <em>ряд и столбец крестом.</em>"); }
+            else if (s == "bomb+bomb") { for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) o.Add(new Cell(x + dx, y + dy)); msgs.Add(Loc.T("msg.seal2")); }
+            else if (s.Contains("bomb")) { for (int d = -1; d <= 1; d++) { if (y + d >= 0 && y + d < H) Row(y + d); if (x + d >= 0 && x + d < W) Col(x + d); } msgs.Add(Loc.T("msg.arrowseal")); }
+            else { Row(y); Col(x); msgs.Add(Loc.T("msg.arrow2")); }
             return o.Where(c => Inside(c.x, c.y)).ToList();
         }
 
@@ -252,13 +251,13 @@ namespace Keepers.Core
             // Крысиные мины: каждый ход таймер −1, на нуле взрыв бьёт отряд.
             int boom = 0;
             EachTile((t, x, y) => { if (t.mine > 0 && --t.mine <= 0) { t.mine = 0; boom += L.mineDmg > 0 ? L.mineDmg : 12; booms.Add(new Cell(x, y)); } });
-            if (boom > 0) { party -= boom; strike = new Strike { dmg = boom, mine = true }; msgs.Add($"Крысиная мина взорвалась: <em>{boom} урона отряду.</em>"); }
+            if (boom > 0) { party -= boom; strike = new Strike { dmg = boom, mine = true }; msgs.Add(Loc.T("msg.mine", boom)); }
             // Котёл шаманки лечит врага каждый ход, пока цел.
             int pots = Count("pot");
-            if (pots > 0 && foeHp < foeMax) { double h = Math.Min(foeMax - foeHp, pots * (L.potHeal > 0 ? L.potHeal : 6)); foeHp += h; heal = h; msgs.Add($"Котёл булькает: враг <em>лечится на {h}</em>."); }
+            if (pots > 0 && foeHp < foeMax) { double h = Math.Min(foeMax - foeHp, pots * (L.potHeal > 0 ? L.potHeal : 6)); foeHp += h; heal = h; msgs.Add(Loc.T("msg.pot", h)); }
             if (armorT > 0) armorT--;
             // Корни растут каждые rootEvery ходов, пока цело Сердце древня.
-            if (Count("heart") > 0 && L.rootEvery > 0 && (++rootT) >= L.rootEvery) { rootT = 0; if (GrowRoot() != null) msgs.Add("Корни ползут дальше."); }
+            if (Count("heart") > 0 && L.rootEvery > 0 && (++rootT) >= L.rootEvery) { rootT = 0; if (GrowRoot() != null) msgs.Add(Loc.T("msg.roots")); }
             if (CheckEnd()) return;
             timer--;
             if (timer <= 0)
@@ -270,15 +269,15 @@ namespace Keepers.Core
                 {
                     shield--; strike.blocked = prev == null;
                     int c = CounterDmg(); foeHp -= c; strike.counter = c;
-                    msgs.Add($"{L.name} бьёт, но <em>щит Ника</em> держит удар, и Ник бьёт в ответ: <em>{c} урона</em>.");
+                    msgs.Add(Loc.T("msg.block", L.name, c));
                 }
-                else if (L.dmg != 0) { int d = JsMath.Round(L.dmg * (Has("skin") ? 0.75 : 1)); party -= d; strike.dmg += d; msgs.Add($"{L.name} наносит {d} урона."); }
-                if (L.armor > 0) { armorT = L.armor; msgs.Add($"{L.name} <em>закрывается бронёй</em>: {L.armor} хода её пробивает только слабость."); }
-                for (int i = 0; i < L.mineOnStrike; i++) if (PlaceMine() != null && i == 0) msgs.Add("Крыса-сапёр <em>подкладывает мину</em>.");
-                for (int i = 0; i < L.webOnStrike; i++) if (AddWeb() != null && i == 0) msgs.Add($"{L.name} <em>плетёт паутину</em>.");
-                for (int i = 0; i < L.bones; i++) if (PlaceObj(new Tile { bone = 1 }) != null && i == 0) msgs.Add($"{L.name} <em>поднимает кости</em>: руны мертвеют.");
+                else if (L.dmg != 0) { int d = JsMath.Round(L.dmg * (Has("skin") ? 0.75 : 1)); party -= d; strike.dmg += d; msgs.Add(Loc.T("msg.strike", L.name, d)); }
+                if (L.armor > 0) { armorT = L.armor; msgs.Add(Loc.T("msg.armor", L.name, L.armor)); }
+                for (int i = 0; i < L.mineOnStrike; i++) if (PlaceMine() != null && i == 0) msgs.Add(Loc.T("msg.mineplant"));
+                for (int i = 0; i < L.webOnStrike; i++) if (AddWeb() != null && i == 0) msgs.Add(Loc.T("msg.web", L.name));
+                for (int i = 0; i < L.bones; i++) if (PlaceObj(new Tile { bone = 1 }) != null && i == 0) msgs.Add(Loc.T("msg.bones", L.name));
                 if (L.boss == true) AddShadow();
-                for (int i = 0; i < L.freeze; i++) { var c = Freeze(1); if (c != null && i == 0) msgs.Add($"{L.name} <em>сковывает руну льдом.</em>"); }
+                for (int i = 0; i < L.freeze; i++) { var c = Freeze(1); if (c != null && i == 0) msgs.Add(Loc.T("msg.freeze", L.name)); }
             }
             PhaseCheck(msgs);
             if (L.spread == false) { }
@@ -289,7 +288,7 @@ namespace Keepers.Core
                 for (int i = 0; i < 1 + run.whisper / 2; i++) SpreadShadow();
             }
             if (CheckEnd()) return;
-            if (!HasMove()) { Shuffle(); msgs.Add("Руны перемешались: ходов не осталось."); }
+            if (!HasMove()) { Shuffle(); msgs.Add(Loc.T("msg.shuffle")); }
         }
 
         // Поворот босса: на заданной доле жизней он меняет слабость и правила.
@@ -307,8 +306,8 @@ namespace Keepers.Core
         public bool CheckEnd()
         {
             if (Done()) { status = "win"; return true; }
-            if (party <= 0) { status = "lose"; reason = "Отряд выбился из сил."; return true; }
-            if (moves <= 0) { status = "lose"; reason = L.goal == "flies" ? "Ходы закончились, не все светлячки спасены." : "Ходы закончились, враг ещё стоит."; return true; }
+            if (party <= 0) { status = "lose"; reason = Loc.T("reason.party"); return true; }
+            if (moves <= 0) { status = "lose"; reason = Loc.T(L.goal == "flies" ? "reason.flies" : "reason.moves"); return true; }
             return false;
         }
     }

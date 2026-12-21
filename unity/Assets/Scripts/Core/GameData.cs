@@ -23,6 +23,7 @@ namespace Keepers.Core
         public static GameData FromJson(string json)
         {
             var o = JObject.Parse(json);
+            Loc.Localize(o);
             var d = new GameData
             {
                 Raw = o,
