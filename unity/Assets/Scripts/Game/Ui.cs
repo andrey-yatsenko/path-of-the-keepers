@@ -7,29 +7,55 @@ namespace Keepers.Game
     public static class Ui
     {
         static Font font;
-        static Sprite circle, rounded;
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> made = new System.Collections.Generic.Dictionary<string, Sprite>();
 
         public static Font Font => font != null ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
-        /// <summary>Круг с мягким краем — заготовка для рун, пока нет нарисованного арта.</summary>
-        public static Sprite Circle => circle != null ? circle : (circle = MakeSprite(64, (x, y, s) =>
+        /* ---------- Фигуры, нарисованные кодом: белые, цвет задаёт Image.color ---------- */
+        static Sprite Once(string key, int size, System.Func<float, float, float> alpha, float border = 0)
         {
-            float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(s / 2f, s / 2f));
-            return Mathf.Clamp01(s / 2f - 1 - d);
-        }));
+            if (made.TryGetValue(key, out var s) && s != null) return s;
+            return made[key] = MakeSprite(size, (x, y, n) => alpha((x + 0.5f) / n * 2 - 1, (y + 0.5f) / n * 2 - 1), Vector4.one * border);
+        }
 
-        /// <summary>Скруглённый прямоугольник для панелей и кнопок (9-slice).</summary>
-        public static Sprite Rounded => rounded != null ? rounded : (rounded = MakeSprite(32, (x, y, s) =>
+        static float Edge(float d, float px) => Mathf.Clamp01(d * px); // d — расстояние внутрь фигуры, px — пикселей на единицу
+
+        public static Sprite Circle => Once("circle", 128, (x, y) => Edge(0.97f - Mathf.Sqrt(x * x + y * y), 64));
+        public static Sprite Glow => Once("glow", 128, (x, y) => { float k = Mathf.Clamp01(1 - Mathf.Sqrt(x * x + y * y)); return k * k; });
+        public static Sprite Ring => Once("ring", 256, (x, y) => { float r = Mathf.Sqrt(x * x + y * y); return Mathf.Min(Edge(0.98f - r, 128), Edge(r - 0.84f, 128)); });
+        public static Sprite Shock => Once("shock", 128, (x, y) => { float r = Mathf.Sqrt(x * x + y * y); return Mathf.Clamp01(1 - Mathf.Abs(r - 0.8f) / 0.18f); });
+        public static Sprite Leaf => Once("leaf", 64, (x, y) => Edge(0.42f * (1 - y * y) - Mathf.Abs(x), 32));
+        public static Sprite Shard => Once("shard", 64, (x, y) => Edge(Mathf.Min(0.85f - Mathf.Abs(x) * 1.3f - Mathf.Abs(y + x * 0.35f), 0.6f), 32));
+        public static Sprite Spark => Once("spark", 64, (x, y) => Mathf.Clamp01((0.16f - Mathf.Abs(x * y)) * 9 - (x * x + y * y) * 1.45f));
+        public static Sprite Star => Once("star", 128, (x, y) =>
         {
-            float r = 10, cx = Mathf.Clamp(x + 0.5f, r, s - r), cy = Mathf.Clamp(y + 0.5f, r, s - r);
-            return Mathf.Clamp01(r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy)) + 0.5f);
-        }, new Vector4(12, 12, 12, 12)));
+            float a = Mathf.Repeat(Mathf.Atan2(x, y) / (2 * Mathf.PI) * 5 + 0.5f, 1) - 0.5f, r = Mathf.Sqrt(x * x + y * y);
+            return Edge(Mathf.Lerp(0.96f, 0.44f, Mathf.Abs(a) * 2) - r, 40);
+        });
+        /// <summary>Луч: ярче к середине по высоте, мягкие концы.</summary>
+        public static Sprite Beam => Once("beam", 128, (x, y) => Mathf.Pow(1 - Mathf.Abs(y), 2) * Mathf.Clamp01((1 - Mathf.Abs(x)) * 8));
+        /// <summary>Затемнение (или покраснение) краёв экрана.</summary>
+        public static Sprite Vignette => Once("vignette", 128, (x, y) => Mathf.Clamp01(Mathf.Pow(Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)), 5) * 0.7f + (x * x + y * y) * 0.15f));
+        /// <summary>След когтя: тонкий, с острыми концами.</summary>
+        public static Sprite Claw => Once("claw", 128, (x, y) => Edge(0.13f * (1 - x * x) - Mathf.Abs(y - 0.18f * (1 - x * x)), 64));
+        public static Sprite FadeUp => Once("fadeup", 64, (x, y) => (1 - y) / 2);
+
+        static float RoundBox(float x, float y, float r) // на квадрате 96 px, радиус в px
+        {
+            float dx = Mathf.Max(Mathf.Abs(x) * 48 - (48 - r), 0), dy = Mathf.Max(Mathf.Abs(y) * 48 - (48 - r), 0);
+            return r - Mathf.Sqrt(dx * dx + dy * dy);
+        }
+        /// <summary>Скруглённый прямоугольник для панелей и кнопок (9-slice).</summary>
+        public static Sprite Rounded => Once("rounded", 96, (x, y) => Mathf.Clamp01(RoundBox(x, y, 26)), 30);
+        /// <summary>Рамка той же формы.</summary>
+        public static Sprite Outline => Once("outline", 96, (x, y) => { float d = RoundBox(x, y, 26); return Mathf.Min(Mathf.Clamp01(d), Mathf.Clamp01(4 - d)); }, 30);
 
         static Sprite MakeSprite(int s, System.Func<int, int, int, float> alpha, Vector4 border = default)
         {
             var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            tex.hideFlags = HideFlags.HideAndDontSave;
             var px = new Color32[s * s];
             for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) px[y * s + x] = new Color(1, 1, 1, alpha(x, y, s));
             tex.SetPixels32(px); tex.Apply();
@@ -55,7 +81,8 @@ namespace Keepers.Game
         {
             var img = Rect(name, parent).gameObject.AddComponent<Image>();
             img.color = c; img.sprite = s;
-            if (s == rounded && s != null) img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+            if (s != null && s.border != Vector4.zero) img.type = Image.Type.Sliced;
             return img;
         }
 
@@ -69,14 +96,28 @@ namespace Keepers.Game
             return t;
         }
 
+        /// <summary>Тень под текстом: читается на любом фоне.</summary>
+        public static Text Shade(this Text t, float d = 2)
+        {
+            var s = t.gameObject.AddComponent<Shadow>(); s.effectColor = new Color(0, 0, 0, 0.7f); s.effectDistance = new Vector2(d, -d);
+            return t;
+        }
+
+        /// <summary>Рамка поверх панели.</summary>
+        public static Image Frame(this Image panel, Color c)
+        {
+            var f = Img("Frame", panel.transform, c, Outline); f.rectTransform.Place(0, 0, 1, 1); return f;
+        }
+
         public static Button Btn(string name, Transform parent, string text, Color bg, System.Action onClick, int size = 34)
         {
             var img = Img(name, parent, bg, Rounded);
-            img.type = Image.Type.Sliced;
+            img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
             b.onClick.AddListener(() => onClick());
             var l = Label("Text", img.transform, text, size, Color.white);
             l.rectTransform.Place(0.04f, 0.04f, 0.96f, 0.96f);
+            l.Shade();
             return b;
         }
     }

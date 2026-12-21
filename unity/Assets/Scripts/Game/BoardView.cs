@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using Keepers.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Keepers.Game
+{
+    /// <summary>
+    /// Доска: у каждой руны (Tile.id) свой живой вид, поэтому обмен, падение и взрыв анимируются.
+    /// Всё размечено в долях доски (якоря), так что размер экрана не важен.
+    /// </summary>
+    public sealed class BoardView : MonoBehaviour
+    {
+        public enum Move { Fall, Swap, Instant }
+
+        sealed class TileView
+        {
+            public RectTransform rt, body; public Image gem, dim, sp, ice, root, mine; public Text num;
+            public int id, cx, cy; public string key, kind;
+            public float x, y, fx, fy, t, dur; public bool moving, fall;
+            public float land = 1, born = 1, pop = -1, bump = 1, delay;
+        }
+
+        const float PopTime = 0.2f;
+        static readonly Color CellColor = new Color(0.035f, 0.075f, 0.055f, 0.92f), CellAlt = new Color(0.055f, 0.105f, 0.08f, 0.92f);
+
+        int W, H;
+        RectTransform rect, tilesRt;
+        Image[,] cell, shade, web; float[,] shadeA, webA;
+        Image cursor;
+        readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
+        readonly List<int> dead = new List<int>();
+        Cell? selected; Cell? hintA, hintB; float hintT;
+
+        /// <summary>Руна стала спецруной или появилась новая: координаты клетки и стихия.</summary>
+        public Action<int, int, int> onMade;
+
+        public void Build(int w, int h, BattleView view)
+        {
+            W = w; H = h; rect = (RectTransform)transform;
+            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W];
+            var cells = Ui.Rect("Cells", rect); cells.Place(0, 0, 1, 1);
+            tilesRt = Ui.Rect("Tiles", rect); tilesRt.Place(0, 0, 1, 1); tilesRt.gameObject.AddComponent<RectMask2D>();
+            var top = Ui.Rect("Overlays", rect); top.Place(0, 0, 1, 1);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    var c = Ui.Img($"Cell{x}_{y}", cells, (x + y) % 2 == 0 ? CellColor : CellAlt, Ui.Rounded); Put(c.rectTransform, x, y, 3); c.pixelsPerUnitMultiplier = 1.3f;
+                    c.raycastTarget = true; cell[y, x] = c;
+                    var inp = c.gameObject.AddComponent<CellInput>(); inp.x = x; inp.y = y; inp.view = view;
+                    web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
+                    shade[y, x] = Ui.Img("Shadow", top, Color.white); Art.Set(shade[y, x], "Obj/shadow", Ui.Rounded, new Color(0.18f, 0.05f, 0.25f)); Put(shade[y, x].rectTransform, x, y, 0); shade[y, x].enabled = false;
+                }
+            cursor = Ui.Img("Cursor", top, new Color(1, 0.85f, 0.4f), Ui.Outline); cursor.pixelsPerUnitMultiplier = 0.75f; cursor.enabled = false;
+        }
+
+        void Put(RectTransform r, float x, float y, float pad)
+        {
+            r.anchorMin = new Vector2(x / W, 1 - (y + 1) / H); r.anchorMax = new Vector2((x + 1) / W, 1 - y / H);
+            r.offsetMin = Vector2.one * pad; r.offsetMax = Vector2.one * -pad;
+        }
+
+        public Component CellAt(int x, int y) => cell[Mathf.Clamp(y, 0, H - 1), Mathf.Clamp(x, 0, W - 1)];
+        public float CellSize => rect.rect.width / W;
+
+        public void Clear()
+        {
+            foreach (var t in tiles.Values) Destroy(t.rt.gameObject);
+            tiles.Clear(); Select(null); Hint(null, null);
+            Array.Clear(shadeA, 0, shadeA.Length); Array.Clear(webA, 0, webA.Length);
+        }
+
+        /// <summary>Приводит доску к снимку. Возвращает, сколько секунд займёт движение.</summary>
+        public float Show(Snapshot s, Move mode)
+        {
+            if (s == null) return 0;
+            float longest = 0; var seen = new HashSet<int>();
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    shadeA[y, x] = s.shadow[y, x] ? 1 : 0; webA[y, x] = s.web[y, x] > 0 ? 1 : 0;
+                    var t = s.board[y, x]; if (t == null) continue;
+                    seen.Add(t.id);
+                    bool isNew = !tiles.TryGetValue(t.id, out var v);
+                    if (isNew)
+                    {
+                        v = Create(t.id); tiles[t.id] = v; v.x = x;
+                        if (s.spawn.TryGetValue(t.id, out var from)) v.y = Mathf.Min(from, y);
+                        else { v.y = y; if (mode != Move.Instant) { v.born = 0; if (t.sp != null) onMade?.Invoke(x, y, t.c); } }
+                    }
+                    string key = $"{t.c}:{t.sp}:{t.ice}:{t.rock}:{t.pot}:{t.heart}:{t.bone}:{t.fly}:{t.mine}:{t.root}";
+                    if (v.key != key)
+                    {
+                        if (!isNew && mode != Move.Instant) { v.bump = 0; if (t.sp != null && v.kind != t.sp) onMade?.Invoke(x, y, t.c); }
+                        v.key = key; v.kind = t.sp; Paint(v, t);
+                    }
+                    v.pop = -1; v.cx = x; v.cy = y;
+                    if (mode == Move.Instant) { v.x = x; v.y = y; v.moving = false; }
+                    else if (v.moving || v.x != x || v.y != y)
+                    {
+                        float dist = Mathf.Abs(y - v.y) + Mathf.Abs(x - v.x);
+                        v.fx = v.x; v.fy = v.y; v.t = 0; v.moving = true; v.fall = mode == Move.Fall && v.x == x && y > v.y;
+                        v.dur = v.fall ? 0.13f + 0.085f * Mathf.Sqrt(dist) * 1.35f : mode == Move.Swap ? 0.17f : 0.3f;
+                        v.delay = v.fall ? 0.012f * x : 0;
+                        longest = Mathf.Max(longest, v.dur + v.delay);
+                    }
+                    Place(v);
+                }
+            dead.Clear();
+            foreach (var kv in tiles) if (!seen.Contains(kv.Key)) dead.Add(kv.Key);
+            foreach (int id in dead) { Destroy(tiles[id].rt.gameObject); tiles.Remove(id); }
+            return longest;
+        }
+
+        public bool TryFind(int id, out int x, out int y, out int c)
+        {
+            x = y = 0; c = -1;
+            if (!tiles.TryGetValue(id, out var v)) return false;
+            x = v.cx; y = v.cy; c = int.Parse(v.key.Substring(0, v.key.IndexOf(':'))); return true;
+        }
+
+        public void Pop(int id) { if (tiles.TryGetValue(id, out var v)) v.pop = 0; }
+        public void Bump(int x, int y) { foreach (var v in tiles.Values) if (v.cx == x && v.cy == y) v.bump = 0; }
+
+        public void Select(Cell? c)
+        {
+            selected = c; cursor.enabled = c != null;
+            if (c is Cell s) Put(cursor.rectTransform, s.x, s.y, -2);
+        }
+
+        /// <summary>Подсказка хода: две руны покачиваются друг к другу.</summary>
+        public void Hint(Cell? a, Cell? b) { hintA = a; hintB = b; hintT = 0; }
+
+        TileView Create(int id)
+        {
+            var v = new TileView { id = id, rt = Ui.Rect("Tile", tilesRt) };
+            v.body = Ui.Rect("Body", v.rt); v.body.Place(0.06f, 0.06f, 0.94f, 0.94f);
+            Image Layer(string n, float pad) { var im = Ui.Img(n, v.body, Color.white); im.rectTransform.Place(pad, pad, 1 - pad, 1 - pad); im.enabled = false; return im; }
+            v.gem = Layer("Gem", 0); v.dim = Layer("Dim", 0); v.sp = Layer("Special", -0.03f); v.mine = Layer("Mine", 0); v.root = Layer("Root", -0.08f); v.ice = Layer("Ice", -0.06f);
+            v.mine.rectTransform.Place(0.5f, 0.5f, 1.05f, 1.05f);
+            v.num = Ui.Label("Num", v.body, "", 34, Color.white, TextAnchor.LowerRight); v.num.fontStyle = FontStyle.Bold; v.num.rectTransform.Place(0.3f, -0.04f, 1, 0.42f); v.num.Shade();
+            return v;
+        }
+
+        static void Layer(Image im, bool on, string path, Sprite fb, Color c) { im.enabled = on; if (on) Art.Set(im, path, fb, c); else im.sprite = null; }
+
+        static void Paint(TileView v, Tile t)
+        {
+            v.gem.enabled = true; string obj = Battle.Obj(t); int n = 0;
+            if (obj != null)
+            {
+                Art.Set(v.gem, "Obj/" + (obj == "rock" && t.rock == 1 && Art.Get("Obj/rock1") != null ? "rock1" : obj), Ui.Rounded, new Color(0.45f, 0.4f, 0.35f));
+                n = Mathf.Max(t.pot, t.heart);
+            }
+            else if (t.sp == "star") Art.Set(v.gem, "Specials/star", Ui.Star, new Color(1, 0.92f, 0.6f));
+            else Art.Gem(v.gem, t.c);
+            Layer(v.dim, t.sp == "falcon", "Gems/gem_dim_any", Ui.Circle, new Color(0, 0, 0, 0.45f));
+            Layer(v.sp, t.sp == "row" || t.sp == "col" || t.sp == "bomb" || t.sp == "falcon", "Specials/" + t.sp, Ui.Spark, new Color(1, 0.92f, 0.6f));
+            Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f));
+            Layer(v.root, t.root > 0, "Obj/root", Ui.Shock, new Color(0.4f, 0.25f, 0.1f));
+            Layer(v.mine, t.mine > 0, "Obj/mine", Ui.Circle, new Color(0.1f, 0.1f, 0.1f));
+            if (t.mine > 0) n = t.mine;
+            v.num.text = n > 0 ? n.ToString() : ""; v.num.color = t.mine > 0 && t.mine <= 2 ? new Color(1, 0.45f, 0.3f) : Color.white;
+        }
+
+        void Place(TileView v)
+        {
+            v.rt.anchorMin = new Vector2(v.x / W, 1 - (v.y + 1) / H); v.rt.anchorMax = new Vector2((v.x + 1) / W, 1 - v.y / H);
+            v.rt.offsetMin = v.rt.offsetMax = Vector2.zero;
+        }
+
+        void Update()
+        {
+            if (cell == null) return;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time; hintT += dt;
+            foreach (var v in tiles.Values)
+            {
+                if (v.moving)
+                {
+                    v.t += dt; float k = Mathf.Clamp01((v.t - v.delay) / v.dur), e = v.fall ? Mathf.Pow(k, 1.7f) : Ease.InOut(k);
+                    v.x = Mathf.Lerp(v.fx, v.cx, e); v.y = Mathf.Lerp(v.fy, v.cy, e);
+                    if (k >= 1) { v.moving = false; v.x = v.cx; v.y = v.cy; if (v.fall) v.land = 0; }
+                    Place(v);
+                }
+                var s = Vector3.one; var off = Vector2.zero;
+                if (v.land < 1) { v.land = Mathf.Min(1, v.land + dt / 0.22f); float q = Mathf.Sin(v.land * Mathf.PI) * (1 - v.land * 0.5f); s = new Vector3(1 + 0.13f * q, 1 - 0.17f * q, 1); off.y = -0.06f * q; }
+                if (v.born < 1) { v.born = Mathf.Min(1, v.born + dt / 0.26f); s *= Mathf.Max(0.01f, Ease.Back(v.born)); }
+                if (v.bump < 1) { v.bump = Mathf.Min(1, v.bump + dt / 0.28f); s *= 1 + 0.24f * Mathf.Sin(v.bump * Mathf.PI); }
+                if (v.pop >= 0) { v.pop = Mathf.Min(1, v.pop + dt / PopTime); s *= v.pop < 0.3f ? 1 + 0.6f * v.pop : Mathf.Max(0.001f, 1.18f * (1 - Ease.In((v.pop - 0.3f) / 0.7f))); }
+                else if (selected is Cell c && c.x == v.cx && c.y == v.cy) s *= 1.06f + 0.05f * Mathf.Sin(now * 9);
+                else if (hintA is Cell a && hintB is Cell b && (a.x == v.cx && a.y == v.cy || b.x == v.cx && b.y == v.cy))
+                {
+                    float cyc = Mathf.Repeat(hintT, 1.6f), w = cyc < 0.8f ? Mathf.Sin(cyc / 0.8f * Mathf.PI * 2) * 0.09f : 0;
+                    bool first = a.x == v.cx && a.y == v.cy; int sx = (b.x - a.x) * (first ? 1 : -1), sy = (b.y - a.y) * (first ? 1 : -1);
+                    off += new Vector2(sx, -sy) * Mathf.Abs(w); s *= 1 + Mathf.Abs(w) * 0.9f;
+                }
+                if (v.sp.enabled) v.sp.rectTransform.localScale = Vector3.one * (1 + 0.04f * Mathf.Sin(now * 3.5f + v.id));
+                v.body.localScale = s; v.body.anchoredPosition = off * CellSize;
+            }
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    Approach(shade[y, x], shadeA[y, x] * (0.88f + 0.12f * Mathf.Sin(now * 1.7f + x * 1.3f + y * 2.1f)), dt);
+                    Approach(web[y, x], webA[y, x], dt);
+                }
+            if (cursor.enabled) { var c = cursor.color; c.a = 0.75f + 0.25f * Mathf.Sin(now * 8); cursor.color = c; }
+        }
+
+        static void Approach(Image im, float a, float dt)
+        {
+            if (!im.enabled && a <= 0) return;
+            var c = im.enabled ? im.color : new Color(im.color.r, im.color.g, im.color.b, 0);
+            c.a = Mathf.MoveTowards(c.a, a, dt * 3.5f); im.color = c; im.enabled = c.a > 0.001f;
+        }
+    }
+}

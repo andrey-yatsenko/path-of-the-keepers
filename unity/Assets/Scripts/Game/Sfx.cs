@@ -9,10 +9,11 @@ namespace Keepers.Game
     public sealed class Sfx : MonoBehaviour
     {
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-        AudioSource src;
+        readonly AudioSource[] pool = new AudioSource[8]; // у каждого звука своя высота, поэтому источников несколько
+        int next;
         public bool muted;
 
-        void Awake() { src = gameObject.AddComponent<AudioSource>(); src.playOnAwake = false; }
+        void Awake() { for (int i = 0; i < pool.Length; i++) { pool[i] = gameObject.AddComponent<AudioSource>(); pool[i].playOnAwake = false; } }
 
         AudioClip Clip(string file)
         {
@@ -30,6 +31,7 @@ namespace Keepers.Game
             float v = e["v"] != null ? (float)e["v"] : 0.6f;
             float rate = e["rate"] != null ? (float)e["rate"] : 1f;
             float jit = e["jit"] != null ? (float)e["jit"] : 0f;
+            var src = pool[next = (next + 1) % pool.Length];
             src.pitch = rate * pitch * (1 + Random.Range(-jit, jit));
             src.PlayOneShot(clip, v);
         }

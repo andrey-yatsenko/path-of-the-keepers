@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Keepers.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,26 +8,18 @@ using UnityEngine.UI;
 namespace Keepers.Game
 {
     /// <summary>
-    /// Первый играбельный экран в Unity: глава за главой, бой на доске 7×8, герои, Реликвия, бустеры, звуки.
-    /// Вся логика — в Keepers.Core (та же, что в браузере); здесь только показ и ввод.
-    /// Арт пока заготовочный (круги и значки), анимация — смена шагов каскада.
+    /// Экран боя: ход игры и порядок анимаций. Правила — в Keepers.Core, вид рун — в BoardView,
+    /// частицы и лучи — в Vfx, сборка интерфейса — в BattleView.Layout.cs.
     /// </summary>
-    public sealed class BattleView : MonoBehaviour
+    public sealed partial class BattleView : MonoBehaviour
     {
-        const float StepDelay = 0.2f;
         static readonly string[] Tracks = { "chapter1", "chapter2", "chapter3" };
+        const float ShotTime = 0.34f, HintAfter = 7f;
 
-        Battle b; Run run; Sfx sfx;
-        bool busy, hammerMode;
+        Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
+        bool busy, hammerMode, hinted;
         Cell? selected;
-
-        RectTransform root, boardRt;
-        Image[,] gem, over; Text[,] glyph; Image[,] slot;
-        Text title, foeName, foeInfo, foeHpText, movesText, partyText, msgText, relicText;
-        Image foeHpFill, partyFill, foeFace, relicFill;
-        readonly List<Button> heroBtn = new List<Button>(); readonly List<Text> heroTxt = new List<Text>(); readonly List<Image> heroFill = new List<Image>();
-        readonly Dictionary<string, Text> boostTxt = new Dictionary<string, Text>();
-        GameObject resultPanel; Text resultTitle, resultText; Button resultMain, resultExtra;
+        double shownHp; int shownParty; float idle; int flying;
 
         string Track { get => PlayerPrefs.GetString("keepers.track", "chapter1"); set => PlayerPrefs.SetString("keepers.track", value); }
         int LevelIx { get => PlayerPrefs.GetInt("keepers.level", 0); set => PlayerPrefs.SetInt("keepers.level", value); }
@@ -46,19 +37,27 @@ namespace Keepers.Game
             run = Battle.NewRun(null, Track, LevelIx);
             run.partyHp = partyHp;
             b = new Battle(run, new Upgrades(), Rng.FromTime());
-            busy = false; hammerMode = false; selected = null;
+            busy = false; hammerMode = false; flying = 0; Deselect();
             resultPanel.SetActive(false);
             var L = b.L;
+            Art.Set(bg, "Bg/" + Track, null, new Color(0.07f, 0.12f, 0.09f));
             title.text = $"{ChapterTitle()} · {LevelIx + 1}/{Db.D.Track(Track).Count}";
-            foeName.text = L.name;
-            foeFace.color = Ui.Hex(L.body ?? "#6b5a33");
-            string goal = L.goal == "flies" ? $"Цель: спасти {L.flies} светлячков" : "Цель: победить врага";
-            string weak = L.weak.HasValue ? $" · слабость: {Db.D.Heroes[L.weak.Value].name} ({ColorName(L.weak.Value)} ×2)" : "";
-            foeInfo.text = goal + weak;
-            Say(L.teach != null ? (string)L.teach["text"] : "Собери три в ряд — руны бьют врага.");
-            if (L.boss == true) sfx.Play("roar");
-            Render(b.TakeSnapshot()); Hud();
+            Art.Set(foeFace, "Portraits/" + L.art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
+            foeFace.rectTransform.localScale = Vector3.one; foeFace.color = Color.white;
+            foeRing.color = L.boss == true ? new Color(0.95f, 0.35f, 0.2f) : Gold;
+            Say(L.teach != null ? (string)L.teach["text"] : "Собери три в ряд: руны бьют врага.");
+            shownHp = b.foeHp; shownParty = b.party;
+            foeBar.Reset(); partyBar.Reset(); relicBar.Reset();
+            board.Clear();
+            var s = b.TakeSnapshot();
+            // Вступление: руны ссыпаются на доску.
+            for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
+            StartCoroutine(Intro(board.Show(s, BoardView.Move.Fall)));
+            Hud();
+            if (L.boss == true) { sfx.Play("roar"); Banner(L.name, new Color(1, 0.45f, 0.3f)); }
         }
+
+        IEnumerator Intro(float wait) { busy = true; yield return new WaitForSeconds(wait); busy = false; Hud(); }
 
         string ChapterTitle()
         {
@@ -68,108 +67,312 @@ namespace Keepers.Game
 
         static string ColorName(int c) => (string)Db.D.Raw["colors"][c]["name"];
 
+        void Deselect() { selected = null; board.Select(null); Touch(); }
+        void Touch() { idle = 0; if (hinted) { hinted = false; board.Hint(null, null); } }
+
         public void OnSwipe(int x, int y, int dx, int dy)
         {
-            if (busy || b.status != "play") return;
-            selected = null;
+            if (busy || b.status != "play" || hammerMode) return;
+            Deselect();
             TrySwap(new Cell(x, y), new Cell(x + dx, y + dy));
         }
 
         public void OnTap(int x, int y)
         {
             if (busy || b.status != "play") return;
-            var c = new Cell(x, y);
-            if (hammerMode) { hammerMode = false; var r = b.Hammer(c); if (r != null) { sfx.Play("bomb"); StartCoroutine(PlayResult(r)); } Hud(); return; }
+            var c = new Cell(x, y); Touch();
+            if (hammerMode)
+            {
+                hammerMode = false; Clean();
+                var r = b.Hammer(c);
+                if (r != null) { sfx.Play("bomb"); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 2.4f); vfx.Shake(boardFrame, 12); StartCoroutine(PlayResult(r, null, false)); }
+                Hud(); return;
+            }
             if (selected is Cell s)
             {
-                selected = null; Highlight(null);
+                Deselect();
                 if (s.x == x && s.y == y) return;
                 if (b.free || Mathf.Abs(s.x - x) + Mathf.Abs(s.y - y) == 1) { TrySwap(s, c); return; }
             }
-            selected = c; Highlight(c);
+            selected = c; board.Select(c); sfx.Play("click");
         }
+
+        /// <summary>События прошлого хода не должны проиграться ещё раз.</summary>
+        void Clean() { b.strike = null; b.heal = 0; b.booms.Clear(); }
 
         void TrySwap(Cell a, Cell c)
         {
             if (!b.Inside(c.x, c.y)) return;
+            Clean();
             var r = b.Swap(a, c);
-            if (!r.ok) { sfx.Play("bad"); if (r.swapped != null) StartCoroutine(Bounce(r)); return; }
+            if (!r.ok)
+            {
+                sfx.Play("bad");
+                if (r.swapped != null) StartCoroutine(Bounce(r)); else board.Bump(a.x, a.y);
+                return;
+            }
             sfx.Play("swap");
-            StartCoroutine(PlayResult(r));
+            StartCoroutine(PlayResult(r, null, true));
         }
 
         IEnumerator Bounce(ActionResult r)
         {
-            busy = true; Render(r.swapped); yield return new WaitForSeconds(0.15f); Render(r.back); busy = false;
+            busy = true;
+            yield return new WaitForSeconds(board.Show(r.swapped, BoardView.Move.Swap));
+            yield return new WaitForSeconds(board.Show(r.back, BoardView.Move.Swap));
+            busy = false;
         }
 
         void UseHero(int i)
         {
-            if (busy) return;
-            var r = b.UseHero(i); if (r == null) return;
+            if (busy || b.status != "play") return;
+            Clean(); var r = b.UseHero(i); if (r == null) return;
+            Deselect();
             sfx.Play("hero"); if (i == 2) sfx.Play("magic");
-            StartCoroutine(PlayResult(r));
+            var h = heroes[i]; var at = vfx.At(h.face);
+            vfx.Shock(at, Elem.Bright(i), 330); vfx.Burst(at, i, 14);
+            vfx.Tween(h.card, 0.4f, t => h.card.localScale = Vector3.one * (1 + 0.14f * Mathf.Sin(t * Mathf.PI)));
+            Banner(Db.D.Heroes[i].name + "!", Elem.Bright(i));
+            StartCoroutine(PlayResult(r, h.face, false, i));
         }
 
         void UseRelic()
         {
             if (busy) return;
-            var r = b.UseRelic(); if (r == null) return;
-            sfx.Play("relic2"); StartCoroutine(PlayResult(r));
+            Clean(); var r = b.UseRelic(); if (r == null) return;
+            Deselect(); sfx.Play("relic");
+            vfx.Flash(null, new Color(1, 0.9f, 0.6f, 0.55f), 0.5f); vfx.Shock(vfx.At(boardFrame), Gold, 1300); vfx.Shake(boardFrame, 16, 0.45f);
+            StartCoroutine(PlayResult(r, relicIcon, false, 4));
         }
 
         void UseBooster(string id)
         {
             if (busy || !b.CanBoost(id)) return;
-            if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? "Молот: коснись клетки." : ""); return; }
-            var r = b.UseBooster(id); if (r == null) return;
-            sfx.Play("made"); StartCoroutine(PlayResult(r));
+            Deselect();
+            if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? "Молот: коснись клетки." : ""); Hud(); return; }
+            Clean(); var r = b.UseBooster(id); if (r == null) return;
+            sfx.Play("made"); vfx.Shock(vfx.At(boosts[id].button), Gold, 260);
+            StartCoroutine(PlayResult(r, null, false));
         }
 
-        IEnumerator PlayResult(ActionResult r)
+        /* ---------- Порядок анимаций ---------- */
+        Vector2 CellPos(int x, int y) => vfx.At(board.CellAt(x, y));
+
+        IEnumerator PlayResult(ActionResult r, Component from, bool swap, int elem = 4)
         {
-            busy = true;
-            foreach (var st in r.steps)
+            busy = true; movesText.text = Mathf.Max(0, b.moves).ToString(); Buttons();
+            // Удары умений и Реликвии летят от героя.
+            for (int k = 0; k < r.hits.Count && from != null; k++) Shoot(vfx.At(from), elem, r.hits[k], b.L.weak == elem, k * 0.11f, 62);
+            if (r.hits.Count > 0) yield return new WaitForSeconds(0.2f);
+
+            for (int i = 0; i < r.steps.Count; i++)
             {
-                if (st.pop.Count > 0) sfx.Play("pop", 1 + 0.07f * Mathf.Max(0, st.cascade - 1));
-                foreach (var f in st.fx ?? new List<Fx>())
-                    sfx.Play(f.sp == "row" || f.sp == "col" || f.sp == "jeff" ? "arrow" : f.sp);
-                if (st.cracked.Any(c => c.kind == "ice")) sfx.Play(st.cracked.Any(c => c.kind == "ice" && c.left == 0) ? "ice" : "icehit");
-                if (st.dmg > 0) sfx.Play(st.dmg >= 40 ? "hitbig" : "hit");
-                Render(st.snap); Hud();
-                yield return new WaitForSeconds(StepDelay);
+                var st = r.steps[i];
+                bool act = st.pop.Count > 0 || st.cracked.Count > 0 || st.flown > 0;
+                if (act) yield return new WaitForSeconds(Explode(st));
+                float d = board.Show(st.snap, i == 0 && swap ? BoardView.Move.Swap : BoardView.Move.Fall);
+                if (st.convert) { sfx.Play("made"); d = Mathf.Max(d, 0.35f); }
+                yield return new WaitForSeconds(d + (act ? 0.05f : 0));
             }
-            if (b.strike != null)
+            // Ждём, пока долетят снаряды.
+            for (float w = 0; flying > 0 && w < 1.5f; w += Time.deltaTime) yield return null;
+
+            if (b.heal > 0) { vfx.Number(vfx.At(foeFace), "+" + Mathf.RoundToInt((float)b.heal), new Color(0.5f, 1, 0.5f), 60); sfx.Play("bubble"); shownHp += b.heal; Hud(); yield return new WaitForSeconds(0.25f); }
+            if (b.strike != null) yield return FoeStrike(b.strike);
+
+            yield return new WaitForSeconds(board.Show(b.TakeSnapshot(), BoardView.Move.Fall));
+            if (shownParty < b.party) { vfx.Number(vfx.At(partyBar.root), "+" + (b.party - shownParty), new Color(0.55f, 1, 0.6f), 54); vfx.Burst(vfx.At(partyBar.root), 3, 10); }
+            shownHp = b.foeHp; shownParty = b.party;
+            if (r.msgs.Count > 0) Say(string.Join(" ", r.msgs.Skip(Mathf.Max(0, r.msgs.Count - 2))));
+            busy = false; Touch(); Hud();
+            if (b.status != "play") { busy = true; yield return Finish(); }
+        }
+
+        /// <summary>Взрыв одного шага каскада. Возвращает паузу до падения рун.</summary>
+        float Explode(Step st)
+        {
+            float wait = 0.2f;
+            if (st.pop.Count > 0) sfx.Play("pop", 1 + 0.07f * Mathf.Clamp(st.cascade - 1, 0, 6));
+            foreach (string sp in st.fx.Select(f => f.sp == "row" || f.sp == "col" || f.sp == "jeff" ? "arrow" : f.sp).Distinct()) sfx.Play(sp);
+            foreach (var f in st.fx) wait = Mathf.Max(wait, FxOf(f));
+
+            foreach (var kind in st.cracked.Select(c => c.kind).Distinct())
             {
-                sfx.Play(b.strike.blocked ? "block" : "claw");
-                yield return Shake();
+                bool gone = st.cracked.Any(c => c.kind == kind && c.left == 0);
+                sfx.Play(kind == "ice" ? (gone ? "ice" : "icehit") : kind == "web" || kind == "root" ? kind : kind == "heart" && gone ? "heart" : gone ? "rockbreak" : "rockhit");
             }
-            if (r.msgs.Count > 0) Say(r.msgs.Last());
-            Render(b.TakeSnapshot()); Hud();
-            busy = false;
-            if (b.status != "play") ShowResult();
+            foreach (var c in st.cracked)
+            {
+                vfx.Burst(CellPos(c.x, c.y), c.kind == "ice" ? Elem.Frost : c.kind == "web" ? 4 : c.kind == "root" ? 0 : 1, c.left == 0 ? 12 : 6);
+                board.Bump(c.x, c.y);
+            }
+
+            int orbs = 0; var by = new int[5]; var from = Vector2.zero;
+            foreach (int id in st.pop)
+            {
+                if (!board.TryFind(id, out int x, out int y, out int c)) continue;
+                var at = CellPos(x, y); board.Pop(id);
+                vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.7f);
+                vfx.Burst(at, c, st.pop.Count > 14 ? 3 : 6);
+                if (c < 0) continue;
+                by[c]++; from += at;
+                if (b.L.heroes != false && orbs++ < 9)
+                {
+                    var h = heroes[c];
+                    vfx.Shot(at, vfx.At(h.face), Elem.Bright(c), 30, 0.42f, () => h.Pulse(), 0.05f + orbs * 0.02f, false);
+                }
+            }
+            int n = by.Sum();
+            if (st.dmg > 0 && b.L.goal != "flies" && n > 0)
+            {
+                int main = System.Array.IndexOf(by, by.Max());
+                Shoot(from / n, main, st.dmg, st.wk > 0, 0.06f, Mathf.Clamp(44 + (float)st.dmg * 0.7f, 48, 110));
+            }
+            else if (st.dmg > 0 && b.L.goal != "flies") Shoot(vfx.At(boardFrame), 4, st.dmg, false, 0, 60);
+
+            if (st.flown > 0)
+            {
+                sfx.Play("fly");
+                for (int k = 0; k < st.flown; k++) vfx.Shot(vfx.At(boardFrame) + new Vector2(Random.Range(-300f, 300f), -380), vfx.At(foeFace), Elem.Bright(4), 60, 0.7f, null, k * 0.1f);
+            }
+            for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
+            if (st.cascade >= 2) Banner("Каскад ×" + st.cascade, st.cascade >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);
+            if (st.pop.Count >= 9 || st.fx.Any(f => f.sp == "bomb" || f.sp == "star")) vfx.Shake(boardFrame, Mathf.Min(20, 7 + st.pop.Count * 0.5f), 0.3f);
+            return wait;
         }
 
-        IEnumerator Shake()
+        float FxOf(Fx f)
         {
-            var p = boardRt.anchoredPosition;
-            for (int i = 0; i < 6; i++) { boardRt.anchoredPosition = p + Random.insideUnitCircle * 12; yield return new WaitForSeconds(0.03f); }
-            boardRt.anchoredPosition = p;
+            var at = CellPos(f.x, f.y); var col = Elem.Bright(f.c); float u = board.CellSize;
+            switch (f.sp)
+            {
+                case "row":
+                case "col":
+                {
+                    bool h = f.sp == "row"; int lo = f.a ?? 0, hi = f.b ?? (h ? b.W : b.H) - 1;
+                    var p0 = h ? CellPos(lo, f.y) + Vector2.left * u / 2 : CellPos(f.x, lo) + Vector2.up * u / 2;
+                    var p1 = h ? CellPos(hi, f.y) + Vector2.right * u / 2 : CellPos(f.x, hi) + Vector2.down * u / 2;
+                    vfx.Beam(p0, p1, at, col, u * 1.25f);
+                    return 0.24f;
+                }
+                case "bomb": vfx.Shock(at, col, u * 3.6f); vfx.Burst(at, f.c, 14, 1.7f); return 0.26f;
+                case "jeff": vfx.Shot(vfx.At(heroes[0].face), at, col, 46, 0.22f, () => { vfx.Shock(at, col, u * 1.6f); }); return 0.26f;
+                case "star": vfx.Flash(null, new Color(1, 0.97f, 0.8f, 0.5f), 0.4f); vfx.Shock(at, Elem.Bright(4), u * 7); vfx.Burst(at, 4, 26, 2.2f); return 0.32f;
+                case "falcon":
+                {
+                    vfx.Shock(at, col, u * 3);
+                    if (f.tx == null) return 0.24f;
+                    var to = CellPos(f.tx.Value, f.ty ?? f.y);
+                    vfx.Shot(at, to, Color.white, 70, 0.3f, () => { vfx.Shock(to, col, u * 3); vfx.Burst(to, f.c, 10, 1.3f); });
+                    return 0.36f;
+                }
+            }
+            return 0.2f;
         }
 
-        void ShowResult()
+        void Shoot(Vector2 from, int elem, double dmg, bool weak, float delay, float size)
         {
-            resultPanel.SetActive(true);
-            bool win = b.status == "win";
+            flying++; var owner = b;
+            vfx.Shot(from, vfx.At(foeFace), Elem.Bright(elem), size, ShotTime, () =>
+            {
+                if (owner != b) return;
+                flying--; HitFoe(elem, dmg, weak);
+            }, delay);
+        }
+
+        void HitFoe(int elem, double dmg, bool weak)
+        {
+            var at = vfx.At(foeFace);
+            shownHp = System.Math.Max(0, shownHp - dmg); Hud();
+            sfx.Play(dmg >= 40 ? "hitbig" : "hit");
+            vfx.Burst(at, elem, dmg >= 40 ? 18 : 9, 1.3f); vfx.Shock(at, Elem.Bright(elem), dmg >= 40 ? 340 : 230);
+            vfx.Number(at + new Vector2(Random.Range(-60f, 60f), 20), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
+            vfx.Shake(foeBody, dmg >= 40 ? 20 : 11, 0.26f);
+            foeFlash = 1;
+        }
+
+        IEnumerator FoeStrike(Strike s)
+        {
+            if (b.booms.Count > 0)
+            {
+                sfx.Play("mine");
+                foreach (var c in b.booms) { var p = CellPos(c.x, c.y); vfx.Shock(p, new Color(1, 0.6f, 0.2f), board.CellSize * 3); vfx.Burst(p, 2, 18, 1.6f); }
+                vfx.Shake(boardFrame, 18); yield return new WaitForSeconds(0.28f);
+            }
+            var target = vfx.At(partyBar.root);
+            if (!s.mine)
+            {
+                // Замах и выпад портрета.
+                vfx.Tween(foeBody, 0.42f, t => foeBody.localScale = Vector3.one * (t < 0.45f ? 1 - 0.1f * Ease.Out(t / 0.45f) : 0.9f + 0.36f * Mathf.Sin((t - 0.45f) / 0.55f * Mathf.PI) + 0.1f * (t - 0.45f) / 0.55f));
+                if (Db.D.Raw["foeVoice"]?[b.L.art] is Newtonsoft.Json.Linq.JToken voice) sfx.Play((string)voice);
+                yield return new WaitForSeconds(0.26f);
+            }
+            sfx.Play(s.blocked ? "block" : "claw");
+            if (s.blocked)
+            {
+                vfx.Shock(target, Elem.Bright(3), 520); vfx.Number(target, "Блок!", Elem.Bright(3), 64);
+            }
+            else if (s.dmg > 0)
+            {
+                vfx.Claws(target, 300); vfx.Flash(Ui.Vignette, new Color(0.85f, 0.08f, 0.04f, 0.85f), 0.55f);
+                vfx.Number(target + Vector2.up * 20, "−" + Mathf.RoundToInt((float)s.dmg), new Color(1, 0.4f, 0.3f), 76);
+                vfx.Shake(boardFrame, 15); vfx.Shake(heroRow, 13);
+                shownParty = Mathf.Min(shownParty, b.party); Hud();
+            }
+            yield return new WaitForSeconds(0.3f);
+            if (s.counter > 0)
+            {
+                Shoot(vfx.At(heroes[1].face), 1, s.counter, b.L.weak == 1, 0, 70);
+                yield return new WaitForSeconds(ShotTime + 0.1f);
+            }
+        }
+
+        /* ---------- Итог ---------- */
+        IEnumerator Finish()
+        {
+            bool win = b.status == "win"; Hud();
+            if (win)
+            {
+                if (b.L.goal != "flies")
+                {
+                    for (int k = 0; k < 3; k++) { var p = vfx.At(foeFace) + Random.insideUnitCircle * 60; vfx.Shock(p, Gold, 260); vfx.Burst(p, 4, 14, 1.6f); vfx.Shake(foeBody, 16, 0.2f); sfx.Play("hit"); yield return new WaitForSeconds(0.16f); }
+                    vfx.Tween(foeFace, 0.45f, t => { foeFace.rectTransform.localScale = Vector3.one * (1 - 0.75f * Ease.In(t)); foeFace.color = new Color(1 - 0.6f * t, 1 - 0.6f * t, 1 - 0.6f * t, 1 - t); });
+                }
+                vfx.Confetti(); sfx.Play("confetti");
+                yield return new WaitForSeconds(0.75f);
+            }
+            else yield return new WaitForSeconds(0.4f);
+            ShowResult(win);
+        }
+
+        void ShowResult(bool win)
+        {
             sfx.Play(win ? "win" : "lose");
-            resultTitle.text = win ? "Победа!" : "Поражение";
-            resultText.text = win ? $"Осталось ходов: {b.moves}. Медь за финал: {b.FinaleEmbers()}" : b.reason;
-            resultExtra.gameObject.SetActive(!win && b.NearWin());
+            resultTitle.text = win ? "Победа!" : "Поражение"; resultTitle.color = win ? Gold : new Color(0.95f, 0.5f, 0.4f);
+            resultText.text = win ? $"Осталось ходов: {b.moves}\nМедь за финал: {b.FinaleEmbers()}" : b.reason;
+            bool near = !win && b.NearWin();
+            resultExtra.gameObject.SetActive(near);
+            ((RectTransform)resultMain.transform).Place(near ? 0.52f : 0.25f, 0.07f, near ? 0.93f : 0.75f, win ? 0.25f : 0.31f); ((RectTransform)resultExtra.transform).Place(0.07f, 0.07f, 0.48f, 0.31f);
             resultMain.GetComponentInChildren<Text>().text = win ? "Дальше" : "Ещё раз";
+            // Без звёзд карточка ниже, чтобы не было пустого места.
+            resultCard.sizeDelta = new Vector2(860, win ? 680 : 470);
+            resultTitle.rectTransform.Place(0.05f, win ? 0.48f : 0.66f, 0.95f, win ? 0.66f : 0.92f); resultText.rectTransform.Place(0.06f, win ? 0.28f : 0.38f, 0.94f, win ? 0.47f : 0.64f);
+            int stars = !win ? 0 : b.moves >= b.L.moves * Db.R.starMoves[1] ? 3 : b.moves >= b.L.moves * Db.R.starMoves[0] ? 2 : 1;
+            resultPanel.SetActive(true);
+            vfx.Tween(resultDim, 0.25f, t => resultDim.color = new Color(0.01f, 0.03f, 0.02f, 0.78f * t));
+            vfx.Tween(resultCard, 0.38f, t => resultCard.localScale = Vector3.one * Mathf.LerpUnclamped(0.6f, 1, Ease.Back(t)));
+            for (int i = 0; i < 3; i++)
+            {
+                var im = resultStars[i]; im.transform.parent.gameObject.SetActive(win); im.enabled = false;
+                if (i >= stars) continue;
+                int k = i;
+                vfx.Tween(im, 0.35f, t => { im.enabled = true; im.rectTransform.localScale = Vector3.one * Mathf.LerpUnclamped(2.2f, 1, Ease.Back(t)); }, () => { sfx.Play("ready", 1 + k * 0.15f); vfx.Burst(vfx.At(im), 4, 14); }, 0.35f + i * 0.25f);
+            }
         }
 
         void OnResultMain()
         {
+            sfx.Play("click");
             if (b.status == "win")
             {
                 int next = LevelIx + 1; int? hp = Mathf.Max(Db.R.minStartHp, Mathf.Min(b.maxP, b.party + Db.R.campHeal));
@@ -186,189 +389,31 @@ namespace Keepers.Game
 
         void OnResultExtra()
         {
-            if (b.ExtraMoves()) { resultPanel.SetActive(false); Say("Почти! +5 ходов."); Hud(); }
+            if (!b.ExtraMoves()) return;
+            resultPanel.SetActive(false); busy = false; Touch(); Banner("+5 ходов", Gold); Say("Почти! Ещё пять ходов."); Hud();
         }
 
-        /* ---------- Показ ---------- */
-        void Say(string m) => msgText.text = Regex.Replace(m ?? "", "<.*?>", "");
-
-        void Hud()
+        /* ---------- Каждый кадр ---------- */
+        void Update()
         {
-            movesText.text = $"Ходы: {Mathf.Max(0, b.moves)}";
-            var L = b.L;
-            bool flies = L.goal == "flies";
-            foeHpFill.fillAmount = flies ? (float)b.fliesGot / L.flies : Mathf.Clamp01((float)(b.foeHp / b.foeMax));
-            foeHpText.text = flies ? $"Светлячки {b.fliesGot}/{L.flies}" : $"{Mathf.Max(0, Mathf.CeilToInt((float)b.foeHp))} / {b.foeMax}" +
-                (L.every < 99 ? $" · удар через {b.timer}" : "") + (b.shield > 0 ? $" · щит {b.shield}" : "");
-            partyFill.fillAmount = (float)b.party / b.maxP;
-            partyText.text = $"Отряд {Mathf.Max(0, b.party)}/{b.maxP}";
-            bool heroes = L.heroes != false;
-            for (int i = 0; i < 5; i++)
+            if (b == null) return;
+            FitSafeArea();
+            float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time;
+            foeBar.Tick(dt); partyBar.Tick(dt); relicBar.Tick(dt);
+            foeHpText.text = b.L.goal == "flies" ? $"Светлячки {b.fliesGot}/{b.L.flies}" : $"{Mathf.Max(0, Mathf.CeilToInt(foeBar.v * (float)b.foeMax))} / {b.foeMax}";
+            // Враг дышит, при ударе вспыхивает.
+            foeFlash = Mathf.MoveTowards(foeFlash, 0, dt * 5); foeWhite.color = new Color(1, 1, 1, 0.75f * foeFlash);
+            if (b.status == "play") foeFace.rectTransform.localScale = Vector3.one * (1.03f + 0.02f * Mathf.Sin(now * 1.8f));
+            bool danger = b.status == "play" && b.L.dmg > 0 && b.timer <= 1;
+            foeDanger.color = new Color(1, 0.25f, 0.1f, Mathf.MoveTowards(foeDanger.color.a, danger ? 0.55f + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
+            foreach (var h in heroes) h.Tick(dt, now);
+            bool relicReady = b.relic >= 100 && b.L.relic != false && !b.RelicSpent();
+            relicGlow.color = Vfx.Fade(Gold, relicReady ? 0.45f + 0.25f * Mathf.Sin(now * 5) : 0);
+            if (!busy && b.status == "play" && !hinted && selected == null && !hammerMode && (idle += dt) > HintAfter)
             {
-                int need = b.Need(i); bool ready = heroes && b.charge[i] >= need;
-                heroBtn[i].gameObject.SetActive(heroes);
-                heroBtn[i].interactable = ready && b.status == "play";
-                heroFill[i].fillAmount = Mathf.Clamp01((float)b.charge[i] / need);
-                heroTxt[i].text = $"{Db.D.Heroes[i].name}\n{(ready ? "Нажми!" : Mathf.Min(b.charge[i], need) + "/" + need)}";
+                hinted = true;
+                if (Bot.BestMove(b) is (Cell, Cell) m) board.Hint(m.Item1, m.Item2);
             }
-            bool relicOn = L.relic != false && !b.RelicSpent();
-            relicFill.transform.parent.gameObject.SetActive(L.relic != false);
-            relicFill.fillAmount = (float)(b.relic / 100);
-            relicText.text = relicOn ? (b.relic >= 100 ? "Реликвия: жми!" : $"Реликвия {(int)b.relic}%") : "Реликвия угасла";
-            foreach (var kv in boostTxt)
-            {
-                kv.Value.transform.parent.gameObject.SetActive(L.boosters != false);
-                kv.Value.text = $"{Db.D.Boosters.First(x => x.id == kv.Key).name}\n×{run.Boost(kv.Key)}";
-            }
-        }
-
-        void Render(Snapshot s)
-        {
-            if (s == null) return;
-            for (int y = 0; y < b.H; y++)
-                for (int x = 0; x < b.W; x++)
-                {
-                    var t = s.board[y, x];
-                    var g = gem[y, x]; var tx = glyph[y, x]; var o = over[y, x];
-                    g.enabled = t != null;
-                    tx.text = "";
-                    if (t != null)
-                    {
-                        g.color = t.c >= 0 ? Ui.Hex((string)Db.D.Raw["colors"][t.c]["color"]) : new Color(0.45f, 0.4f, 0.35f);
-                        g.rectTransform.localScale = Vector3.one * (t.c >= 0 ? 0.86f : 0.95f);
-                        tx.text = Glyph(t);
-                        tx.color = t.sp != null ? new Color(1f, 0.92f, 0.55f) : Color.white;
-                    }
-                    if (s.shadow[y, x]) { o.enabled = true; o.color = new Color(0.18f, 0.05f, 0.25f, 0.7f); }
-                    else if (t != null && t.ice > 0) { o.enabled = true; o.color = new Color(0.75f, 0.9f, 1f, t.ice > 1 ? 0.6f : 0.4f); }
-                    else if (s.web[y, x] > 0) { o.enabled = true; o.color = new Color(1f, 1f, 1f, 0.3f); }
-                    else o.enabled = false;
-                }
-        }
-
-        static string Glyph(Tile t)
-        {
-            switch (t.sp)
-            {
-                case "row": return "↔";
-                case "col": return "↕";
-                case "bomb": return "◎";
-                case "falcon": return "»";
-                case "star": return "★";
-            }
-            if (t.rock > 0) return "▲" + t.rock;
-            if (t.pot > 0) return "Котёл " + t.pot;
-            if (t.heart > 0) return "♥" + t.heart;
-            if (t.bone > 0) return "Кость";
-            if (t.fly) return "✦";
-            if (t.mine > 0) return "Мина " + t.mine;
-            if (t.root > 0) return "Корень";
-            return "";
-        }
-
-        void Highlight(Cell? c)
-        {
-            for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++)
-                    slot[y, x].color = c is Cell s && s.x == x && s.y == y ? new Color(0.9f, 0.75f, 0.3f, 0.9f) : new Color(0.17f, 0.14f, 0.11f);
-        }
-
-        /* ---------- Сборка интерфейса из кода ---------- */
-        void BuildUi()
-        {
-            var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.transform.SetParent(transform, false);
-            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1080, 1920); scaler.matchWidthOrHeight = 0.5f;
-
-            // Колонка портретного формата по центру экрана (на широком мониторе — полосы по бокам).
-            var bg = Ui.Img("Bg", canvasGo.transform, new Color(0.1f, 0.085f, 0.07f)); bg.rectTransform.Place(0, 0, 1, 1);
-            root = Ui.Rect("Column", canvasGo.transform);
-            root.anchorMin = new Vector2(0.5f, 0); root.anchorMax = new Vector2(0.5f, 1); root.sizeDelta = new Vector2(1080, 0);
-            var fit = root.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; fit.aspectRatio = 9f / 16f;
-
-            var gold = new Color(0.95f, 0.85f, 0.6f);
-            title = Ui.Label("Title", root, "", 34, gold); title.rectTransform.Place(0.03f, 0.955f, 0.7f, 0.995f); title.alignment = TextAnchor.MiddleLeft;
-            movesText = Ui.Label("Moves", root, "", 40, Color.white, TextAnchor.MiddleRight); movesText.rectTransform.Place(0.6f, 0.955f, 0.97f, 0.995f);
-            var mute = Ui.Btn("Mute", root, "Звук", new Color(0.25f, 0.2f, 0.15f), () => sfx.muted = !sfx.muted, 26);
-            ((RectTransform)mute.transform).Place(0.42f, 0.958f, 0.56f, 0.992f);
-
-            // Враг
-            var foe = Ui.Img("Foe", root, new Color(0.16f, 0.13f, 0.1f), Ui.Rounded); foe.rectTransform.Place(0.03f, 0.8f, 0.97f, 0.95f);
-            foeFace = Ui.Img("Face", foe.transform, Color.gray, Ui.Circle); foeFace.rectTransform.Place(0.02f, 0.08f, 0.2f, 0.92f);
-            foeName = Ui.Label("Name", foe.transform, "", 40, gold, TextAnchor.MiddleLeft); foeName.rectTransform.Place(0.24f, 0.66f, 0.98f, 0.95f);
-            var hpBg = Ui.Img("HpBg", foe.transform, new Color(0.05f, 0.04f, 0.03f), Ui.Rounded); hpBg.rectTransform.Place(0.24f, 0.4f, 0.97f, 0.62f);
-            foeHpFill = Ui.Img("HpFill", hpBg.transform, new Color(0.75f, 0.2f, 0.15f)); foeHpFill.rectTransform.Place(0, 0, 1, 1);
-            foeHpFill.type = Image.Type.Filled; foeHpFill.fillMethod = Image.FillMethod.Horizontal;
-            foeHpText = Ui.Label("HpText", hpBg.transform, "", 28, Color.white); foeHpText.rectTransform.Place(0, 0, 1, 1);
-            foeInfo = Ui.Label("Info", foe.transform, "", 26, new Color(0.85f, 0.8f, 0.7f), TextAnchor.MiddleLeft); foeInfo.rectTransform.Place(0.24f, 0.05f, 0.98f, 0.36f);
-
-            // Доска 7×8
-            int W = 7, H = 8;
-            var frame = Ui.Img("BoardFrame", root, new Color(0.45f, 0.33f, 0.18f), Ui.Rounded); frame.rectTransform.Place(0.03f, 0.37f, 0.97f, 0.79f);
-            boardRt = Ui.Rect("Board", frame.transform); boardRt.Place(0.015f, 0.015f, 0.985f, 0.985f);
-            var bfit = boardRt.gameObject.AddComponent<AspectRatioFitter>(); bfit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; bfit.aspectRatio = (float)W / H;
-            gem = new Image[H, W]; over = new Image[H, W]; glyph = new Text[H, W]; slot = new Image[H, W];
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    float x0 = (float)x / W, x1 = (float)(x + 1) / W, y1 = 1 - (float)y / H, y0 = 1 - (float)(y + 1) / H;
-                    var sl = Ui.Img($"Cell{x}_{y}", boardRt, new Color(0.17f, 0.14f, 0.11f), Ui.Rounded); sl.rectTransform.Place(x0, y0, x1, y1);
-                    sl.rectTransform.offsetMin = new Vector2(3, 3); sl.rectTransform.offsetMax = new Vector2(-3, -3);
-                    var inp = sl.gameObject.AddComponent<CellInput>(); inp.x = x; inp.y = y; inp.view = this;
-                    slot[y, x] = sl;
-                    gem[y, x] = Ui.Img("Gem", sl.transform, Color.white, Ui.Circle); gem[y, x].rectTransform.Place(0, 0, 1, 1); gem[y, x].raycastTarget = false;
-                    glyph[y, x] = Ui.Label("Glyph", sl.transform, "", 44, Color.white); glyph[y, x].rectTransform.Place(0, 0, 1, 1);
-                    over[y, x] = Ui.Img("Over", sl.transform, Color.clear, Ui.Rounded); over[y, x].rectTransform.Place(0, 0, 1, 1); over[y, x].raycastTarget = false;
-                }
-
-            // Отряд
-            var pBg = Ui.Img("PartyBg", root, new Color(0.05f, 0.04f, 0.03f), Ui.Rounded); pBg.rectTransform.Place(0.03f, 0.335f, 0.97f, 0.36f);
-            partyFill = Ui.Img("PartyFill", pBg.transform, new Color(0.3f, 0.65f, 0.3f)); partyFill.rectTransform.Place(0, 0, 1, 1);
-            partyFill.type = Image.Type.Filled; partyFill.fillMethod = Image.FillMethod.Horizontal;
-            partyText = Ui.Label("PartyText", pBg.transform, "", 26, Color.white); partyText.rectTransform.Place(0, 0, 1, 1);
-
-            // Герои
-            for (int i = 0; i < 5; i++)
-            {
-                int k = i;
-                var col = Ui.Hex((string)Db.D.Raw["colors"][Db.D.Heroes[i].color]["color"]);
-                var btn = Ui.Btn("Hero" + i, root, "", col * 0.55f + new Color(0, 0, 0, 0.45f), () => UseHero(k), 28);
-                ((RectTransform)btn.transform).Place(0.03f + i * 0.19f, 0.22f, 0.03f + i * 0.19f + 0.175f, 0.325f);
-                var fill = Ui.Img("Charge", btn.transform, col); fill.rectTransform.Place(0, 0, 1, 0.12f);
-                fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Horizontal;
-                heroBtn.Add(btn); heroFill.Add(fill); heroTxt.Add(btn.GetComponentInChildren<Text>());
-            }
-
-            // Реликвия и бустеры
-            var relic = Ui.Btn("Relic", root, "", new Color(0.35f, 0.2f, 0.45f), UseRelic, 28);
-            ((RectTransform)relic.transform).Place(0.03f, 0.13f, 0.33f, 0.205f);
-            relicFill = Ui.Img("Fill", relic.transform, new Color(0.8f, 0.6f, 1f)); relicFill.rectTransform.Place(0, 0, 1, 0.12f);
-            relicFill.type = Image.Type.Filled; relicFill.fillMethod = Image.FillMethod.Horizontal;
-            relicText = relic.GetComponentInChildren<Text>();
-            string[] boosts = { "torch", "hammer", "elixir", "staff" };
-            for (int i = 0; i < boosts.Length; i++)
-            {
-                string id = boosts[i];
-                if (!Db.D.Boosters.Any(x => x.id == id)) continue;
-                var bb = Ui.Btn("Boost_" + id, root, "", new Color(0.25f, 0.2f, 0.15f), () => UseBooster(id), 24);
-                ((RectTransform)bb.transform).Place(0.35f + i * 0.155f, 0.13f, 0.35f + i * 0.155f + 0.145f, 0.205f);
-                boostTxt[id] = bb.GetComponentInChildren<Text>();
-            }
-
-            msgText = Ui.Label("Msg", root, "", 30, new Color(0.9f, 0.86f, 0.78f)); msgText.rectTransform.Place(0.04f, 0.02f, 0.96f, 0.12f);
-
-            // Итог боя
-            var panel = Ui.Img("Result", root, new Color(0, 0, 0, 0.75f)); panel.rectTransform.Place(0, 0, 1, 1);
-            resultPanel = panel.gameObject;
-            var card = Ui.Img("Card", panel.transform, new Color(0.18f, 0.14f, 0.1f), Ui.Rounded); card.rectTransform.Place(0.1f, 0.35f, 0.9f, 0.65f);
-            resultTitle = Ui.Label("Title", card.transform, "", 64, gold); resultTitle.rectTransform.Place(0.05f, 0.7f, 0.95f, 0.95f);
-            resultText = Ui.Label("Text", card.transform, "", 32, Color.white); resultText.rectTransform.Place(0.05f, 0.4f, 0.95f, 0.7f);
-            resultMain = Ui.Btn("Main", card.transform, "Дальше", new Color(0.55f, 0.4f, 0.15f), OnResultMain, 36);
-            ((RectTransform)resultMain.transform).Place(0.52f, 0.08f, 0.93f, 0.32f);
-            resultExtra = Ui.Btn("Extra", card.transform, "Почти! +5 ходов", new Color(0.25f, 0.45f, 0.25f), OnResultExtra, 30);
-            ((RectTransform)resultExtra.transform).Place(0.07f, 0.08f, 0.48f, 0.32f);
-            resultPanel.SetActive(false);
         }
     }
 }

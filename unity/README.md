@@ -18,5 +18,9 @@ Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/C
 ## MCP for Unity
 Пакет `com.coplaydev.unity-mcp` уже в `Packages/manifest.json`. Нужен `uv` (`brew install uv`), затем **Window → MCP for Unity → Configure All Detected Clients**.
 
+## Экран боя
+- `BattleView` — порядок анимаций, `BattleView.Layout` — раскладка, `BoardView` — живые руны по `Tile.id`, `Vfx` — частицы, лучи, цифры, `Ui` — фигуры, нарисованные кодом.
+- Картинки: `Assets/Resources/Art` (руны, спецруны, помехи, портреты, иконки, фоны). Замени PNG с тем же именем, и игра возьмёт новый арт; импорт настроит `Assets/Editor/ArtImport.cs`.
+
 ## Что дальше
-Арт (портреты и руны в PNG), анимация падения рун, карта пути, экономика и навыки героев.
+Финальный арт вместо векторного, карта пути, экономика и навыки героев, сборка на телефон.
