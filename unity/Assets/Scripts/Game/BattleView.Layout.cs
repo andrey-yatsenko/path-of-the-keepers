@@ -62,7 +62,7 @@ namespace Keepers.Game
         sealed class BoostBtn { public Button button; public Image icon, frame; public Text count, name; }
 
         Canvas canvas; RectTransform safe, root, boardFrame, heroRow, foeBody, resultCard; Rect lastSafe;
-        Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow, resultDim, muteIcon;
+        Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow, resultDim;
         Text title, foeName, foeGoal, foeHpText, foeTimer, movesText, partyText, shieldText, msgText, relicText;
         Bar foeBar, partyBar, relicBar; float foeFlash;
         readonly List<HeroCard> heroes = new List<HeroCard>();
@@ -175,7 +175,7 @@ namespace Keepers.Game
 
             BuildTop(); BuildFoe(); BuildParty(); BuildBoard(); BuildHeroes(); BuildBottom();
 
-            BuildResult(go.transform);
+            BuildResult(go.transform); BuildSettings(go.transform);
             // Слой эффектов выше всего: искры и звёзды видны и поверх окна итога.
             var fx = Ui.Rect("Vfx", go.transform); fx.Place(0, 0, 1, 1); vfx = fx.gameObject.AddComponent<Vfx>();
             board.onMade = (x, y, c) => { vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };
@@ -184,17 +184,13 @@ namespace Keepers.Game
 
         void BuildTop()
         {
-            title = Ui.Label("Title", root, "", 34, Cream, TextAnchor.MiddleLeft).Shade(); title.rectTransform.Place(0.035f, 0.955f, 0.52f, 0.992f);
-            // Язык: тап переключает по кругу (English → Русский → Українська), бой начинается заново на новом языке.
-            var lang = Ui.Img("Lang", root, PanelColor, Ui.Rounded); lang.rectTransform.Place(0.535f, 0.953f, 0.635f, 0.993f); lang.Frame(Line);
-            var langT = Ui.Label("T", lang.transform, Loc.Lang.ToUpperInvariant(), 30, Cream); langT.fontStyle = FontStyle.Bold; langT.rectTransform.Place(0, 0, 1, 1);
-            Clickable(lang, () => { if (!busy) GameBoot.NextLanguage(); });
+            title = Ui.Label("Title", root, "", 34, Cream, TextAnchor.MiddleLeft).Shade(); title.rectTransform.Place(0.035f, 0.955f, 0.635f, 0.992f);
             var mv = Ui.Img("Moves", root, PanelColor, Ui.Rounded); mv.rectTransform.Place(0.65f, 0.953f, 0.85f, 0.993f); mv.Frame(Line);
             var l = Ui.Label("L", mv.transform, Loc.T("ui.moves"), 30, Soft, TextAnchor.MiddleLeft); l.rectTransform.Place(0.13f, 0, 0.6f, 1);
             movesText = Ui.Label("N", mv.transform, "", 46, Color.white, TextAnchor.MiddleRight); movesText.fontStyle = FontStyle.Bold; movesText.rectTransform.Place(0.5f, 0, 0.88f, 1);
-            var mute = Ui.Img("Mute", root, PanelColor, Ui.Rounded); mute.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f); mute.Frame(Line);
-            muteIcon = Ui.Img("I", mute.transform, Cream); Art.Set(muteIcon, "Icons/sound", Ui.Circle, Cream); muteIcon.color = Cream; Square(muteIcon.rectTransform, 0.5f, 0.5f, 52);
-            Clickable(mute, () => { sfx.muted = !sfx.muted; muteIcon.color = Vfx.Fade(Cream, sfx.muted ? 0.3f : 1); });
+            var gear = Ui.Img("Settings", root, PanelColor, Ui.Rounded); gear.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f); gear.Frame(Line);
+            var icon = Ui.Img("I", gear.transform, Cream, Ui.Gear); Square(icon.rectTransform, 0.5f, 0.5f, 52);
+            Clickable(gear, () => { if (!busy) { sfx.Play("click"); settingsPanel.SetActive(true); } });
         }
 
         void BuildFoe()
@@ -285,6 +281,34 @@ namespace Keepers.Game
                 boosts[id] = x;
             }
             msgText = Ui.Label("Msg", root, "", 30, Cream).Shade(); msgText.rectTransform.Place(0.04f, 0.008f, 0.96f, 0.072f);
+        }
+
+        GameObject settingsPanel;
+
+        /// <summary>Настройки: звук и язык. Список языков берётся из столбцов таблицы текстов.</summary>
+        void BuildSettings(Transform parent)
+        {
+            var dim = Ui.Img("SettingsPanel", parent, new Color(0.01f, 0.03f, 0.02f, 0.78f)); dim.rectTransform.Place(0, 0, 1, 1); settingsPanel = dim.gameObject;
+            Clickable(dim, () => settingsPanel.SetActive(false));
+            const float row = 116, gap = 20, w = 700; float h = 170 + (Loc.Langs.Count + 2) * (row + gap) + 74;
+            var card = Ui.Img("Card", dim.transform, new Color(0.1f, 0.18f, 0.135f), Ui.Rounded); card.raycastTarget = true; card.Frame(Gold);
+            card.rectTransform.anchorMin = card.rectTransform.anchorMax = new Vector2(0.5f, 0.52f); card.rectTransform.sizeDelta = new Vector2(860, h);
+            float top = 36;
+            RectTransform Row(RectTransform r, float height) { r.anchorMin = r.anchorMax = new Vector2(0.5f, 1); r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(w, height); r.anchoredPosition = new Vector2(0, -top); top += height + gap; return r; }
+            var t = Ui.Label("Title", card.transform, Loc.T("ui.settings"), 60, Gold).Shade(3); t.fontStyle = FontStyle.Bold; Row(t.rectTransform, 92);
+            var on = new Color(0.24f, 0.5f, 0.27f); var off = new Color(0.17f, 0.26f, 0.21f);
+            Button sound = null;
+            void Sound() { sound.image.color = sfx.muted ? off : on; sound.GetComponentInChildren<Text>().text = Loc.T(sfx.muted ? "ui.sound.off" : "ui.sound.on"); }
+            sound = Ui.Btn("Sound", card.transform, "", on, () => { sfx.SetMuted(!sfx.muted); Sound(); sfx.Play("click"); }, 42); Row((RectTransform)sound.transform, row); Sound();
+            var l = Ui.Label("Lang", card.transform, Loc.T("ui.language"), 34, Soft, TextAnchor.LowerLeft); Row(l.rectTransform, 54);
+            foreach (var code in Loc.Langs)
+            {
+                var c = code; bool cur = code == Loc.Lang;
+                var btn = Ui.Btn("Lang_" + code, card.transform, Loc.LangName(code), cur ? on : off, () => { sfx.Play("click"); if (c == Loc.Lang) settingsPanel.SetActive(false); else GameBoot.SetLanguage(c); }, 42);
+                Row((RectTransform)btn.transform, row); if (cur) btn.image.Frame(Gold);
+            }
+            var close = Ui.Btn("Close", card.transform, Loc.T("ui.close"), new Color(0.72f, 0.53f, 0.15f), () => { sfx.Play("click"); settingsPanel.SetActive(false); }, 42); Row((RectTransform)close.transform, row);
+            settingsPanel.SetActive(false);
         }
 
         void BuildResult(Transform parent)

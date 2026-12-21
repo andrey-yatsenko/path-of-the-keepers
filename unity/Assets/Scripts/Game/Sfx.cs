@@ -13,7 +13,10 @@ namespace Keepers.Game
         int next;
         public bool muted;
 
-        void Awake() { for (int i = 0; i < pool.Length; i++) { pool[i] = gameObject.AddComponent<AudioSource>(); pool[i].playOnAwake = false; } }
+        const string MuteKey = "keepers.muted";
+        public void SetMuted(bool on) { muted = on; PlayerPrefs.SetInt(MuteKey, on ? 1 : 0); PlayerPrefs.Save(); }
+
+        void Awake() { muted = PlayerPrefs.GetInt(MuteKey, 0) == 1; for (int i = 0; i < pool.Length; i++) { pool[i] = gameObject.AddComponent<AudioSource>(); pool[i].playOnAwake = false; } }
 
         AudioClip Clip(string file)
         {

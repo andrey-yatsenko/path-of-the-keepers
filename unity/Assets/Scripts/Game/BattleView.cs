@@ -28,8 +28,16 @@ namespace Keepers.Game
         {
             sfx = GetComponent<Sfx>();
             BuildUi();
-            StartLevel(null);
+            if (handover == null) { StartLevel(null); return; }
+            run = handover.run; b = handover; handover = null;
+            // Имена и подсказки уровня уже на новом языке: берём их из заново загруженных данных.
+            var fresh = Db.D.Track(run.track)[run.level]; b.L.name = fresh.name; b.L.teach = fresh.teach; if (b.L.phase2 != null) b.L.phase2 = fresh.phase2;
+            ShowLevel(BoardView.Move.Instant);
         }
+
+        static Battle handover;
+        /// <summary>Отдаёт бой следующему экрану (смена языка в настройках).</summary>
+        public void Handover() { if (b != null && b.status == "play") handover = b; }
 
         /* ---------- Бой ---------- */
         void StartLevel(int? partyHp)
@@ -37,6 +45,12 @@ namespace Keepers.Game
             run = Battle.NewRun(null, Track, LevelIx);
             run.partyHp = partyHp;
             b = new Battle(run, new Upgrades(), Rng.FromTime());
+            ShowLevel(BoardView.Move.Fall);
+            if (b.L.boss == true) { sfx.Play("roar"); Banner(b.L.name, new Color(1, 0.45f, 0.3f)); }
+        }
+
+        void ShowLevel(BoardView.Move mode)
+        {
             busy = false; hammerMode = false; flying = 0; Deselect();
             resultPanel.SetActive(false);
             var L = b.L;
@@ -51,10 +65,9 @@ namespace Keepers.Game
             board.Clear();
             var s = b.TakeSnapshot();
             // Вступление: руны ссыпаются на доску.
-            for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
-            StartCoroutine(Intro(board.Show(s, BoardView.Move.Fall)));
+            if (mode == BoardView.Move.Fall) for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
+            StartCoroutine(Intro(board.Show(s, mode)));
             Hud();
-            if (L.boss == true) { sfx.Play("roar"); Banner(L.name, new Color(1, 0.45f, 0.3f)); }
         }
 
         IEnumerator Intro(float wait) { busy = true; yield return new WaitForSeconds(wait); busy = false; Hud(); }

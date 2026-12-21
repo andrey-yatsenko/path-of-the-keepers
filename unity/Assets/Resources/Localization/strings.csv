@@ -62,6 +62,12 @@ msg.shuffle;No moves left, the runes were shuffled.;Руны перемешал�
 reason.party;The party is exhausted.;Отряд выбился из сил.;Загін вибився з сил.;
 reason.flies;Out of moves, not all fireflies were saved.;Ходы закончились, не все светлячки спасены.;Ходи скінчилися, не всіх світлячків врятовано.;
 reason.moves;Out of moves, and the foe still stands.;Ходы закончились, враг ещё стоит.;Ходи скінчилися, ворог ще стоїть.;
+lang.name;English;Русский;Українська;name of the language in its own language
+ui.settings;Settings;Настройки;Налаштування;
+ui.sound.on;Sound: on;Звук: включён;Звук: увімкнено;
+ui.sound.off;Sound: off;Звук: выключен;Звук: вимкнено;
+ui.language;Language;Язык;Мова;
+ui.close;Close;Закрыть;Закрити;
 ui.goal.flies;Goal: rescue the fireflies ({0});Цель: спасти светлячков ({0});Мета: врятувати світлячків ({0});
 ui.weak;Weakness: {0} ×2;Слабость: {0} ×2;Слабкість: {0} ×2;{0} = coloured element name
 ui.resist;Resists: {0} ×½;Устойчив: {0} ×½;Стійкий: {0} ×½;

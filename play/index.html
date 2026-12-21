@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#08120e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Тропа Хранителей</title>
+<title>Path of the Keepers</title>
 <style>
 html,body{margin:0;height:100%;background:#08120e;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;background:#08120e}
@@ -18,35 +18,42 @@ html,body{margin:0;height:100%;background:#08120e;overflow:hidden;overscroll-beh
 </head>
 <body>
 <canvas id="c" tabindex="-1"></canvas>
-<div id="load"><h1>Тропа Хранителей</h1><div id="bar"><div id="fill"></div></div><div id="msg">Загрузка…</div></div>
+<div id="load"><h1>Path of the Keepers</h1><div id="bar"><div id="fill"></div></div><div id="msg">Loading…</div></div>
 <script>
 // Unity 6.7 собирает движок с экспериментальным JSPI (нужен только WebGPU). В Chrome он роняет обработку
 // касаний: «SuspendError: trying to suspend without WebAssembly.promising». Прячем JSPI до загрузки,
 // и движок берёт свой запасной путь, как в браузерах без JSPI.
 try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {}
+// Звук на iPhone. Unity будит звук только по touchstart, а Safari разрешает его по отпусканию пальца.
+// Тип playback нужен, чтобы игра звучала и в беззвучном режиме (в игре есть своя кнопка звука).
+const audioCtx = [];
+if (window.AudioContext) window.AudioContext = class extends window.AudioContext { constructor(...a) { super(...a); audioCtx.push(this); } };
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+const wakeAudio = () => audioCtx.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); });
+for (const t of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(t, wakeAudio, { capture: true, passive: true });
 const $ = id => document.getElementById(id);
 const fail = t => { $('load').style.display = 'flex'; $('load').style.opacity = 1; $('msg').textContent = t; };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const config = {
-  dataUrl: "Build/45670747834ecc74aa04b67dfd7dd58d.data.unityweb",
-  frameworkUrl: "Build/76b979a15461c9d672b4587cdd504037.framework.js.unityweb",
-  codeUrl: "Build/fc1aadb76302038d1b2bf4c7775bbd87.wasm.unityweb",
+  dataUrl: "Build/03b9dcdf2defde3fa084b9ebd12f650e.data.unityweb",
+  frameworkUrl: "Build/a15fc632148e33fc145e1d15e258b66e.framework.js.unityweb",
+  codeUrl: "Build/4d4bf431a2f5e2393982305c2ccd63c0.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "DefaultCompany",
   productName: "Path of the Keepers",
   productVersion: "1.0",
   // Больше 2 точек на пиксель глазу незаметно, а телефону тяжело.
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-  showBanner: (m, type) => { if (type === 'error') fail('Игра не запустилась: ' + m); }
+  showBanner: (m, type) => { if (type === 'error') fail('The game could not start: ' + m); }
 };
 const s = document.createElement('script');
-s.src = "Build/6f03e705f1048f708ccdf32dc183d2fc.loader.js";
-s.onerror = () => fail('Не удалось загрузить игру. Проверь интернет и обнови страницу.');
+s.src = "Build/9bedf8c38b6b976c59720291d719b16f.loader.js";
+s.onerror = () => fail('Could not load the game. Check your connection and reload the page.');
 s.onload = () => createUnityInstance($('c'), config, p => {
   $('fill').style.width = Math.round(p * 100) + '%';
-  if (p >= 0.9) $('msg').textContent = 'Почти готово…';
+  if (p >= 0.9) $('msg').textContent = 'Almost ready…';
 }).then(u => { window.unity = u; $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 400); })
-  .catch(e => fail('Игра не запустилась: ' + (e.message || e)));
+  .catch(e => fail('The game could not start: ' + (e.message || e)));
 document.body.appendChild(s);
 </script>
 </body>

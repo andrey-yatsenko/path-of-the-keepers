@@ -20,8 +20,8 @@ namespace Keepers.Core
         public static string Lang { get; private set; } = Default;
         public static bool Loaded => table.Count > 0;
 
-        /// <summary>Названия языков для переключателя.</summary>
-        public static string LangName(string code) => code switch { "en" => "English", "ru" => "Русский", "uk" => "Українська", _ => code };
+        /// <summary>Название языка для настроек: строка lang.name таблицы, каждый язык на самом себе.</summary>
+        public static string LangName(string code) => table.TryGetValue("lang.name", out var d) && d.TryGetValue(code, out var s) ? s : code;
 
         public static void Load(string csv)
         {

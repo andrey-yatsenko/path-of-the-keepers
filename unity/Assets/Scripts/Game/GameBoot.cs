@@ -25,6 +25,8 @@ namespace Keepers.Game
                 var cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
                 cam.tag = "MainCamera"; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.08f, 0.07f, 0.06f);
             }
+            // Без AudioListener все звуки идут с нулевой громкостью (в пустой сцене сборки его нет).
+            if (Object.FindAnyObjectByType<AudioListener>() == null) Camera.main.gameObject.AddComponent<AudioListener>();
             new GameObject("Game", typeof(Sfx), typeof(BattleView));
         }
 
@@ -39,14 +41,13 @@ namespace Keepers.Game
             Db.D = GameData.FromJson(Resources.Load<TextAsset>("Data/game-data").text);
         }
 
-        /// <summary>Следующий язык из таблицы. Экран собирается заново, текущий бой начинается сначала.</summary>
-        public static void NextLanguage()
+        /// <summary>Меняет язык. Экран собирается заново, текущий бой продолжается с того же места.</summary>
+        public static void SetLanguage(string code)
         {
-            if (Loc.Langs.Count == 0) return;
-            int i = Loc.Langs.IndexOf(Loc.Lang);
-            PlayerPrefs.SetString(LangKey, Loc.Langs[(i + 1) % Loc.Langs.Count]); PlayerPrefs.Save();
+            if (code == Loc.Lang || !Loc.Langs.Contains(code)) return;
+            PlayerPrefs.SetString(LangKey, code); PlayerPrefs.Save();
             var game = Object.FindAnyObjectByType<BattleView>();
-            if (game != null) Object.Destroy(game.gameObject);
+            if (game != null) { game.Handover(); Object.Destroy(game.gameObject); }
             LoadTexts();
             new GameObject("Game", typeof(Sfx), typeof(BattleView));
         }

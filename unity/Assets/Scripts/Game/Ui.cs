@@ -35,6 +35,12 @@ namespace Keepers.Game
             float a = Mathf.Repeat(Mathf.Atan2(x, y) / (2 * Mathf.PI) * 5 + 0.5f, 1) - 0.5f, r = Mathf.Sqrt(x * x + y * y);
             return Edge(Mathf.Lerp(0.96f, 0.44f, Mathf.Abs(a) * 2) - r, 40);
         });
+        /// <summary>Шестерёнка настроек.</summary>
+        public static Sprite Gear => Once("gear", 128, (x, y) =>
+        {
+            float r = Mathf.Sqrt(x * x + y * y), tooth = Mathf.Clamp01(Mathf.Cos(Mathf.Atan2(y, x) * 8) * 2.5f + 0.5f);
+            return Mathf.Min(Edge(Mathf.Lerp(0.68f, 0.94f, tooth) - r, 40), Edge(r - 0.32f, 40));
+        });
         /// <summary>Луч: ярче к середине по высоте, мягкие концы.</summary>
         public static Sprite Beam => Once("beam", 128, (x, y) => Mathf.Pow(1 - Mathf.Abs(y), 2) * Mathf.Clamp01((1 - Mathf.Abs(x)) * 8));
         /// <summary>Затемнение (или покраснение) краёв экрана.</summary>

@@ -24,6 +24,13 @@ html,body{margin:0;height:100%;background:#08120e;overflow:hidden;overscroll-beh
 // касаний: «SuspendError: trying to suspend without WebAssembly.promising». Прячем JSPI до загрузки,
 // и движок берёт свой запасной путь, как в браузерах без JSPI.
 try { delete WebAssembly.promising; delete WebAssembly.Suspending; } catch (e) {}
+// Звук на iPhone. Unity будит звук только по touchstart, а Safari разрешает его по отпусканию пальца.
+// Тип playback нужен, чтобы игра звучала и в беззвучном режиме (в игре есть своя кнопка звука).
+const audioCtx = [];
+if (window.AudioContext) window.AudioContext = class extends window.AudioContext { constructor(...a) { super(...a); audioCtx.push(this); } };
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+const wakeAudio = () => audioCtx.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); });
+for (const t of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(t, wakeAudio, { capture: true, passive: true });
 const $ = id => document.getElementById(id);
 const fail = t => { $('load').style.display = 'flex'; $('load').style.opacity = 1; $('msg').textContent = t; };
 document.addEventListener('contextmenu', e => e.preventDefault());
