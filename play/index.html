@@ -35,9 +35,9 @@ const $ = id => document.getElementById(id);
 const fail = t => { $('load').style.display = 'flex'; $('load').style.opacity = 1; $('msg').textContent = t; };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const config = {
-  dataUrl: "Build/1f3a6ff8b3a9adb4c35757c481568441.data.unityweb",
-  frameworkUrl: "Build/7599780efd6166a278d5cd82c2f604e3.framework.js.unityweb",
-  codeUrl: "Build/8b631bfb9791359dde72121a70dbce1d.wasm.unityweb",
+  dataUrl: "Build/014d5e0d14a3cebb00b72579c907c1cd.data.unityweb",
+  frameworkUrl: "Build/f75e23cf659041a0ee446258673818b9.framework.js.unityweb",
+  codeUrl: "Build/2f42d12b2bc6a468c0b557c66fb50fb2.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "DefaultCompany",
   productName: "Path of the Keepers",
@@ -46,13 +46,32 @@ const config = {
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
   showBanner: (m, type) => { if (type === 'error') fail('The game could not start: ' + m); }
 };
+// Полоса загрузки: считаем настоящие байты. Размеры вписывает сборка (WebBuild.cs).
+const sizes = { 'Build/014d5e0d14a3cebb00b72579c907c1cd.data.unityweb': 5341149, 'Build/2f42d12b2bc6a468c0b557c66fb50fb2.wasm.unityweb': 2756531, 'Build/a0589aa98757c3783f159e7435e1e820.loader.js': 119083, 'Build/f75e23cf659041a0ee446258673818b9.framework.js.unityweb': 63976 };
+const words = { ru: ['Загружаем', 'Почти готово…'], uk: ['Завантажуємо', 'Майже готово…'] }[(navigator.language || '').slice(0, 2)] || ['Loading', 'Almost ready…'];
+const urls = [config.dataUrl, config.codeUrl], total = urls.reduce((n, u) => n + (sizes[u] || 0), 0);
+let got = 0, shown = -1;
+const show = p => {
+  if (p < shown) return;
+  shown = p; $('fill').style.width = p + '%'; $('msg').textContent = p >= 90 ? words[1] : words[0] + ' ' + p + '%';
+};
+show(0);
+const realFetch = window.fetch;
+window.fetch = async (u, o) => {
+  const r = await realFetch(u, o), url = typeof u === 'string' ? u : u && u.url || '';
+  // Считаем по копии ответа: оригинал браузер компилирует на лету и кладёт в свой кэш.
+  if (total && r.ok && r.body && urls.some(x => url.endsWith(x))) (async () => {
+    const rd = r.clone().body.getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; show(Math.min(90, Math.round(got / total * 90))); }
+  })().catch(() => {});
+  return r;
+};
+// Тяжёлые файлы качаем сразу, не дожидаясь друг друга.
+for (const u of [...urls, config.frameworkUrl]) { const l = document.createElement('link'); l.rel = 'preload'; l.href = u; if (u === config.frameworkUrl) l.as = 'script'; else { l.as = 'fetch'; l.crossOrigin = 'anonymous'; } document.head.append(l); }
 const s = document.createElement('script');
-s.src = "Build/90e16e8995bd0825d5ab2b832f973253.loader.js";
+s.src = "Build/a0589aa98757c3783f159e7435e1e820.loader.js";
 s.onerror = () => fail('Could not load the game. Check your connection and reload the page.');
-s.onload = () => createUnityInstance($('c'), config, p => {
-  $('fill').style.width = Math.round(p * 100) + '%';
-  if (p >= 0.9) $('msg').textContent = 'Almost ready…';
-}).then(u => { window.unity = u; $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 400); })
+s.onload = () => createUnityInstance($('c'), config, p => { if (p >= 0.9 || !total) show(Math.round(p * 100)); }).then(u => { window.unity = u; $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 400); })
   .catch(e => fail('The game could not start: ' + (e.message || e)));
 document.body.appendChild(s);
 </script>
