@@ -10,10 +10,14 @@ namespace Keepers.Game
     /// </summary>
     public static class GameBoot
     {
+        /// <summary>Темп всех анимаций: 1.15 — на 15% быстрее. Время на чтение текста умножаем на него, чтобы оно не сокращалось.</summary>
+        public const float AnimSpeed = 1.15f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             if (Object.FindAnyObjectByType<BattleView>() != null) return;
+            Time.timeScale = AnimSpeed;
             LoadTexts();
 #if !UNITY_WEBGL || UNITY_EDITOR
             Application.targetFrameRate = 60; // в браузере частоту задаёт сама страница

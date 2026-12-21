@@ -13,7 +13,7 @@ namespace Keepers.Game
     /// </summary>
     public sealed partial class BattleView : MonoBehaviour
     {
-        const float ShotTime = 0.34f, HintAfter = 7f;
+        const float ShotTime = 0.34f, HintAfter = 7f * GameBoot.AnimSpeed;
 
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
         bool busy, hammerMode, hinted;

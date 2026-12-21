@@ -144,7 +144,7 @@ namespace Keepers.Game
             var im = Ui.Kit("Toast", toastLayer, "btn_wood", 110); var r = im.rectTransform;
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(880, 130);
             var t = Ui.Label("T", r, toasts.Dequeue(), 34, Cream); t.supportRichText = true; t.rectTransform.Place(0.06f, 0.14f, 0.94f, 0.86f);
-            vfx.Tween(im, 2.6f, k => r.anchoredPosition = new Vector2(0, Mathf.Lerp(160, -130, Ease.Out(Mathf.Clamp01(k * 9))) + (k > 0.92f ? (k - 0.92f) / 0.08f * 290 : 0)), () => { Destroy(im.gameObject); NextToast(); });
+            vfx.Tween(im, 2.6f * GameBoot.AnimSpeed, k => r.anchoredPosition = new Vector2(0, Mathf.Lerp(160, -130, Ease.Out(Mathf.Clamp01(k * 9))) + (k > 0.92f ? (k - 0.92f) / 0.08f * 290 : 0)), () => { Destroy(im.gameObject); NextToast(); });
         }
 
         /* ---------- Реплики ---------- */
@@ -160,7 +160,7 @@ namespace Keepers.Game
             var src = who < 0 ? foeBody : heroes[who].card; Vector2 at = root.InverseTransformPoint(src.TransformPoint(src.rect.center)); float half = src.rect.height / 2 + r.sizeDelta.y / 2 + 12, lim = root.rect.width / 2 - w / 2 - 14;
             r.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -lim, lim), at.y + (who < 0 ? -half : half));
             var cg = im.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;
-            vfx.Tween(im, 2.2f, k => { cg.alpha = Mathf.Min(1, k * 12, (1 - k) * 9); r.localScale = Vector3.one * Mathf.Lerp(0.7f, 1, Ease.Out(Mathf.Clamp01(k * 10))); }, () => Destroy(im.gameObject));
+            vfx.Tween(im, 2.2f * GameBoot.AnimSpeed, k => { cg.alpha = Mathf.Min(1, k * 12, (1 - k) * 9); r.localScale = Vector3.one * Mathf.Lerp(0.7f, 1, Ease.Out(Mathf.Clamp01(k * 10))); }, () => Destroy(im.gameObject));
         }
         void FoeBark(string kind) { if (Db.D.Raw["barks"]?["foe"]?[b.L.art]?[kind] is JArray a && a.Count > 0) Bark(-1, (string)a[UnityEngine.Random.Range(0, a.Count)]); }
         void HeroBark(string kind) { if (Db.D.Raw["barks"]?["heroes"]?[kind] is JArray a && a.Count > 0) { var x = a[UnityEngine.Random.Range(0, a.Count)]; Bark((int)x[0], (string)x[1]); } }

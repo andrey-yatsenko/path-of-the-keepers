@@ -23,6 +23,8 @@ namespace Keepers.Game
         }
 
         const float PopTime = 0.2f;
+        // Падение: у всех рун одно ускорение (путь = k², время = корень из высоты), поэтому столбец летит вместе и руны не догоняют друг друга.
+        const float FallHang = 0.08f, FallTime = 0.135f;
         static readonly Color CellColor = new Color(0.62f, 0.58f, 0.55f), CellAlt = new Color(0.44f, 0.41f, 0.39f); // дерево притемнено: руны важнее
 
         int W, H;
@@ -101,8 +103,8 @@ namespace Keepers.Game
                     {
                         float dist = Mathf.Abs(y - v.y) + Mathf.Abs(x - v.x);
                         v.fx = v.x; v.fy = v.y; v.t = 0; v.moving = true; v.fall = mode == Move.Fall && v.x == x && y > v.y;
-                        v.dur = v.fall ? 0.13f + 0.085f * Mathf.Sqrt(dist) * 1.35f : mode == Move.Swap ? 0.17f : 0.3f;
-                        v.delay = v.fall ? 0.012f * x : 0;
+                        v.dur = v.fall ? FallTime * Mathf.Sqrt(dist) : mode == Move.Swap ? 0.17f : 0.3f;
+                        v.delay = v.fall ? FallHang + 0.012f * x : 0;
                         longest = Mathf.Max(longest, v.dur + v.delay);
                     }
                     Place(v);
@@ -183,7 +185,7 @@ namespace Keepers.Game
             {
                 if (v.moving)
                 {
-                    v.t += dt; float k = Mathf.Clamp01((v.t - v.delay) / v.dur), e = v.fall ? Mathf.Pow(k, 1.7f) : Ease.InOut(k);
+                    v.t += dt; float k = Mathf.Clamp01((v.t - v.delay) / v.dur), e = v.fall ? k * k : Ease.InOut(k);
                     v.x = Mathf.Lerp(v.fx, v.cx, e); v.y = Mathf.Lerp(v.fy, v.cy, e);
                     if (k >= 1) { v.moving = false; v.x = v.cx; v.y = v.cy; if (v.fall) v.land = 0; }
                     Place(v);
