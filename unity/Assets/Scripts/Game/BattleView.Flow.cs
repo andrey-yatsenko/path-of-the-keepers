@@ -315,7 +315,8 @@ namespace Keepers.Game
         {
             var r = run; var w = meta.Win(r, b, Seconds, skipped); skipped = false; SaveMeta(); Rewards(); SaveMeta(); sfx.Play("coin");
             var s = new StringBuilder(Loc.T("ui.win.copper", w.embers)); if (w.finale > 0) s.Append(" " + Loc.T("ui.win.finale", w.finale));
-            if (w.partyHp >= 0) s.Append("\n" + Loc.T("ui.win.camp", w.partyHp, w.partyMax, w.camp)); if (w.bonus > 0) s.Append("\n" + Loc.T("ui.win.bonus", w.bonus));
+            if (w.partyHp >= 0) s.Append("\n" + (w.camp > 0 ? Loc.T("ui.win.camp", w.partyHp, w.partyMax, w.camp) : Loc.T("ui.win.party", w.partyHp, w.partyMax)));
+            if (w.bonus > 0) s.Append("\n" + Loc.T("ui.win.bonus", w.bonus));
             var items = new List<Item>();
             if (r.track == null)
             {

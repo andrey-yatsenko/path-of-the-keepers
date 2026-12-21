@@ -235,6 +235,7 @@ ui.relic.info.wait;Charges from cascades and special runes. Best saved for when 
 ui.finale;Finale! Copper +{0};Финал! Медь +{0};Фінал! Мідь +{0};
 ui.win.copper;Copper: +{0}.;Медь: +{0}.;Мідь: +{0}.;
 ui.win.finale;Includes {0} for spare moves.;Из них за ходы в запасе: {0}.;З них за ходи в запасі: {0}.;
+ui.win.party;Party health: {0}/{1}.;Здоровье отряда: {0}/{1}.;Здоров'я загону: {0}/{1}.;
 ui.win.camp;Party health: {0}/{1} (+{2} at the campfire).;Здоровье отряда: {0}/{1} (+{2} на привале).;Здоров'я загону: {0}/{1} (+{2} на привалі).;
 ui.win.bonus;All the stars of the chapter! A trophy and +{0} copper.;Все звёзды главы! Трофей и +{0} меди.;Усі зірки розділу! Трофей і +{0} міді.;
 ui.win.chapter;Now open: {0}.;Открыта {0}.;Відкрито: {0}.;
