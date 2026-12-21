@@ -207,6 +207,11 @@ ui.wounded;Wounded;Ранен;Поранений;short, on the hero card
 ui.wound.bark;I am hurt…;Я ранен…;Я поранений…;
 ui.wound.say;{0} is wounded and cannot help. Heal the party with Jessica: he returns at {1} health.;{0} ранен и не может помочь. Лечи отряд Джессикой: от {1} здоровья он вернётся.;{0} поранений і не може допомогти. Лікуй загін Джессікою: від {1} здоров'я він повернеться.;{0} = hero name
 ui.wound.rule;Every 20% of lost health puts one hero out of the fight. Jessica can always heal.;Каждые 20% потерянного здоровья выводят из боя одного героя. Джессика лечит всегда.;Кожні 20% втраченого здоров'я виводять із бою одного героя. Джессіка лікує завжди.;
+ui.herohint.0;My arrows will clear the way!;Мои стрелы расчистят путь!;Мої стріли розчистять шлях!;hero hint bubble: Jeff
+ui.herohint.1;A strike is coming. Tap me, I'll raise the shield!;Сейчас ударит! Нажми, я подниму щит!;Зараз ударить! Натисни, я підніму щит!;hero hint bubble: Nick
+ui.herohint.2;I'll enchant runes to break that strike!;Я зачарую руны и собью замах!;Я зачарую руни й зіб'ю замах!;hero hint bubble: Sam
+ui.herohint.3;We are hurt. Tap me, I'll heal us!;Мы ранены! Нажми, я вылечу отряд!;Ми поранені! Натисни, я вилікую загін!;hero hint bubble: Jessica
+ui.herohint.4;I can hold off that strike!;Я задержу этот удар!;Я затримаю цей удар!;hero hint bubble: Charles
 ui.foe.hero;{0} is strong against this foe;Против этого врага силён {0};Проти цього ворога сильний герой {0};
 ui.relic.name;Relic;Реликвия;Реліквія;
 ui.relic.info;{0} damage to the foe and burns away all Shadow. Once per battle.;Наносит врагу {0} урона и выжигает всю Тень. Один раз за бой.;Завдає ворогу {0} шкоди й випалює всю Тінь. Один раз за бій.;

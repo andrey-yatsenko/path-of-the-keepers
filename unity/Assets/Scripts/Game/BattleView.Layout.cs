@@ -43,15 +43,17 @@ namespace Keepers.Game
         sealed class HeroCard
         {
             public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, info, pillText, tag; public Image icon, tagBg;
-            public Image por, panel; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready;
+            public Image por, panel; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
             public void Pulse() => pulse = 0;
             public void Tick(float dt, float now)
             {
                 shown = Mathf.MoveTowards(shown, charge, dt * 1.6f); ring.fillAmount = shown; ring.color = Color.Lerp(color, hurt ? new Color(0.2f, 0.18f, 0.18f) : Color.white, hurt ? 0.7f : 0.15f);
                 pulse = Mathf.Min(1, pulse + dt / 0.25f);
-                float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * 5) : 0;
-                ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + 0.03f * beat);
-                glow.color = Vfx.Fade(color, ready ? 0.45f + 0.35f * beat : 0.35f * (1 - pulse));
+                hint &= ready;
+                float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * (hint ? 9 : 5)) : 0;
+                // Подсказка: карточка мигает заметно сильнее обычной готовности.
+                ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + (hint ? 0.12f : 0.03f) * beat);
+                glow.color = Vfx.Fade(hint ? Color.Lerp(color, Color.white, 0.35f) : color, hint ? 0.55f + 0.45f * beat : ready ? 0.45f + 0.35f * beat : 0.35f * (1 - pulse));
                 frame.color = new Color(1, 1, 1, ready ? 0.8f + 0.2f * beat : 0); info.color = Ink;
                 pill.rectTransform.localScale = Vector3.one * (1 + 0.05f * beat);
             }
@@ -293,8 +295,8 @@ namespace Keepers.Game
             foeFace = Portrait(foe.transform, out foeBody); Square(foeBody, 0.115f, 0.5f, 208);
             foeWhite = Ui.Img("White", foeFace.transform.parent, Color.clear); foeWhite.rectTransform.Place(0, 0, 1, 1);
             foeRing = Ui.Kit("Ring", foeBody, "portrait_ring"); foeRing.rectTransform.Place(-0.13f, -0.13f, 1.13f, 1.13f);
-            foeName = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); foeName.fontStyle = FontStyle.Bold; foeName.rectTransform.Place(0.25f, 0.66f, 0.66f, 0.95f);
-            foeTimer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight); foeTimer.rectTransform.Place(0.62f, 0.66f, 0.95f, 0.95f);
+            foeName = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); foeName.fontStyle = FontStyle.Bold; foeName.rectTransform.Place(0.25f, 0.66f, 0.62f, 0.95f);
+            foeTimer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight); foeTimer.rectTransform.Place(0.63f, 0.66f, 0.965f, 0.95f); foeTimer.resizeTextMinSize = 20; // «Ударит после хода!» длиннее, чем «Удар через 4»
             foeGoal = Ui.Label("Goal", foe.transform, "", 29, Soft, TextAnchor.MiddleLeft); foeGoal.supportRichText = true; foeGoal.rectTransform.Place(0.25f, 0.41f, 0.965f, 0.66f);
             foeChips = Ui.Rect("Chips", foe.transform); foeChips.Place(0.25f, 0.4f, 0.965f, 0.67f);
             var hl = foeChips.gameObject.AddComponent<HorizontalLayoutGroup>(); hl.spacing = 26; hl.childAlignment = TextAnchor.MiddleLeft; hl.childForceExpandWidth = hl.childForceExpandHeight = false; hl.childControlWidth = hl.childControlHeight = true;

@@ -97,6 +97,23 @@ namespace Keepers.Game
             return im;
         }
 
+        /// <summary>Стрела Джефа: летит остриём вперёд по дуге и попадает в клетку.</summary>
+        public void Arrow(Vector2 a, Vector2 b, Color c, float size, float dur, Action hit, float delay)
+        {
+            var sp = Art.Get("Kit/Icons/w_arrow");
+            var im = Temp("Arrow", sp ?? Ui.Shard, Color.Lerp(c, Color.white, 0.3f), a, Vector2.one * size); im.enabled = false;
+            var glow = Ui.Img("Glow", im.transform, Fade(c, 0.8f), Ui.Glow); glow.rectTransform.Place(-0.2f, -0.2f, 1.2f, 1.2f); glow.transform.SetAsFirstSibling(); glow.enabled = false;
+            var lift = Vector2.up * Mathf.Min(220, (b - a).magnitude * 0.25f); var last = a; float acc = 0;
+            Tween(im, dur, t =>
+            {
+                im.enabled = glow.enabled = true;
+                var p = Vector2.Lerp(a, b, t) + lift * (4 * t * (1 - t));
+                var d = p - last; if (d.sqrMagnitude > 0.01f) im.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 45);
+                last = p; im.rectTransform.anchoredPosition = p;
+                acc += Time.deltaTime; if (acc > 0.025f) { acc = 0; Emit(Ui.Glow, c, p, Random.insideUnitCircle * 30, size * 0.4f, 0.22f); }
+            }, () => { Destroy(im.gameObject); hit?.Invoke(); }, delay);
+        }
+
         public void Shock(Vector2 at, Color c, float size)
         {
             var im = Temp("Shock", Ui.Shock, c, at, Vector2.one * size);
