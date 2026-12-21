@@ -220,6 +220,11 @@ function beam(f) {
     if (!full) d.style.setProperty('--o', 'center');
     trail(Array.from({length: hi - lo + 1}, (_, k) => h ? [lo + k, f.y] : [f.x, lo + k]).sort((a, b) => h ? Math.abs(a[0] - f.x) - Math.abs(b[0] - f.x) : Math.abs(a[1] - f.y) - Math.abs(b[1] - f.y)));
   }
+  else if (f.sp === 'jeff') {
+    // Стрела Джеффа: зелёная вспышка в клетке помехи.
+    const {l, t} = cellPos(f.x, f.y); d.className = 'shock el0'; d.style.cssText += `;left:${l}%;top:${t}%;width:${140 / W}%`;
+    elemBurst(f.x, f.y, 0, 8, {power: 1.2});
+  }
   else if (f.sp === 'bomb') {
     const {l, t} = cellPos(f.x, f.y); d.className = 'shock el' + f.c; d.style.cssText += `;left:${l}%;top:${t}%;width:${300 / W}%`;
     if (!reduce) { for (let k = 0; k < 10; k++) particle(l, t, el, 1.6); puff(l, t, el, 3); }
@@ -539,6 +544,13 @@ async function enemyStrike(st) {
   if (st.blocked) {
     fx('bubble', '', tx, ty, 520);
     fx('pdmg blk', 'Блок!', tx, ty - 10, 1000);
+    // Контрудар Ника: щит отражает удар обратно во врага.
+    if (st.counter) {
+      await sleep(260);
+      const h = document.querySelector('.hero[data-h="1"]'), r = h && h.offsetParent ? h.getBoundingClientRect() : $('partyRow').getBoundingClientRect();
+      if (!reduce) shot(r, 1, true, 0);
+      await sleep(reduce ? 0 : SHOT_MS); hitFoe(st.counter, B.L.weak === 1 ? 1 : 0, 1);
+    }
   } else {
     if (!reduce) {
       fx('claw', '<svg viewBox="0 0 120 90"><path d="M20 10L70 80"/><path d="M45 6L95 76"/><path d="M70 4L112 64"/></svg>', tx, ty, 450);
@@ -596,7 +608,7 @@ function uiCore() {
     const tag = i === B.L.weak ? '<i class="tag weak">×2</i>' : i === B.L.resist ? '<i class="tag res">×½</i>' : '';
     const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
     const lit = ready && B.status === 'play';
-    const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} урона` : i === 2 ? `взрыв + ${8 * B.mult(2)}` : h.short;
+    const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} + помехи` : i === 1 ? `щит + ${B.counterDmg()}` : h.short;
     return `<button class="hero${lit ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
       <span class="ring"><span class="por">${window.ART && ART[h.art] ? ART[h.art] : `<svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</span><i class="src">${gem(i)}</i></span>
       <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
@@ -670,12 +682,12 @@ function achHead(t) { const h = $('achHead'); if (h) h.textContent = t; else { c
 function startBattle() {
   bank();
   B = new Battle({cfg: runCfg, run, up: META.up, rand, spMode: META.spMode});
-  B.t0 = Date.now();
+  B.t0 = Date.now(); B.front = !!run.track && run.level === chAt(run.track);
   // Скрытая помощь: после двух поражений подряд на этом уровне доска чуть добрее. Игроку не говорим.
   if (((META.streak || {})[fightKey()] || 0) >= R.helpAfter) B.giveHelp();
   els.forEach(e => e.remove()); els.clear();
   infoHero = null; hoverHero = null; B.shownParty = B.party; readyPrev = [];
-  { const lg = $('partyLag'); lg.style.transition = 'none'; lg.style.width = '100%'; lg.offsetWidth; lg.style.transition = ''; }
+  { const lg = $('partyLag'); lg.style.transition = 'none'; lg.style.width = (B.party / B.maxP * 100) + '%'; lg.offsetWidth; lg.style.transition = ''; }
   B.shownHp = B.foeHp; hpAnim.v = null; $('fport').classList.remove('dead', 'struck', 'struck2');
   { const lag = $('foeHpLag'); lag.style.transition = 'none'; lag.style.width = '100%'; lag.offsetWidth; lag.style.transition = ''; }
   boardEl.style.setProperty('--w', B.W); boardEl.style.setProperty('--h', B.H);
@@ -719,25 +731,23 @@ function teachHTML(t) {
   if (t.heroes) pic = `<div class="legend">${D.heroes.map((h, i) => `<div><i>${gem(i)}</i>→ ${h.name}, ${h.role}</div>`).join('')}</div>`;
   return `<div class="teach">${pic}<div><b>Новое: ${t.title}</b><p>${t.text}</p></div></div>`;
 }
+// Перед боем показываем только новое: карточку новой механики (один раз на уровне).
+// Остальное — короткая плашка на доске: номер уровня, враг и цвет слабости. Детали — в карточке врага по нажатию.
 function showGoal() {
-  const L = B.L, h = L.weak == null ? null : D.heroes[L.weak];
-  const title = run.track ? `Уровень ${run.level + 1}: ${L.name}` : `Бой ${run.level + 1}: ${L.name}`;
-  const heroLine = L.weak === 0 || L.weak === 2 ? `умение героя бьёт вдвое сильнее` : `умение героя добавляет ${D.rules.weakHeroHit} урона`;
-  const html = (L.goal === 'flies' ? `<p class="goal">Спасите <b>${L.flies}</b> светлячков за <b>${B.moves}</b> ходов: опускайте их в нижний ряд или на валун, собирая руны под ними.</p>` : `<p class="goal">Снизьте жизни врага (<b>${B.foeMax}</b>) до нуля за <b>${B.moves}</b> ходов, пока отряд жив.</p>`) + `
-    ${h ? `<p class="goal weakp">Слабость: руны ${rune(L.weak)} бьют <b>×2</b>.${L.heroes === false ? '' : ` Заряжайте героя «${h.name}»: ${heroLine}.`}</p>
-    <p class="goal">Устойчивость: руны ${rune(L.resist)} бьют вдвое слабее.</p>` : ''}
-    ${L.phase2 ? `<p class="goal small">На половине жизней враг сменит слабость.</p>` : ''}
-    ${L.ice ? `<p class="goal small">Лёд: ${L.ice} рун вмёрзли${L.iceLayers > 1 ? ' в толстый лёд (2 слоя)' : ''}. Разбивайте его совпадениями рядом.${L.freeze ? ' Каждый удар врага замораживает ещё руну.' : ''}</p>` : ''}
-    ${L.rocks ? `<p class="goal small">Валуны: ${L.rocks}. Разбивайте совпадениями рядом, чтобы открыть столбцы.</p>` : ''}
-    ${L.mines || L.mineOnStrike ? `<p class="goal small">Мины: взрыв бьёт отряд на ${L.mineDmg}. Соберите руну с миной в ряд, пока таймер не дошёл до нуля.</p>` : ''}
-    ${L.pots ? `<p class="goal small">Котлы: ${L.pots}. Каждый лечит врага на ${L.potHeal} за ход, пока цел.</p>` : ''}
-    ${L.armor ? `<p class="goal small">Броня: после удара враг ${L.armor} хода получает урон только от рун слабости.</p>` : ''}
-    ${L.webs || L.webOnStrike ? `<p class="goal small">Паутина: руна в ней не бьёт, луч Стрелы в ней застревает. Рвите её совпадениями и спецрунами.</p>` : ''}
-    ${L.hearts ? `<p class="goal small">Сердце древня: пока цело, корни растут и держат руны. Разбейте его, и корни отомрут.</p>` : ''}
-    ${L.bones ? `<p class="goal small">Кости: каждым ударом враг превращает ${L.bones} руны в кости. Совпадение рядом их рассыпает.</p>` : ''}
-    ${L.dmg ? `<p class="goal small">Враг бьёт на ${L.dmg} раз в ${L.every} хода.${L.boss ? ' Каждый удар приносит Тень.' : ''}</p>` : '<p class="goal small">Этот враг не бьёт в ответ.</p>'}`;
-  const starLine = run.track ? `<p class="goal small">Звёзды: ★★★ — победа, когда осталось ${Math.ceil(B.moves * R.starMoves[1])}+ ходов, ★★ — ${Math.ceil(B.moves * R.starMoves[0])}+, ★ — любая победа.</p>` : '';
-  modal(title, '', {html: teachHTML(L.teach) + html + starLine}, [], {label: 'В бой', fn: closeModal});
+  const L = B.L, t = L.teach, key = fightKey();
+  const fresh = t && !/^(Передышка|Экзамен)$/.test(t.title) && !(META.seen || {})[key];
+  if (fresh) {
+    (META.seen = META.seen || {})[key] = 1; saveMeta();
+    return modal(run.track ? `Уровень ${run.level + 1}` : `Бой ${run.level + 1}`, '', {html: teachHTML(t)}, [], {label: 'В бой', fn: closeModal});
+  }
+  levelBanner();
+}
+function levelBanner() {
+  const L = B.L, d = document.createElement('div');
+  const chip = L.goal === 'flies' ? `<i class="chip">${OBJ_SVG.fly || ''}<b>×${L.flies}</b></i>` : L.weak != null ? `<i class="chip">${gem(L.weak)}<b>×2</b></i>` : '';
+  d.className = 'lvban'; d.innerHTML = `<small>${run.track ? `Уровень ${run.level + 1}` : `Бой ${run.level + 1}`}</small><b>${L.name}</b>${chip}`;
+  boardEl.appendChild(d); setTimeout(() => d.remove(), reduce ? 900 : 1900);
+  if (B.fresh && !B.startBarked) { B.startBarked = true; setTimeout(() => foeBark('start'), 900); }
 }
 
 /* ---------- Достижения ---------- */
@@ -862,6 +872,9 @@ function startChapterLevel(i, t = curCh) {
     META.mode = 'chapter'; saveMeta();
     runCfg = {...DEFAULT_CFG};
     run = newRun(META.up); run.track = t; run.level = i;
+    // Здоровье отряда переходит между уровнями главы: только на новом уровне (переигровка старых — с полным).
+    const hp = (META.party || {})[t];
+    if (i === chAt(t) && i > 0 && hp != null) run.partyHp = Math.max(R.minStartHp, hp);
     modeTabs();
     startBattle();
   });
@@ -977,7 +990,14 @@ function win() {
   const stars = starsFor(B);
   logFight('win'); if (META.streak) delete META.streak[fightKey()];
   const beat = L.goal === 'flies' ? `${L.name}: светлячки спасены.` : `${L.name} повержен.`;
-  const finTxt = fin ? ` Финал: ${B.moves} ${plural(B.moves, 'ход', 'хода', 'ходов')} в запасе ${plural(B.moves, 'дал', 'дали', 'дали')} +${fin} ${plural(fin, 'Уголь', 'Угля', 'Углей')}.` : '';
+  // Привал: здоровье отряда после победы на новом уровне переходит на следующий (+campHeal), после босса — полное.
+  let hpTxt = '';
+  if (run.track && B.front) {
+    META.party = META.party || {};
+    if (run.level === D[run.track].length - 1) delete META.party[run.track];
+    else { const nh = Math.min(B.maxP, Math.max(0, B.party) + R.campHeal); META.party[run.track] = nh; hpTxt = ` Отряд: ❤ ${nh}/${B.maxP} (+${R.campHeal} на привале).`; }
+  }
+  const finTxt = (hpTxt) + (fin ? ` Финал: ${B.moves} ${plural(B.moves, 'ход', 'хода', 'ходов')} в запасе ${plural(B.moves, 'дал', 'дали', 'дали')} +${fin} ${plural(fin, 'Уголь', 'Угля', 'Углей')}.` : '');
   if (run.track) {
     const t = run.track, C = D[t], info = chInfo(t), k = chKey(t), arr = chArr(t);
     const i = run.level, last = i === C.length - 1, before = arr[i] || 0;
@@ -1360,7 +1380,8 @@ function mapScreen(opts = {}) {
   const curP = m.pts.find(p => !p.locked && p.i === Math.min(at(p.t), D[p.t].length - 1) && at(p.t) < D[p.t].length) || m.pts.filter(p => !p.locked).at(-1);
   const tok = curP ? `<div class="ptoken" id="ptoken" style="left:${curP.x}%;top:${top(curP.y) - 58}px">${(window.ART && ART.jeff) || ''}</div>` : '';
   const total = D.chapters.reduce((a, c) => a + chStars(false, c.id), 0);
-  $('mapStars').textContent = `★ ${total}`;
+  const php = curP && (META.party || {})[curP.t];
+  $('mapStars').textContent = `★ ${total}` + (php != null ? ` · ❤ ${php}` : '');
   box.innerHTML = `<div class="mcanvas" style="height:${m.H}px">${zonesHTML}
     <div class="fog" style="height:${FOG + 40}px"><span>Дальше тропа скрыта туманом…</span></div>
     <svg class="mpath" viewBox="0 0 100 ${m.H}" preserveAspectRatio="none" style="height:${m.H}px">

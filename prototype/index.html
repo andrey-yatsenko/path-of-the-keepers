@@ -329,6 +329,14 @@ body.noscroll{overflow:hidden}
 .ptoken.walk{transition:left 1.2s cubic-bezier(.5,0,.4,1),top 1.2s cubic-bezier(.5,0,.4,1)}
 @keyframes ptok{50%{margin-top:-6px}}
 #homeBtn{min-width:44px}
+.lvban{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;display:grid;justify-items:center;gap:4px;background:#0f1d17e6;border:2px solid var(--gold);border-radius:16px;padding:10px 18px;box-shadow:0 8px 30px #000c;animation:lvban 1.9s ease forwards;width:max-content;max-width:84%;text-align:center}
+.lvban small{color:var(--mute);font-size:14px}.lvban b{font:700 20px/1.15 Cinzel,serif;color:var(--gold)}
+.lvban .chip{display:flex;align-items:center;gap:6px;font-style:normal}.lvban .chip svg{width:34px;height:34px}.lvban .chip b{font:800 20px sans-serif;color:#fff}
+@keyframes lvban{0%{opacity:0;transform:translate(-50%,-40%) scale(.85)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+.log,.hint{display:none}
+#chMap{display:none!important}
+body.tab-set #chMap{display:block!important}
+body.tab-set .log,body.tab-set .hint{display:block}
 .logt{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
 .logt th,.logt td{padding:5px 6px;border-bottom:1px solid #ffffff14;text-align:right}
 .logt th:first-child,.logt td:first-child{text-align:left}
@@ -548,7 +556,7 @@ body.noscroll{overflow:hidden}
   <header>
     <h1>Тропа Хранителей</h1>
     <p>Прототип: Главы 1–3, Поход из четырёх боёв, Дары, Убежище и лаборатория механик</p>
-    <button class="sndbtn" id="sndBtn" aria-pressed="true" aria-label="Звук">🔊</button><button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="homeBtn" aria-label="Главное меню">☰</button><button id="modeCh">🗺 Карта</button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
+    <button class="sndbtn" id="sndBtn" aria-pressed="true" aria-label="Звук">🔊</button><button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="homeBtn" aria-label="Главное меню">☰</button><button id="modeCh" aria-label="Карта пути">🗺<span class="lbl"> Карта</span></button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
   </header>
 
   <section class="game" aria-label="Игровое поле">
@@ -623,7 +631,8 @@ body.noscroll{overflow:hidden}
         <li><b>Спецруны срабатывают, когда их собирают в ряд</b> с рунами того же цвета. <b>4 в ряд</b> дают Стрелу: она очищает весь ряд (стрелки ↔) или весь столбец (стрелки ↕). Если Стрелу создал ваш свайп, она бьёт вдоль свайпа; если каскад, то поперёк своей четвёрки. <b>Буквы L и T</b> дают Печать: взрыв 3×3. <b>Квадрат 2×2</b> даёт Сокола: он бьёт крестом вокруг себя и летит к самой важной цели (котёл, лёд, Тень, руна слабого цвета) и бьёт её. <b>5 в ряд</b> дают Звёздный Свет: поменяйте его с любой руной, и уйдёт весь её цвет. <b>Стихийный след</b> (наша особенность): сработавшая спецруна даёт бонус своей стихии: Лист заряжает всех героев, Камень бьёт лёд и предметы дважды, Пламя усиливает урон шага, Вода лечит отряд, Звезда отнимает ход у врага. Две спецруны рядом можно поменять без совпадения ради комбо: <b>две Стрелы</b> бьют крестом, <b>Сокол + Стрела</b> сметают три ряда или три столбца. <b>Звёздный Свет + спецруна</b>: все руны её цвета становятся такими же спецрунами и срабатывают разом. Нажмите на спецруну и наведите на соседнюю клетку, чтобы увидеть, что она заденет. Переключатель «Спецруны (тест)» над доской возвращает старые режимы для сравнения.</li>
         <li><b>Лёд</b>: руна вмёрзла, её нельзя двигать, и она держит свой столбец. Совпадение рядом или совпадение с её участием (подведите две руны того же цвета) откалывает слой; спецруны тоже. Толстый лёд в 2 слоя. Волки, Барсук-тролль и Крысиный Король замораживают руну каждым ударом.</li>
         <li><b>Тень</b> сковывает руны: их нельзя двигать, и они не дают заряд. Если не трогать её, она расползается. Совпадение рядом с Тенью выжигает её.</li>
-        <li><b>Герои</b>: нажмите на заряженного героя, чтобы применить умение. Ход не тратится.</li>
+        <li><b>Герои</b>: нажмите на заряженного героя, чтобы применить умение. Ход не тратится. Джеф: 3 стрелы по врагу, каждая сносит помеху на доске. Ник: щит от 2 ударов, на каждый удар бьёт в ответ. Сем: 3 руны цвета слабости становятся спецрунами. Джессика: лечит отряд. Чарльз: крадёт ходы врага и даёт свободный обмен.</li>
+        <li><b>Здоровье отряда</b> переходит с уровня на уровень главы: после победы привал даёт +10. Лечите отряд Джессикой и берегите его щитом Ника. Глава начинается с полным здоровьем, переигровка старых уровней тоже.</li>
         <li><b>Реликвия</b> бьёт по врагу на 45 и выжигает всю Тень, один раз за бой. Цена: +1 Шёпот Тени до конца Похода. С каждым Шёпотом Тень сильнее, руны тусклее, а Чарльз мрачнее.</li>
         <li><b>Финал</b>: если победили с запасом, каждый оставшийся ход превращается в выстрел питомца, а за каждые 2 хода даётся Уголь (до 10). <b>Почти!</b> Если ходы кончились, а врагу осталось 10% жизней или меньше (или не хватило одного светлячка), один раз за бой можно взять +5 ходов.</li>
         <li><b>Поход</b>: 4 боя подряд, после победы выбираете Дар. Поражение заканчивает Поход, но Угли памяти остаются для улучшений в Убежище.</li>
