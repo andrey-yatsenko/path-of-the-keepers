@@ -289,7 +289,7 @@ namespace Keepers.Game
             {
                 // Замах и выпад портрета.
                 vfx.Tween(foeBody, 0.42f, t => foeBody.localScale = Vector3.one * (t < 0.45f ? 1 - 0.1f * Ease.Out(t / 0.45f) : 0.9f + 0.36f * Mathf.Sin((t - 0.45f) / 0.55f * Mathf.PI) + 0.1f * (t - 0.45f) / 0.55f));
-                if (Db.D.Raw["foeVoice"]?[b.L.art] is Newtonsoft.Json.Linq.JToken voice) sfx.Play((string)voice);
+                if (Db.D.Raw["foeVoice"]?[b.L.art] is JToken voice) sfx.Play((string)voice);
                 yield return new WaitForSeconds(0.26f);
             }
             sfx.Play(s.blocked ? "block" : "claw");

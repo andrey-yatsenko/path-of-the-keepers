@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Keepers.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -69,7 +68,14 @@ namespace Keepers.Game
         Button relicBtn;
 
         /* ---------- Показ ---------- */
-        void Say(string m) => msgText.text = Regex.Replace(m ?? "", "<.*?>", "");
+        void Say(string m) => msgText.text = NoTags(m);
+
+        static string NoTags(string s)
+        {
+            var sb = new System.Text.StringBuilder(); bool tag = false;
+            foreach (char c in s ?? "") if (c == '<') tag = true; else if (c == '>' && tag) tag = false; else if (!tag) sb.Append(c);
+            return sb.ToString();
+        }
 
         void Banner(string text, Color c) => vfx.Number(vfx.At(boardFrame) + Vector2.up * 150, text, c, 92, 1.15f);
 

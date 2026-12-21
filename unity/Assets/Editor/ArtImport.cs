@@ -6,7 +6,7 @@ namespace Keepers.EditorTools
     public sealed class ArtImport : AssetPostprocessor
     {
         /// <summary>Увеличь, когда меняешь правила ниже: Unity заново импортирует все картинки.</summary>
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 7;
 
         /// <summary>Края 9-slice для деталей UI-кита: слева, снизу, справа, сверху.</summary>
         static UnityEngine.Vector4 KitBorder(string n)
@@ -37,6 +37,22 @@ namespace Keepers.EditorTools
             // Картины без прозрачности сжимаем вдвое сильнее: это почти весь вес игры.
             ti.textureCompression = assetPath.EndsWith(".jpg") ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;
             if (assetPath.EndsWith(".jpg")) { ti.crunchedCompression = true; ti.compressionQuality = 85; }
+            // Браузер: ASTC телефон показывает как есть. DXT и BC7 на iPhone приходилось распаковывать в память при каждом запуске.
+            bool photo = assetPath.EndsWith(".jpg"), hero = assetPath.Contains("/Heroes/");
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "WebGL", overridden = true, maxTextureSize = hero ? 512 : assetPath.Contains("/Portraits/") ? 256 : 2048,
+                // Фон боя притемнён и наполовину закрыт доской, ему хватает самого сильного сжатия.
+                format = !photo || hero ? TextureImporterFormat.ASTC_6x6 : assetPath.Contains("/chapter") ? TextureImporterFormat.ASTC_12x12 : TextureImporterFormat.ASTC_8x8, compressionQuality = 100,
+            });
+        }
+
+        /// <summary>Звуки короткие и играют из телефона: моно и среднее качество весят вдвое меньше.</summary>
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith("Assets/Resources/sfx/")) return;
+            var ai = (AudioImporter)assetImporter; ai.forceToMono = true;
+            var set = ai.defaultSampleSettings; set.quality = 0.4f; set.compressionFormat = UnityEngine.AudioCompressionFormat.AAC; ai.defaultSampleSettings = set;
         }
     }
 }

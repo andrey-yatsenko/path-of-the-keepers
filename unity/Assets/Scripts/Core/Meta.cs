@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Newtonsoft.Json;
 
 namespace Keepers.Core
 {
@@ -38,7 +37,7 @@ namespace Keepers.Core
         public LogRow pending;                                                         // начатый бой: если игру закрыли, это выход
 
         /// <summary>Часы в миллисекундах; тест подставляет свои.</summary>
-        [JsonIgnore] public Func<long> Now = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        public Func<long> Now = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         static GameData D => Db.D;
         static Rules R => Db.R;
@@ -48,13 +47,13 @@ namespace Keepers.Core
         public static Meta Load(string json)
         {
             Meta m = null;
-            if (!string.IsNullOrEmpty(json)) try { m = JsonConvert.DeserializeObject<Meta>(json); } catch (JsonException) { }
+            if (!string.IsNullOrEmpty(json)) try { m = Json.Parse<Meta>(json); } catch (JsonException) { }
             if (m == null) return New();
             if (m.skills == null || m.skills.Length != 5) m.skills = new int[5];
             if (m.pending != null) { m.pending.r = "quit"; m.AddLog(m.pending); m.pending = null; }
             return m;
         }
-        public string Save() => JsonConvert.SerializeObject(this, Formatting.None, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
+        public string Save() => Json.Save(this);
 
         /* ---------- Счётчики ---------- */
         public int Stat(string k) => stats.TryGetValue(k, out var n) ? n : 0;

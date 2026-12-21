@@ -116,9 +116,9 @@ namespace Keepers.Game
         List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Hex(i)}><b>{ColorName(i)}</b></color> · {h.role}" }).ToList();
 
         /// <summary>Картинка к карточке: сама спецруна или предмет, о котором речь.</summary>
-        Action<RectTransform> TeachPic(Newtonsoft.Json.Linq.JObject t)
+        Action<RectTransform> TeachPic(JObject t)
         {
-            var o = t["obj"] as Newtonsoft.Json.Linq.JObject; var obj = o?.Properties().FirstOrDefault()?.Name;
+            var o = t["obj"] as JObject; var obj = o?.Properties().FirstOrDefault()?.Name;
             string art = t["sp"] != null ? "Specials/" + t["sp"] : obj != null ? "Obj/" + obj : (bool?)t["ice"] == true ? "Obj/ice2" : (bool?)t["web"] == true ? "Obj/web" : null;
             if (art == null) return null;
             bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || (string)t["sp"] == "star"; int gem = obj == "mine" ? 2 : (bool?)t["ice"] == true ? 3 : (bool?)t["web"] == true ? 1 : 0;

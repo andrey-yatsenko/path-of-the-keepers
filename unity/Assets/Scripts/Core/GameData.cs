@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 
 namespace Keepers.Core
 {
@@ -46,10 +44,12 @@ namespace Keepers.Core
                 HeroSkills = o["heroSkills"].ToObject<List<List<SkillDef>>>(),
             };
             foreach (var p in o.Properties())
-                if (p.Name == "levels" || System.Text.RegularExpressions.Regex.IsMatch(p.Name, "^chapter\\d+$"))
+                if (p.Name == "levels" || IsChapter(p.Name))
                     d.Tracks[p.Name] = p.Value.ToObject<List<Level>>();
             return d;
         }
+
+        static bool IsChapter(string k) => k.StartsWith("chapter") && int.TryParse(k.Substring(7), out _);
 
         public List<Level> Track(string track) => Tracks[string.IsNullOrEmpty(track) ? "levels" : track];
     }
@@ -110,7 +110,7 @@ namespace Keepers.Core
         public Level WithPhase(JObject p)
         {
             var c = Clone();
-            JsonConvert.PopulateObject(p.ToString(), c);
+            Json.Populate(p, c);
             c.phase2 = null;
             return c;
         }
