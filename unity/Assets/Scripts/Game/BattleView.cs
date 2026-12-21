@@ -20,6 +20,16 @@ namespace Keepers.Game
         Cell? selected;
         bool half, low; double shownHp; int shownParty; float idle; int flying, broken, wounds, hintTurn = -99;
 
+        Coroutine turn;
+
+        /// <summary>
+        /// Анимация хода читает b. При выходе из начатого боя b = null, и старая анимация упала бы на нём
+        /// (в веб-сборке это не исключение, а падение страницы), поэтому её останавливаем.
+        /// </summary>
+        void PlayTurn(IEnumerator e) { StopTurn(); turn = StartCoroutine(e); }
+
+        void StopTurn() { if (turn != null) StopCoroutine(turn); turn = null; }
+
         void ShowLevel(BoardView.Move mode)
         {
             busy = false; hammerMode = false; flying = 0; Deselect();
@@ -63,7 +73,7 @@ namespace Keepers.Game
             {
                 hammerMode = false; Clean();
                 var r = b.Hammer(c);
-                if (r != null) { meta.Add("boosters"); sfx.Play("bomb"); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 2.4f); vfx.Shake(boardFrame, 12); StartCoroutine(PlayResult(r, null, false)); }
+                if (r != null) { meta.Add("boosters"); sfx.Play("bomb"); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 2.4f); vfx.Shake(boardFrame, 12); PlayTurn(PlayResult(r, null, false)); }
                 Hud(); return;
             }
             if (selected is Cell s)
@@ -90,7 +100,7 @@ namespace Keepers.Game
                 return;
             }
             sfx.Play("swap");
-            StartCoroutine(PlayResult(r, null, true));
+            PlayTurn(PlayResult(r, null, true));
         }
 
         IEnumerator Bounce(ActionResult r)
@@ -111,7 +121,7 @@ namespace Keepers.Game
             vfx.Shock(at, Elem.Bright(i), 330); vfx.Burst(at, i, 14);
             vfx.Tween(h.card, 0.4f, t => h.card.localScale = Vector3.one * (1 + 0.14f * Mathf.Sin(t * Mathf.PI)));
             Banner(Db.D.Heroes[i].name + "!", Elem.Bright(i));
-            StartCoroutine(PlayResult(r, h.face, false, i));
+            PlayTurn(PlayResult(r, h.face, false, i));
         }
 
         void UseRelic()
@@ -120,7 +130,7 @@ namespace Keepers.Game
             Clean(); var r = b.UseRelic(); if (r == null) { sfx.Play("click"); RelicInfo(); return; }
             Deselect(); sfx.Play("relic");
             vfx.Flash(null, new Color(1, 0.9f, 0.6f, 0.55f), 0.5f); vfx.Shock(vfx.At(boardFrame), Gold, 1300); vfx.Shake(boardFrame, 16, 0.45f);
-            StartCoroutine(PlayResult(r, relicIcon, false, 4));
+            PlayTurn(PlayResult(r, relicIcon, false, 4));
         }
 
         void UseBooster(string id)
@@ -132,7 +142,7 @@ namespace Keepers.Game
             if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? Loc.T("ui.hammer") : ""); Hud(); return; }
             Clean(); var r = b.UseBooster(id); if (r == null) return; meta.Add("boosters");
             sfx.Play("made"); vfx.Shock(vfx.At(boosts[id].button), Gold, 260);
-            StartCoroutine(PlayResult(r, null, false));
+            PlayTurn(PlayResult(r, null, false));
         }
 
         /* ---------- Порядок анимаций ---------- */

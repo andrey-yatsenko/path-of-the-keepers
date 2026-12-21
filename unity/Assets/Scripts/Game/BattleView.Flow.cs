@@ -72,7 +72,7 @@ namespace Keepers.Game
         void Abandon()
         {
             if (b == null || b.status != "play" || b.fresh) return;
-            meta.Log("quit", run, b, Seconds); b = null; LoseLife("ui.life.quit");
+            meta.Log("quit", run, b, Seconds); StopTurn(); busy = false; b = null; LoseLife("ui.life.quit");
         }
 
         void LoseLife(string why) { meta.LoseLife(); Toast(Loc.T(why) + " " + Loc.T("ui.life.left", meta.lives, Db.R.livesMax)); SaveMeta(); }
@@ -228,7 +228,7 @@ namespace Keepers.Game
             if (b == null || b.status != "play") return;
             CloseModal(); busy = true; skipped = true; b.fresh = false; b.tele = null; b.vulnT = 0;
             b.moves = Mathf.Max(b.moves, Mathf.CeilToInt((float)(b.L.moves * Db.R.starMoves[1]))); if (b.L.goal == null) b.foeHp = shownHp = 0;
-            b.status = "win"; board.Mark(null); StartCoroutine(Finish());
+            b.status = "win"; board.Mark(null); PlayTurn(Finish());
         }
 
         System.Collections.IEnumerator SkipSoon() { CloseModal(); while (busy) yield return null; CloseModal(); SkipLevel(); }
