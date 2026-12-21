@@ -599,6 +599,12 @@ body.lowhp #pbar #partyHp{background:linear-gradient(90deg,#a3281a,#ff6a4a)}
   <div id="achList"></div>
   <button id="achClose">Закрыть</button>
 </div></div>
+<script>
+// Если скрипт упал, показываем ошибку на экране: так плейтестер может прислать скриншот.
+addEventListener('error', e => { const d = document.getElementById('jsErr') || document.body.appendChild(Object.assign(document.createElement('div'), {id: 'jsErr'}));
+  d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#5a1010;color:#fff;font:13px/1.35 monospace;padding:8px 10px;border-radius:10px;white-space:pre-wrap';
+  d.textContent += 'Ошибка: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')\n'; });
+</script>
 <script src="data.js"></script>
 <script src="core.js"></script>
 <script src="art.js"></script>

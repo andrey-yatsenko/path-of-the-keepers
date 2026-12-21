@@ -2,6 +2,16 @@
 {
 const {Battle, Bot, Rng, newRun, boonChoices, simulateLevel, simulateRuns, DEFAULT_CFG} = window.Core;
 const D = window.DATA;
+/* Защита от устаревшего index.html (приложение Claude на iPhone могло закэшировать страницу v25 при новых скриптах):
+   один раз перезагружаем страницу в обход кэша, а недостающие элементы и стили добавляем сами. */
+if (!document.getElementById('webs')) {
+  try { if (!sessionStorage.getItem('tropa-reload')) { sessionStorage.setItem('tropa-reload', '1'); fetch('index.html', {cache: 'reload'}).finally(() => location.reload()); } } catch (e) {}
+  const w = document.createElement('div'); w.className = 'webs'; w.id = 'webs';
+  const sh = document.getElementById('shade'); if (sh) sh.after(w); else document.getElementById('board').appendChild(w);
+  const st = document.createElement('style');
+  st.textContent = '.webs{position:absolute;inset:0;pointer-events:none;z-index:3}.webs div{position:absolute;width:calc(100%/var(--w));height:calc(100%/var(--h));border:2px dashed #f2f2f2aa;border-radius:6px;box-sizing:border-box}.root{position:absolute;inset:0;pointer-events:none}.root svg{position:absolute;inset:0;width:100%!important;height:100%!important}.tile svg.obj{position:absolute;inset:3%;width:94%;height:94%}.finale{position:absolute;left:50%;top:-6px;transform:translateX(-50%);white-space:nowrap;background:#2a1a08e6;border:1px solid #e2b23a;color:#ffe7a8;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;z-index:6}.logt{width:100%;border-collapse:collapse;font-size:13px}.logt td,.logt th{padding:5px 6px;text-align:right}.logt td:first-child,.logt th:first-child{text-align:left}';
+  document.head.appendChild(st);
+}
 const $ = id => document.getElementById(id);
 const COL = D.colors.map(c => c.color);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -637,7 +647,7 @@ function logStats() {
 function logPage() {
   const rows = logStats().sort((x, y) => y.bore - x.bore), tot = (META.log || []).length;
   const td = r => `<tr><td>${levelName(r.k)}<small>${r.n}</small></td><td>${r.N}</td><td>${Math.round(r.win * 100)}%</td><td>${r.quit}</td><td>${Math.round(r.secs)} с</td><td>${r.stars ? r.stars.toFixed(1) : '—'}</td><td>${r.help}/${r.extra}</td><td><b class="${r.bore >= 50 ? 'bad' : r.bore >= 30 ? 'mid' : ''}">${r.bore}</b></td></tr>`;
-  $('achHead').textContent = 'Журнал боёв';
+  achHead('Журнал боёв');
   $('achList').innerHTML = `<p class="next">Сверху самые скучные уровни. <b>Скука</b> растёт, когда из боя выходят, когда побеждают с запасом 40%+ ходов, когда мало каскадов и спецрун и когда ход длится дольше 4 секунд. «Помощь / +5» — сколько раз сработала скрытая помощь и честные «+5 ходов».</p>` +
     (rows.length ? `<table class="logt"><tr><th>Уровень</th><th>Боёв</th><th>Побед</th><th>Выходов</th><th>Время</th><th>★</th><th>Помощь / +5</th><th>Скука</th></tr>${rows.map(td).join('')}</table>` : '<p>Пока пусто: сыграйте несколько боёв.</p>') +
     `<div class="btns"><button id="logCopy">Скопировать журнал (JSON)</button><button id="logClear" class="ghost">Очистить</button></div>`;
@@ -646,6 +656,9 @@ function logPage() {
   $('logClear').onclick = () => { META.log = []; saveMeta(); logPage(); };
   $('achPage').classList.add('on'); $('achClose').focus();
 }
+
+// Заголовок страницы достижений/журнала (в старом index.html нет #achHead).
+function achHead(t) { const h = $('achHead'); if (h) h.textContent = t; else { const d = $('achDone'), T = $('achTitle'); T.textContent = t + ' '; if (d) T.appendChild(d); } }
 
 /* ---------- бой ---------- */
 function startBattle() {
@@ -762,7 +775,7 @@ function achPage() {
         <div class="bar"><i style="width:${x.have / x.a.need * 100}%"></i></div><small>${x.have} / ${x.a.need}</small></div>
       <div class="rw k-${x.a.reward.kind}"><em>${kind[x.a.reward.kind]}</em>${x.a.reward.text}</div></div>`;
   $('achList').innerHTML = (next ? `<p class="next">Ближайшее: <b>${next.a.name}</b> — ${next.a.desc.toLowerCase()} (${next.have}/${next.a.need}). Награда: ${next.a.reward.text}.</p>` : '<p class="next">Все достижения получены!</p>') + list.map(row).join('');
-  $('achHead').textContent = 'Достижения';
+  achHead('Достижения');
   $('achDone').textContent = `${list.filter(x => x.done).length} из ${list.length}`;
   $('achPage').classList.add('on'); $('achClose').focus();
 }
@@ -1257,7 +1270,8 @@ $('modeRun').addEventListener('click', () => {
   modal('Поход закрыт', '', 'Поход откроется, когда вы получите достижение «Глава 1 пройдена»: победите Вожака стаи. Так игрок приходит в Поход, уже зная все механики.', [], {label: 'Для плейтеста: открыть сейчас', ghost: true, fn: () => { closeModal(); startRun(); }});
 });
 $('achBtn').addEventListener('click', achPage);
-$('logBtn').addEventListener('click', logPage);
+// Кнопка журнала: если страница старая (закэшированный index.html без кнопки), создаём её сами.
+{ let lb = $('logBtn'); if (!lb) { const box = $('labRun') && $('labRun').parentElement; if (box) { lb = document.createElement('button'); lb.id = 'logBtn'; lb.textContent = 'Журнал боёв: самые скучные уровни'; box.appendChild(lb); } } if (lb) lb.addEventListener('click', logPage); }
 $('achClose').addEventListener('click', () => $('achPage').classList.remove('on'));
 $('roster').innerHTML = D.heroes.map((h, i) => `<p><b style="color:${COL[i]}">${h.name}</b> (${h.role}) · руна «${D.colors[h.color].name}» · ${h.desc}</p>`).join('');
 renderVariants();
