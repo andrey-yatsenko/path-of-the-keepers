@@ -758,7 +758,7 @@
     woundedN() { return R.woundOrder ? Math.min(R.woundOrder.length, Math.floor((1 - Math.max(0, this.party) / this.maxP) * 5 + 1e-9)) : 0; }
     wounded(i) { return this.L.heroes !== false && !!R.woundOrder && R.woundOrder.slice(0, this.woundedN()).includes(i); }
     // Здоровье, при котором герой вернётся в строй.
-    woundHeal(i) { return Math.floor(this.maxP * (1 - (R.woundOrder.indexOf(i) + 1) * 0.2)) + 1; }
+    woundHeal(i) { return Math.floor(this.maxP * (1 - (R.woundOrder.indexOf(i) + 1) * 0.2) + 1e-9) + 1; }
 
     useHero(i) {
       if (this.wounded(i)) return null;
