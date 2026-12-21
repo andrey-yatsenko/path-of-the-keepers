@@ -121,7 +121,7 @@ namespace Keepers.Game
             t.font = Font; t.fontSize = size; t.color = c; t.alignment = a; t.text = text;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = Mathf.Min(size, 30); t.resizeTextMaxSize = size;
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = 10; // меньше места — ужимаем, а не прячем: при слишком большом минимуме Unity не рисует текст вовсе t.resizeTextMaxSize = size;
             return t;
         }
 
