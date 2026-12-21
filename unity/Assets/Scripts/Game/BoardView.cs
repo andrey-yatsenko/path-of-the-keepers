@@ -29,8 +29,8 @@ namespace Keepers.Game
 
         int W, H;
         RectTransform rect, tilesRt;
-        Image[,] cell, shade, web, mark, hole; float[,] shadeA, webA;
-        Image cursor;
+        Image[,] cell, shade, web, mark; RectTransform holes; float[,] shadeA, webA;
+        Image cursor, markFrame;
         readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
         readonly List<int> dead = new List<int>();
         Cell? selected; Cell? hintA, hintB; float hintT;
@@ -41,7 +41,7 @@ namespace Keepers.Game
         public void Build(int w, int h, BattleView view)
         {
             W = w; H = h; rect = (RectTransform)transform;
-            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; mark = new Image[H, W]; hole = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W];
+            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; mark = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W];
             var cells = Ui.Rect("Cells", rect); cells.Place(0, 0, 1, 1);
             tilesRt = Ui.Rect("Tiles", rect); tilesRt.Place(0, 0, 1, 1); tilesRt.gameObject.AddComponent<RectMask2D>();
             var top = Ui.Rect("Overlays", rect); top.Place(0, 0, 1, 1); top.gameObject.AddComponent<RectMask2D>();
@@ -54,25 +54,61 @@ namespace Keepers.Game
                     web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
                     shade[y, x] = Ui.Img("Shadow", top, Color.white); Art.Set(shade[y, x], "Obj/shadow", Ui.Rounded, new Color(0.18f, 0.05f, 0.25f)); Put(shade[y, x].rectTransform, x, y, 0); shade[y, x].enabled = false;
                     mark[y, x] = Ui.Img("Mark", top, new Color(1, 0.3f, 0.12f), Ui.Rounded); Put(mark[y, x].rectTransform, x, y, 3); mark[y, x].enabled = false;
-                    // Дыра закрыта доской поверх рун: руны проваливаются под ней.
-                    hole[y, x] = Ui.Img("Hole", top, HoleColor); Put(hole[y, x].rectTransform, x, y, -1); hole[y, x].enabled = false;
                 }
+            holes = Ui.Rect("Holes", top); holes.Place(0, 0, 1, 1);
+            markFrame = Ui.Img("MarkFrame", top, new Color(1, 0.5f, 0.2f), Ui.Outline); markFrame.pixelsPerUnitMultiplier = 0.55f; markFrame.enabled = false;
             cursor = Ui.Img("Cursor", top, new Color(1, 0.85f, 0.4f), Ui.Outline); cursor.pixelsPerUnitMultiplier = 0.75f; cursor.enabled = false;
         }
 
-        static readonly Color HoleColor = new Color(0.2f, 0.125f, 0.065f);
+        static readonly Color HoleGroove = new Color(0.07f, 0.04f, 0.02f), HoleLip = new Color(0.62f, 0.42f, 0.24f);
 
-        /// <summary>Форма доски: вместо дыр — глухое дерево, нажать туда нельзя.</summary>
+        /// <summary>
+        /// Форма доски. На месте дыр лежат доски рамы, поверх рун: руны проваливаются под ними, нажать туда нельзя.
+        /// Там, где дыра граничит с клеткой, у досок резной край, поэтому видно, что это рама, а не пустая клетка.
+        /// </summary>
         public void Shape(Battle b)
         {
-            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { bool h = b.IsHole(x, y); hole[y, x].enabled = h; cell[y, x].enabled = !h; }
+            for (int i = holes.childCount - 1; i >= 0; i--) Destroy(holes.GetChild(i).gameObject);
+            bool Cell(int x, int y) => b.InGrid(x, y) && !b.IsHole(x, y);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    bool h = b.IsHole(x, y); cell[y, x].enabled = !h; if (!h) continue;
+                    var r = Ui.Img("Hole", holes, HoleGroove).rectTransform; Put(r, x, y, -1);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float tone = 0.5f + 0.06f * ((x * 2 + y * 3 + k * 5) % 3);
+                        var p = Ui.Img("Plank", r, new Color(tone, tone, tone), Ui.Plank).rectTransform; p.Place(0, k / 3f, 1, (k + 1) / 3f); p.offsetMin = new Vector2(0, 1.5f); p.offsetMax = new Vector2(0, -1.5f);
+                        if ((y + k) % 2 == 1) p.localScale = new Vector3(-1, 1, 1);
+                    }
+                    bool left = Cell(x - 1, y), right = Cell(x + 1, y), up = Cell(x, y - 1), down = Cell(x, y + 1);
+                    void Edge(int side, float from, float to, Color c)
+                    {
+                        var e = Ui.Img("Edge", r, c).rectTransform;
+                        // Край не заходит на соседний край, чтобы углы были чистыми.
+                        float l = left ? from : 0, rt = right ? from : 0, t = up ? from : 0, d = down ? from : 0;
+                        if (side < 2) { float ax = side; e.anchorMin = new Vector2(ax, 0); e.anchorMax = new Vector2(ax, 1); e.offsetMin = new Vector2(side == 0 ? from : -to, d); e.offsetMax = new Vector2(side == 0 ? to : -from, -t); }
+                        else { float ay = side - 2; e.anchorMin = new Vector2(0, ay); e.anchorMax = new Vector2(1, ay); e.offsetMin = new Vector2(l, side == 2 ? from : -to); e.offsetMax = new Vector2(-rt, side == 2 ? to : -from); }
+                    }
+                    for (int s = 0; s < 4; s++) if (s == 0 ? left : s == 1 ? right : s == 2 ? down : up) { Edge(s, 5, 11, Color.Lerp(HoleLip, HoleGroove, s == 3 || s == 0 ? 0 : 0.45f)); Edge(s, 11, 14, HoleGroove); }
+                    // Внутренний угол: сбоку и сверху дыры, а по диагонали клетка.
+                    for (int c = 0; c < 4; c++)
+                    {
+                        int dx = c % 2 == 0 ? -1 : 1, dy = c < 2 ? -1 : 1; if ((dx < 0 ? left : right) || (dy < 0 ? up : down) || !Cell(x + dx, y + dy)) continue;
+                        void Corner(float size, Color col) { var q = Ui.Img("Corner", r, col).rectTransform; q.anchorMin = q.anchorMax = q.pivot = new Vector2(dx < 0 ? 0 : 1, dy < 0 ? 1 : 0); q.sizeDelta = Vector2.one * size; q.anchoredPosition = Vector2.zero; }
+                        Corner(14, HoleGroove); Corner(11, HoleLip); Corner(5, HoleGroove);
+                    }
+                }
         }
 
         /// <summary>Линия, по которой ударит босс. null — отметки нет.</summary>
         public void Mark(List<Cell> line)
         {
             foreach (var m in mark) m.enabled = false;
-            if (line != null) foreach (var c in line) mark[c.y, c.x].enabled = true;
+            markFrame.enabled = line != null && line.Count > 0; if (!markFrame.enabled) return;
+            int x0 = W, x1 = 0, y0 = H, y1 = 0;
+            foreach (var c in line) { mark[c.y, c.x].enabled = true; x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); y0 = Mathf.Min(y0, c.y); y1 = Mathf.Max(y1, c.y); }
+            var r = markFrame.rectTransform; r.anchorMin = new Vector2((float)x0 / W, 1 - (y1 + 1f) / H); r.anchorMax = new Vector2((x1 + 1f) / W, 1 - (float)y0 / H); r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
         public List<Cell> Marked()
@@ -242,6 +278,7 @@ namespace Keepers.Game
                     Approach(web[y, x], webA[y, x], dt);
                     if (mark[y, x].enabled) { var m = mark[y, x].color; m.a = 0.34f + 0.16f * Mathf.Sin(now * 6 - (x + y) * 0.7f); mark[y, x].color = m; }
                 }
+            if (markFrame.enabled) { var c = markFrame.color; c.a = 0.7f + 0.3f * Mathf.Sin(now * 6); markFrame.color = c; }
             if (cursor.enabled) { var c = cursor.color; c.a = 0.75f + 0.25f * Mathf.Sin(now * 8); cursor.color = c; }
         }
 

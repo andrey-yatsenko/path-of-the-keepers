@@ -59,6 +59,17 @@ namespace Keepers.Game
         /// <summary>Рамка той же формы.</summary>
         public static Sprite Outline => Once("outline", 96, (x, y) => { float d = RoundBox(x, y, 26); return Mathf.Min(Mathf.Clamp01(d), Mathf.Clamp01(4 - d)); }, 30);
 
+        /// <summary>Гладкая доска: середина деревянной кнопки из UI-кита, без рамки и заклёпок.</summary>
+        public static Sprite Plank
+        {
+            get
+            {
+                if (made.TryGetValue("plank", out var s) && s != null) return s;
+                var b = Art.Get("Kit/btn_wood"); if (b == null) return null; var r = b.rect;
+                return made["plank"] = Sprite.Create(b.texture, new Rect(r.x + r.width * 0.16f, r.y + r.height * 0.24f, r.width * 0.68f, r.height * 0.52f), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+            }
+        }
+
         static Sprite MakeSprite(int s, System.Func<int, int, int, float> alpha, Vector4 border = default)
         {
             var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };

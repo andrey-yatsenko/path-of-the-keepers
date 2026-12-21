@@ -373,7 +373,9 @@ namespace Keepers.Game
             // Оглушённый босс качается в золотом свете: самое время бить.
             bool stun = b.status == "play" && b.vulnT > 0, danger = stun || b.status == "play" && b.L.dmg > 0 && (b.timer <= 1 || b.tele != null);
             foeBody.localRotation = Quaternion.Slerp(foeBody.localRotation, Quaternion.Euler(0, 0, stun ? 9 * Mathf.Sin(now * 3.2f) : 0), dt * 8);
-            foeDanger.color = new Color(1, stun ? 0.8f : 0.25f, stun ? 0.3f : 0.1f, Mathf.MoveTowards(foeDanger.color.a, danger ? 0.55f + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
+            foeDanger.rectTransform.localScale = Vector3.one * (stun ? 1.5f + 0.08f * Mathf.Sin(now * 6) : 1);
+            foeRing.color = stun ? Color.Lerp(new Color(1, 0.82f, 0.3f), Color.white, 0.3f + 0.3f * Mathf.Sin(now * 6)) : b.L.boss == true ? new Color(1, 0.55f, 0.42f) : Color.white;
+            foeDanger.color = new Color(1, stun ? 0.8f : 0.25f, stun ? 0.3f : 0.1f, Mathf.MoveTowards(foeDanger.color.a, danger ? (stun ? 0.75f : 0.55f) + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
             foreach (var h in heroes) h.Tick(dt, now);
             bool relicReady = b.relic >= 100 && b.L.relic != false && !b.RelicSpent();
             relicGlow.color = Vfx.Fade(Gold, relicReady ? 0.45f + 0.25f * Mathf.Sin(now * 5) : 0);

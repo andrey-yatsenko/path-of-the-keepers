@@ -34,7 +34,7 @@ namespace Keepers.Core
         public int WoundedN(int? hp = null) => R.woundOrder != null ? Math.Min(R.woundOrder.Length, (int)Math.Floor((1 - Math.Max(0, hp ?? party) / (double)maxP) * 5 + 1e-9)) : 0;
         public bool Wounded(int i, int? hp = null) => L.heroes != false && R.woundOrder != null && Array.IndexOf(R.woundOrder, i, 0, WoundedN(hp)) >= 0;
         /// <summary>Здоровье, при котором герой вернётся в строй.</summary>
-        public int WoundHeal(int i) => (int)Math.Floor(maxP * (1 - (Array.IndexOf(R.woundOrder, i) + 1) * 0.2)) + 1;
+        public int WoundHeal(int i) => (int)Math.Floor(maxP * (1 - (Array.IndexOf(R.woundOrder, i) + 1) * 0.2) + 1e-9) + 1;
 
         public ActionResult UseHero(int i)
         {

@@ -211,7 +211,7 @@ namespace Keepers.Game
             foreach (var code in Loc.Langs) { var c = code; bool cur = c == Loc.Lang; items.Add(new Item { title = Loc.LangName(c), color = cur ? Green : (Color?)null, on = cur, fn = () => { if (cur) CloseModal(); else GameBoot.SetLanguage(c); } }); }
             items.Add(new Item { icon = "Icons/gear", title = Loc.T("ui.log"), desc = Loc.T("ui.log.hint"), fn = FightLog });
             if (meta.test && screen == "" && b.status == "play") items.Insert(0, new Item { icon = "Icons/star_on", title = Loc.T("ui.test.win"), fn = SkipLevel });
-            items.Add(new Item { title = Loc.T(meta.test ? "ui.test.on" : "ui.test.off"), desc = Loc.T("ui.test.text"), color = meta.test ? Green : (Color?)null, fn = () => { meta.test = !meta.test; SaveMeta(); sfx.Play("click"); if (screen == "map") MapScreen(); Settings(); } });
+            items.Add(new Item { icon = meta.test ? "Icons/star_on" : "Icons/star_off", title = Loc.T(meta.test ? "ui.test.on" : "ui.test.off"), desc = Loc.T("ui.test.text"), color = meta.test ? Green : (Color?)null, fn = () => { meta.test = !meta.test; SaveMeta(); sfx.Play("click"); if (screen == "map") MapScreen(); Settings(); } });
             if (screen == "") items.Add(new Item { icon = "Icons/map", title = Loc.T("ui.tomap"), desc = b.fresh || b.status != "play" ? null : Loc.T("ui.tomap.hint"), fn = () => MapScreen() });
             Window(Loc.T("ui.settings"), null, items, Loc.T("ui.close"), CloseModal, tapOut: true);
         }

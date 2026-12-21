@@ -43,11 +43,11 @@ namespace Keepers.Game
         sealed class HeroCard
         {
             public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, info, pillText, tag; public Image icon, tagBg;
-            public Image por; public Color color; public float charge, shown, pulse = 1; public bool ready;
+            public Image por, panel; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready;
             public void Pulse() => pulse = 0;
             public void Tick(float dt, float now)
             {
-                shown = Mathf.MoveTowards(shown, charge, dt * 1.6f); ring.fillAmount = shown;
+                shown = Mathf.MoveTowards(shown, charge, dt * 1.6f); ring.fillAmount = shown; ring.color = Color.Lerp(color, hurt ? new Color(0.2f, 0.18f, 0.18f) : Color.white, hurt ? 0.7f : 0.15f);
                 pulse = Mathf.Min(1, pulse + dt / 0.25f);
                 float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * 5) : 0;
                 ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + 0.03f * beat);
@@ -63,7 +63,7 @@ namespace Keepers.Game
         Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow;
         Text title, foeName, foeGoal, foeHpText, foeTimer, movesText, partyText, shieldText, msgText, relicText;
         Bar foeBar, partyBar, relicBar; float foeFlash;
-        readonly List<Image> woundMarks = new List<Image>();
+        readonly List<Image> woundMarks = new List<Image>(), woundRings = new List<Image>();
         readonly List<HeroCard> heroes = new List<HeroCard>();
         readonly Dictionary<string, BoostBtn> boosts = new Dictionary<string, BoostBtn>();
         Button relicBtn;
@@ -92,8 +92,12 @@ namespace Keepers.Game
             movesText.text = Mathf.Max(0, b.moves).ToString(); movesText.color = b.moves <= 3 ? new Color(1, 0.5f, 0.35f) : Color.white;
             foeName.text = L.name;
             string goal = GoalText();
-            if (L.weak is int w) goal += (goal != "" ? "   " : "") + Loc.T("ui.weak", $"<color=#{Hex(w)}><b>{ColorName(w)}</b></color>");
-            if (L.resist is int rs) goal += (goal != "" ? "   " : "") + Loc.T("ui.resist", $"<color=#{Hex(rs)}><b>{ColorName(rs)}</b></color>");
+            // Когда цель на доске, врага бить не нужно: строка только о цели, слабость видна на карточках героев.
+            if (L.goal == null)
+            {
+                if (L.weak is int w) goal += (goal != "" ? "   " : "") + Loc.T("ui.weak", $"<color=#{Hex(w)}><b>{ColorName(w)}</b></color>");
+                if (L.resist is int rs) goal += (goal != "" ? "   " : "") + Loc.T("ui.resist", $"<color=#{Hex(rs)}><b>{ColorName(rs)}</b></color>");
+            }
             if (b.armorT > 0) goal = Loc.T("ui.armor", b.armorT) + " " + goal;
             // Во время замаха и оглушения строка говорит только о них.
             if (b.status == "play" && b.tele != null) goal = $"<color=#ff9a70><b>{Loc.T("ui.big.tip")}</b></color>";
@@ -104,7 +108,7 @@ namespace Keepers.Game
             foeTimer.color = L.dmg > 0 && (b.timer <= 1 || b.tele != null) ? new Color(1, 0.5f, 0.35f) : Soft;
             partyBar.Set((float)shownParty / b.maxP);
             partyText.text = $"{Mathf.Max(0, shownParty)} / {b.maxP}";
-            for (int k = 0; k < woundMarks.Count; k++) { woundMarks[k].transform.parent.parent.gameObject.SetActive(L.heroes != false); woundMarks[k].color = b.WoundedN(shownParty) > k ? new Color(0.32f, 0.3f, 0.3f) : Color.white; }
+            for (int k = 0; k < woundMarks.Count; k++) { woundMarks[k].transform.parent.parent.gameObject.SetActive(L.heroes != false); bool out_ = b.WoundedN(shownParty) > k; woundMarks[k].color = out_ ? new Color(0.36f, 0.34f, 0.36f) : Color.white; woundRings[k].color = out_ ? new Color(0.55f, 0.16f, 0.12f) : Color.Lerp(Elem.Main(Db.R.woundOrder[k]), Color.white, 0.15f); }
             shieldText.text = b.shield > 0 ? Loc.T("ui.shield", b.shield) : "";
             for (int i = 0; i < 5; i++)
             {
@@ -115,7 +119,7 @@ namespace Keepers.Game
                 h.charge = Mathf.Clamp01((float)b.charge[i] / need);
                 h.pill.gameObject.SetActive(h.ready || hurt); h.info.gameObject.SetActive(!h.ready && !hurt); h.icon.gameObject.SetActive(!h.ready && !hurt);
                 h.pill.color = hurt ? new Color(0.5f, 0.16f, 0.12f) : Gold; h.pillText.text = Loc.T(hurt ? "ui.wounded" : "ui.tap"); h.pillText.color = hurt ? Cream : new Color(0.13f, 0.09f, 0.02f);
-                h.por.color = hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
+                h.hurt = hurt; h.panel.color = hurt ? new Color(0.6f, 0.58f, 0.6f) : Color.white; h.por.color = hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
                 h.info.text = i == 0 ? $"{b.JeffN()}×{Mathf.RoundToInt((float)(b.JeffA() * b.Mult(0)))}" : i == 1 ? b.NickShield().ToString() : i == 2 ? b.SemN().ToString() : i == 3 ? "+" + b.HealAmt() : "+" + b.StealN();
                 bool weak = L.weak == i, res = L.resist == i;
                 h.tagBg.gameObject.SetActive(weak || res); h.tag.text = weak ? "×2" : "×½"; h.tagBg.color = weak ? new Color(0.2f, 0.5f, 0.2f) : new Color(0.4f, 0.32f, 0.25f);
@@ -219,7 +223,7 @@ namespace Keepers.Game
             foeWhite = Ui.Img("White", foeFace.transform.parent, Color.clear); foeWhite.rectTransform.Place(0, 0, 1, 1);
             foeRing = Ui.Kit("Ring", foeBody, "portrait_ring"); foeRing.rectTransform.Place(-0.13f, -0.13f, 1.13f, 1.13f);
             foeName = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); foeName.fontStyle = FontStyle.Bold; foeName.rectTransform.Place(0.25f, 0.66f, 0.66f, 0.95f);
-            foeTimer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight); foeTimer.rectTransform.Place(0.64f, 0.66f, 0.965f, 0.95f);
+            foeTimer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight); foeTimer.rectTransform.Place(0.62f, 0.66f, 0.95f, 0.95f);
             foeGoal = Ui.Label("Goal", foe.transform, "", 29, Soft, TextAnchor.MiddleLeft); foeGoal.supportRichText = true; foeGoal.rectTransform.Place(0.25f, 0.41f, 0.965f, 0.66f);
             foeBar = new Bar("Hp", foe.transform, new Color(0.8f, 0.24f, 0.15f), new Color(1, 0.85f, 0.6f), 55); foeBar.root.rectTransform.Place(0.25f, 0.12f, 0.965f, 0.37f);
             foeHpText = Ui.Label("HpText", foeBar.root.transform, "", 30, Color.white).Shade(); foeHpText.fontStyle = FontStyle.Bold; foeHpText.rectTransform.Place(0, 0, 1, 1);
@@ -229,13 +233,14 @@ namespace Keepers.Game
         {
             var l = Ui.Label("PartyL", root, Loc.T("ui.party"), 30, Cream, TextAnchor.MiddleLeft).Shade(); l.rectTransform.Place(0.04f, 0.797f, 0.16f, 0.826f);
             partyBar = new Bar("Party", root, new Color(0.27f, 0.62f, 0.33f), new Color(1, 0.55f, 0.4f), 48); partyBar.root.rectTransform.Place(0.16f, 0.799f, 0.965f, 0.824f);
-            partyText = Ui.Label("T", partyBar.root.transform, "", 28, Color.white).Shade(); partyText.fontStyle = FontStyle.Bold; partyText.rectTransform.Place(0, 0, 1, 1);
+            partyText = Ui.Label("T", partyBar.root.transform, "", 28, Color.white, TextAnchor.MiddleLeft).Shade(); partyText.fontStyle = FontStyle.Bold; partyText.rectTransform.Place(0.022f, 0, 0.168f, 1);
             // Портреты на полоске: где полоска кончилась левее портрета, тот герой ранен.
             for (int k = 0; k < Db.R.woundOrder.Length; k++)
             {
-                var f = Portrait(partyBar.root.transform, out var p); Square(p, 0.8f - 0.2f * k, 0.5f, 50); Art.Set(f, "Portraits/" + Db.D.Heroes[Db.R.woundOrder[k]].art, Ui.Circle, Elem.Main(Db.R.woundOrder[k])); woundMarks.Add(f);
+                var f = Portrait(partyBar.root.transform, out var p); Square(p, 0.8f - 0.2f * k, 0.5f, 60); Art.Set(f, "Portraits/" + Db.D.Heroes[Db.R.woundOrder[k]].art, Ui.Circle, Elem.Main(Db.R.woundOrder[k])); woundMarks.Add(f);
+                var ring = Ui.Img("Ring", p, Color.Lerp(Elem.Main(Db.R.woundOrder[k]), Color.white, 0.15f), Ui.Ring); ring.rectTransform.Place(-0.04f, -0.04f, 1.04f, 1.04f); woundRings.Add(ring);
             }
-            shieldText = Ui.Label("Shield", partyBar.root.transform, "", 28, Elem.Bright(3), TextAnchor.MiddleRight).Shade(); shieldText.rectTransform.Place(0.6f, 0, 0.97f, 1);
+            shieldText = Ui.Label("Shield", partyBar.root.transform, "", 28, Elem.Bright(3), TextAnchor.MiddleRight).Shade(); shieldText.rectTransform.Place(0.843f, 0, 0.98f, 1);
         }
 
         void BuildBoard()
@@ -259,7 +264,7 @@ namespace Keepers.Game
                 h.glow = Ui.Img("Glow", slot, Color.clear, Ui.Glow); h.glow.rectTransform.Place(-0.3f, -0.15f, 1.3f, 1.25f);
                 var p = Ui.Kit("Panel", slot, "card_wood"); p.rectTransform.Place(0, 0, 1, 1); h.button = Clickable(p, () => UseHero(k)); h.frame = Ui.Kit("Ready", p.transform, "card_gold"); h.frame.rectTransform.Place(-0.05f, -0.035f, 1.05f, 1.035f); h.frame.color = Color.clear;
                 h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.735f, 134); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
-                h.por = h.face; h.face = Wrap(holder, h.face);
+                h.panel = p; h.por = h.face; h.face = Wrap(holder, h.face);
                 var track = Ui.Img("Track", holder, new Color(0.03f, 0.06f, 0.05f), Ui.Ring); track.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
                 h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
                 h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
