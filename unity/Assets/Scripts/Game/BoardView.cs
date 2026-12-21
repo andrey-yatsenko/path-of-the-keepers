@@ -22,7 +22,7 @@ namespace Keepers.Game
             public float land = 1, born = 1, pop = -1, bump = 1, delay;
         }
 
-        const float PopTime = 0.2f;
+        const float PopTime = 0.2f, BornTime = 0.26f;
         // Падение: у всех рун одно ускорение (путь = k², время = корень из высоты), поэтому столбец летит вместе и руны не догоняют друг друга.
         const float FallHang = 0.08f, FallTime = 0.135f;
         static readonly Color CellColor = new Color(0.62f, 0.58f, 0.55f), CellAlt = new Color(0.44f, 0.41f, 0.39f); // дерево притемнено: руны важнее
@@ -89,7 +89,7 @@ namespace Keepers.Game
                     {
                         v = Create(t.id); tiles[t.id] = v; v.x = x;
                         if (s.spawn.TryGetValue(t.id, out var from)) v.y = Mathf.Min(from, y);
-                        else { v.y = y; if (mode != Move.Instant) { v.born = 0; if (t.sp != null) onMade?.Invoke(x, y, t.c); } }
+                        else { v.y = s.made.TryGetValue(t.id, out var at) ? Mathf.Min(at, y) : y; if (mode != Move.Instant) { v.born = 0; if (t.sp != null) onMade?.Invoke(x, (int)v.y, t.c); } }
                     }
                     string key = $"{t.c}:{t.sp}:{t.ice}:{t.rock}:{t.pot}:{t.heart}:{t.bone}:{t.fly}:{t.mine}:{t.root}";
                     if (v.key != key)
@@ -105,6 +105,13 @@ namespace Keepers.Game
                         v.fx = v.x; v.fy = v.y; v.t = 0; v.moving = true; v.fall = mode == Move.Fall && v.x == x && y > v.y;
                         v.dur = v.fall ? FallTime * Mathf.Sqrt(dist) : mode == Move.Swap ? 0.17f : 0.3f;
                         v.delay = v.fall ? FallHang + 0.012f * x : 0;
+                        if (v.fall && isNew && s.spawn.TryGetValue(t.id, out var src) && src >= 0)
+                        {
+                            // Столбец перекрыт льдом: новые руны выходят из-под него по очереди, нижняя первой, иначе они летят стопкой.
+                            int before = 0;
+                            for (int q = y + 1; q < H && s.board[q, x] != null && s.spawn.TryGetValue(s.board[q, x].id, out var same) && same == src; q++) before++;
+                            v.delay += before * FallTime; v.born = -v.delay / BornTime; v.rt.SetAsFirstSibling();
+                        }
                         longest = Mathf.Max(longest, v.dur + v.delay);
                     }
                     Place(v);
@@ -192,7 +199,7 @@ namespace Keepers.Game
                 }
                 var s = Vector3.one; var off = Vector2.zero;
                 if (v.land < 1) { v.land = Mathf.Min(1, v.land + dt / 0.22f); float q = Mathf.Sin(v.land * Mathf.PI) * (1 - v.land * 0.5f); s = new Vector3(1 + 0.13f * q, 1 - 0.17f * q, 1); off.y = -0.06f * q; }
-                if (v.born < 1) { v.born = Mathf.Min(1, v.born + dt / 0.26f); s *= Mathf.Max(0.01f, Ease.Back(v.born)); }
+                if (v.born < 1) { v.born = Mathf.Min(1, v.born + dt / BornTime); s *= Mathf.Max(0.01f, Ease.Back(Mathf.Max(0, v.born))); }
                 if (v.bump < 1) { v.bump = Mathf.Min(1, v.bump + dt / 0.28f); s *= 1 + 0.24f * Mathf.Sin(v.bump * Mathf.PI); }
                 if (v.pop >= 0) { v.pop = Mathf.Min(1, v.pop + dt / PopTime); s *= v.pop < 0.3f ? 1 + 0.6f * v.pop : Mathf.Max(0.001f, 1.18f * (1 - Ease.In((v.pop - 0.3f) / 0.7f))); }
                 else if (selected is Cell c && c.x == v.cx && c.y == v.cy) s *= 1.06f + 0.05f * Mathf.Sin(now * 9);

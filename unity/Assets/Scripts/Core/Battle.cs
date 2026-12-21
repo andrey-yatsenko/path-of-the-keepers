@@ -105,9 +105,9 @@ namespace Keepers.Core
             if (!HasMove()) Shuffle();
         }
 
-        public Snapshot TakeSnapshot(Dictionary<int, int> spawn = null)
+        public Snapshot TakeSnapshot(Dictionary<int, int> spawn = null, Dictionary<int, int> made = null)
         {
-            var s = new Snapshot { board = new Tile[H, W], shadow = (bool[,])shadow.Clone(), web = (int[,])web.Clone(), spawn = spawn ?? new Dictionary<int, int>() };
+            var s = new Snapshot { board = new Tile[H, W], shadow = (bool[,])shadow.Clone(), web = (int[,])web.Clone(), spawn = spawn ?? new Dictionary<int, int>(), made = made ?? new Dictionary<int, int>() };
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) s.board[y, x] = board[y, x]?.Clone();
             return s;
         }

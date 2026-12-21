@@ -60,6 +60,7 @@ namespace Keepers.Core
     {
         public Tile[,] board; public bool[,] shadow; public int[,] web;
         public Dictionary<int, int> spawn = new Dictionary<int, int>();
+        public Dictionary<int, int> made = new Dictionary<int, int>(); // новая спецруна → ряд, где она собралась (дальше падает со всеми)
     }
 
     /// <summary>Один шаг каскада для анимации (как step в прототипе).</summary>

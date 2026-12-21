@@ -113,7 +113,8 @@ namespace Keepers.Core
                 cnt["weak"] += wk;
                 if (!RelicSpent()) relic = Math.Min(100, relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.Count * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (Has("bond") ? 1.5 : 1));
                 foreach (var p in cells) if (!keep.Contains(Key(p.x, p.y))) board[p.y, p.x] = null;
-                foreach (var s in specials) board[s.y, s.x] = NewTile(s.sp == "star" ? 0 : s.c, s.sp);
+                var made = new Dictionary<int, int>();
+                foreach (var s in specials) { var t = NewTile(s.sp == "star" ? 0 : s.c, s.sp); board[s.y, s.x] = t; made[t.id] = s.y; }
                 foeHp -= dmg;
                 var iceIds = new HashSet<int>(cracked.Where(c => (c.kind == "ice" || c.kind == "root") && board[c.y, c.x] != null).Select(c => board[c.y, c.x].id));
                 iceIds.UnionWith(stay);
@@ -125,7 +126,7 @@ namespace Keepers.Core
                 if (cascade == 3 && Has("eye")) PlaceSpecial(rand.Pick(new[] { "row", "col" }));
                 var stepFx = fx ?? new List<Fx>(); fx = new List<Fx>();
                 var popOut = pop.Where(id => !iceIds.Contains(id)).ToList(); popOut.AddRange(gone);
-                steps.Add(new Step { pop = popOut, dmg = dmg, wk = wk, cascade = cascade, cracked = cracked, fx = stepFx, flown = flown, elemFx = elemFx, snap = TakeSnapshot(spawn) });
+                steps.Add(new Step { pop = popOut, dmg = dmg, wk = wk, cascade = cascade, cracked = cracked, fx = stepFx, flown = flown, elemFx = elemFx, snap = TakeSnapshot(spawn, made) });
                 if (Done()) break;
             }
             cnt.TryGetValue("maxCas", out var mc); cnt["maxCas"] = Math.Max(mc, cascade);
