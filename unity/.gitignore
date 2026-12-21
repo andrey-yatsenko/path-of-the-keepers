@@ -140,3 +140,5 @@ crashlytics-build.properties
 # Консольная сборка логики
 Tools~/CoreSim/bin/
 Tools~/CoreSim/obj/
+Tools~/CoreTests/bin/
+Tools~/CoreTests/obj/

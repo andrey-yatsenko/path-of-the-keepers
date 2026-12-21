@@ -6,6 +6,8 @@ using System.Text;
 using Keepers.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using static Keepers.Game.Palette;
+using static Keepers.Game.Widgets;
 
 namespace Keepers.Game
 {
@@ -72,7 +74,7 @@ namespace Keepers.Game
         void Abandon()
         {
             if (b == null || b.status != "play" || b.fresh) return;
-            meta.Log("quit", run, b, Seconds); b = null; LoseLife("ui.life.quit");
+            meta.Log("quit", run, b, Seconds); StopTurn(); busy = false; b = null; LoseLife("ui.life.quit");
         }
 
         void LoseLife(string why) { meta.LoseLife(); Toast(Loc.T(why) + " " + Loc.T("ui.life.left", meta.lives, Db.R.livesMax)); SaveMeta(); }
@@ -103,7 +105,8 @@ namespace Keepers.Game
             if (b.L.boss == true) sfx.Play("roar");
             // Карточка новой механики — один раз на уровень, иначе короткая плашка.
             var t = b.L.teach; var key = Meta.FightKey(r);
-            if (t != null && r.track != null && !meta.seen.Contains(key))
+            // Окно «В бой!» только когда уровень приносит что-то новое; в «тихих» уровнях сразу бой с плашкой.
+            if (t != null && !Quiet(t) && r.track != null && !meta.seen.Contains(key))
             {
                 meta.seen.Add(key); SaveMeta();
                 Window((string)t["title"], (string)t["text"], (bool?)t["heroes"] == true ? HeroLegend() : null, Loc.T("ui.fight"), () => { CloseModal(); FoeBark("start"); }, pic: TeachPic(t));
@@ -112,9 +115,11 @@ namespace Keepers.Game
             if (r.track == null && r.boons.Count > 0) Say(Loc.T("ui.run.boons", string.Join(", ", r.boons.Select(BoonName))));
         }
 
+        static bool Quiet(JObject t) => t != null && (bool?)t["quiet"] == true;
+
         static string BoonName(string id) => Db.D.Boons.Find(x => x.id == id)?.name ?? id;
 
-        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Hex(i)}><b>{ColorName(i)}</b></color> · {h.role}" }).ToList();
+        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {h.role}" }).ToList();
 
         /// <summary>Картинка к карточке: сама спецруна или предмет, о котором речь.</summary>
         Action<RectTransform> TeachPic(JObject t)
@@ -225,7 +230,7 @@ namespace Keepers.Game
             if (b == null || b.status != "play") return;
             CloseModal(); busy = true; skipped = true; b.fresh = false; b.tele = null; b.vulnT = 0;
             b.moves = Mathf.Max(b.moves, Mathf.CeilToInt((float)(b.L.moves * Db.R.starMoves[1]))); if (b.L.goal == null) b.foeHp = shownHp = 0;
-            b.status = "win"; board.Mark(null); StartCoroutine(Finish());
+            b.status = "win"; board.Mark(null); PlayTurn(Finish());
         }
 
         System.Collections.IEnumerator SkipSoon() { CloseModal(); while (busy) yield return null; CloseModal(); SkipLevel(); }
@@ -278,7 +283,7 @@ namespace Keepers.Game
         {
             var h = Db.D.Heroes[i]; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.Wounded(i) ? $"<color=#ff9a70><b>{Loc.T("ui.hero.wounded", b.WoundHeal(i))}</b></color>\n" : ""); s.Append(b.HeroDesc(i));
             if (b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
-            Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", ColorName(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
+            Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", Elem.Name(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
                 pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + h.art, Ui.Circle, Gold); });
         }
 
@@ -291,8 +296,8 @@ namespace Keepers.Game
         void FoeInfo()
         {
             var L = b.L; var items = new List<Item>();
-            if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", ColorName(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
-            if (L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", ColorName(rs)) });
+            if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
+            if (L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", Elem.Name(rs)) });
             if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc })); }
             Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal != null ? GoalText() : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); string rage = "Portraits/" + L.art + "_rage"; Art.Set(f, half && Art.Get(rage) != null ? rage : "Portraits/" + L.art, Ui.Circle, Gold); });
         }
@@ -341,7 +346,7 @@ namespace Keepers.Game
             else
             {
                 var nl = Db.D.Track(t)[i + 1];
-                best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
+                best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !Quiet(nl.teach) && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
             }
             if (best != null) items.Insert(0, best);
             if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
@@ -354,7 +359,7 @@ namespace Keepers.Game
         void ShowLose()
         {
             var r = run; bool near = b.NearWin(); var items = new List<Item>();
-            string left = b.L.goal == "flies" ? Loc.T("ui.lose.flies", b.L.flies - b.fliesGot) : b.L.goal != null ? GoalLeftText() : Loc.T("ui.lose.hp", Mathf.CeilToInt((float)b.foeHp), b.foeMax);
+            string left = b.L.goal != null ? GoalLeftText() : Loc.T("ui.lose.hp", Mathf.CeilToInt((float)b.foeHp), b.foeMax);
             void Resume(string say) { meta.Unlose(r); SaveMeta(); CloseModal(); shownParty = b.party; busy = false; Touch(); Banner(Loc.T("ui.movesgain", "+5"), Gold); Say(say); Hud(); }
             if (near) items.Add(new Item { icon = "Icons/moves5", title = Loc.T("ui.extra", Db.R.nearWinMoves), desc = left, right = Eco.price.moves.ToString(), rightIcon = "gold", color = Green, fn = () => Pay(Eco.price.moves, () => { b.ExtraMoves(); Resume(Loc.T("ui.almost", Db.R.nearWinMoves)); }, ShowLose) });
             if (b.L.boosters != false)

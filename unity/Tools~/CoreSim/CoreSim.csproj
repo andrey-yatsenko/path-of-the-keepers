@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Консольная сборка логики боя вне Unity: тесты паритета с прототипом и быстрые симуляции баланса.
+  <!-- Консольная сборка логики боя вне Unity: эталоны, симуляции баланса, проверка текстов, замер скорости.
        Папка Tools~ скрыта от Unity (имя кончается на ~). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -10,6 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/Core/**/*.cs" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Include="../../Assets/Tests/EditMode/Goldens.cs" />
   </ItemGroup>
 </Project>

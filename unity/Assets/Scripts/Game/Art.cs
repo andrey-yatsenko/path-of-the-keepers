@@ -55,6 +55,12 @@ namespace Keepers.Game
     /// <summary>Цвета и частицы стихий (как ELEM в прототипе).</summary>
     public static class Elem
     {
+        /// <summary>Название цвета руны на текущем языке.</summary>
+        /// <summary>Светлый оттенок цвета руны для разметки текста: &lt;color=#...&gt;.</summary>
+        public static string Hex(int c) => ColorUtility.ToHtmlStringRGB(Color.Lerp(Main(c), Color.white, 0.25f));
+
+        public static string Name(int c) => (string)Keepers.Core.Db.D.Raw["colors"][c]["name"];
+
         static readonly string[][] Cols =
         {
             new[] { "#7fd86a", "#3f8f36", "#b6ea8a" },

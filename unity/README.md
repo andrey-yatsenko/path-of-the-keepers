@@ -1,6 +1,6 @@
 # Тропа Хранителей — Unity
 
-Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/Core`, без UnityEngine), перенос `prototype/core.js` один в один.
+Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/Core`, без UnityEngine). Правила и баланс ведём здесь; браузерный прототип остановлен на правилах v32.
 
 ## Открыть и поиграть
 1. Unity Hub → **Add → Add project from disk** → эта папка `unity/`.
@@ -9,11 +9,15 @@ Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/C
 
 Управление: свайп руны или тап по двум соседним; герои, Реликвия и бустеры — кнопки внизу.
 
+## Правила кода
+[CODE_STYLE.md](CODE_STYLE.md): стиль, DRY, KISS, быстродействие и проверки перед коммитом.
+
 ## Проверки
-- **Window → General → Test Runner → EditMode → ParityTests** — бои на C# сверяются с эталонами браузерной версии.
-- Без Unity (нужен .NET 8): `cd Tools~/CoreSim && dotnet run -- parity` · `dotnet run -- sim chapter2 100 novice` (процент побед бота по уровням).
-- Новые эталоны после правок прототипа: `node Tools~/parity/make-goldens.js 6 > Tools~/parity/goldens.json`.
-- Данные: `Assets/Resources/Data/game-data.json` — тот же `DATA`, что в `prototype/data.js`.
+- **Window → General → Test Runner → EditMode → ParityTests** — бои с теми же сидами сверяются с сохранёнными эталонами.
+- Без Unity (нужен .NET 8): `cd Tools~/CoreSim && dotnet run -- parity` · `dotnet run -- campaign chapter2 300` (бот-новичок проходит главу подряд: победы с первой попытки против цели `target`, здоровье между уровнями) · `dotnet run -- sim chapter2 100 novice` (каждый уровень отдельно).
+- Те же тесты, что в Test Runner, без Unity: `cd Tools~/CoreTests && dotnet test`.
+- Новые эталоны после осознанной правки правил или уровней: `cd Tools~/CoreSim && dotnet run -- golden`.
+- Данные: `Assets/Resources/Data/game-data.json` — уровни, правила и цены, правится прямо здесь.
 
 ## MCP for Unity
 Пакет `com.coplaydev.unity-mcp` уже в `Packages/manifest.json`. Нужен `uv` (`brew install uv`), затем **Window → MCP for Unity → Configure All Detected Clients**.

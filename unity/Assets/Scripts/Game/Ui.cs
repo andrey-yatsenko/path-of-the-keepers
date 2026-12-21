@@ -112,13 +112,17 @@ namespace Keepers.Game
             return img;
         }
 
+        /// <summary>Крупный шрифт: на iPhone не мельче ~15 pt (40 единиц при ширине 1080), заголовки как были.</summary>
+        public static int Big(int size) => size >= 60 ? size : Mathf.Max(40, Mathf.RoundToInt(size * 1.25f));
+
         public static Text Label(string name, Transform parent, string text, int size, Color c, TextAnchor a = TextAnchor.MiddleCenter)
         {
-            var t = Rect(name, parent).gameObject.AddComponent<Text>();
+            var t = Rect(name, parent).gameObject.AddComponent<Text>(); size = Big(size);
             t.font = Font; t.fontSize = size; t.color = c; t.alignment = a; t.text = text;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = 10; t.resizeTextMaxSize = size;
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = Mathf.Min(size, 30); t.resizeTextMaxSize = size;
+            // Строку ниже минимума Unity не рисует вовсе: такие строки делаем выше, а не уменьшаем предел.
             return t;
         }
 
