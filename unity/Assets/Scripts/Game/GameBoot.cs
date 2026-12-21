@@ -13,10 +13,10 @@ namespace Keepers.Game
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (Object.FindFirstObjectByType<BattleView>() != null) return;
+            if (Object.FindAnyObjectByType<BattleView>() != null) return;
             Db.D = GameData.FromJson(Resources.Load<TextAsset>("Data/game-data").text);
             Application.targetFrameRate = 60;
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             if (Camera.main == null)
             {
