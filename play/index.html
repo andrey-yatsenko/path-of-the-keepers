@@ -35,9 +35,9 @@ const $ = id => document.getElementById(id);
 const fail = t => { $('load').style.display = 'flex'; $('load').style.opacity = 1; $('msg').textContent = t; };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const config = {
-  dataUrl: "Build/03b9dcdf2defde3fa084b9ebd12f650e.data.unityweb",
-  frameworkUrl: "Build/a15fc632148e33fc145e1d15e258b66e.framework.js.unityweb",
-  codeUrl: "Build/4d4bf431a2f5e2393982305c2ccd63c0.wasm.unityweb",
+  dataUrl: "Build/4212ffa561dd19e4a23df705e1b7208c.data.unityweb",
+  frameworkUrl: "Build/7599780efd6166a278d5cd82c2f604e3.framework.js.unityweb",
+  codeUrl: "Build/6058f838f441c882f8d8fdfc85a432a7.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "DefaultCompany",
   productName: "Path of the Keepers",
@@ -47,7 +47,7 @@ const config = {
   showBanner: (m, type) => { if (type === 'error') fail('The game could not start: ' + m); }
 };
 const s = document.createElement('script');
-s.src = "Build/9bedf8c38b6b976c59720291d719b16f.loader.js";
+s.src = "Build/0d5eb042e92db841c3af9830bb9b6861.loader.js";
 s.onerror = () => fail('Could not load the game. Check your connection and reload the page.');
 s.onload = () => createUnityInstance($('c'), config, p => {
   $('fill').style.width = Math.round(p * 100) + '%';

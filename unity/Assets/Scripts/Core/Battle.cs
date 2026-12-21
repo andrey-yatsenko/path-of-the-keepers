@@ -30,7 +30,7 @@ namespace Keepers.Core
         public Level L;
         int nextId = 1;
 
-        public int maxP, party, timer, moves, shield, phase, armorT, fliesGot, fliesOut, spreadT, rootT;
+        public int maxP, party, timer, moves, turns, shield, phase, armorT, fliesGot, fliesOut, spreadT, rootT;
         public double heal;
         public double foeHp, foeMax, relic;
         public int[] charge;

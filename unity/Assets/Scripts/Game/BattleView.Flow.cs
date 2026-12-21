@@ -1,0 +1,359 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Keepers.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Keepers.Game
+{
+    /// <summary>
+    /// Всё, что между боями: выбор уровня, итог, Поход, жизни, магазин, навыки, достижения, настройки.
+    /// Числа и правила — в Keepers.Core.Meta, здесь только окна и переходы.
+    /// </summary>
+    public sealed partial class BattleView
+    {
+        const string MetaKey = "keepers.meta";
+        Meta meta; Action waitLife; float t0;
+        Economy Eco => Db.D.Economy;
+        int Seconds => Mathf.RoundToInt(Time.realtimeSinceStartup - t0);
+
+        /* ---------- Запуск и сохранение ---------- */
+        // Что передаём новому экрану при смене языка.
+        static (Battle b, float t0, string screen, string mapAt)? handover;
+        public void Handover() => handover = (b != null && b.status == "play" ? b : null, t0, screen, mapAt);
+
+        void SaveMeta() { PlayerPrefs.SetString(MetaKey, meta.Save()); PlayerPrefs.Save(); MetaHud(); }
+
+        static Meta LoadMeta()
+        {
+            var json = PlayerPrefs.GetString(MetaKey, ""); var m = Meta.Load(json);
+            // Прогресс первых сборок, где была только текущая глава и уровень: пройденное не теряем.
+            if (json == "" && PlayerPrefs.HasKey("keepers.level"))
+            {
+                string t = PlayerPrefs.GetString("keepers.track", "chapter1"); int l = PlayerPrefs.GetInt("keepers.level", 0);
+                foreach (var c in Db.D.Chapters)
+                {
+                    int n = c.id == t ? Mathf.Min(l, Meta.Count(c.id)) : Meta.Count(c.id);
+                    if (n > 0) { m.passed[c.id] = n; m.stars[c.id] = Enumerable.Repeat(3, n).ToList(); m.stats["ch" + Meta.Number(c.id) + "won"] = n; if (n == Meta.Count(c.id)) m.stats["ch" + Meta.Number(c.id) + "boss"] = 1; m.stats["levels"] = m.Stat("levels") + n; }
+                    if (c.id == t) break;
+                }
+            }
+            return m;
+        }
+
+        void Start()
+        {
+            sfx = GetComponent<Sfx>(); meta = LoadMeta();
+            BuildUi();
+            var h = handover; handover = null;
+            if (h?.b is Battle old)
+            {
+                run = old.run; b = old; t0 = h.Value.t0;
+                // Имена и подсказки уровня уже на новом языке: берём их из заново загруженных данных.
+                var fresh = Db.D.Track(run.track)[run.level]; b.L.name = fresh.name; b.L.teach = fresh.teach; if (b.L.phase2 != null) b.L.phase2 = fresh.phase2;
+                ShowLevel(BoardView.Move.Instant);
+            }
+            mapAt = h?.mapAt;
+            if (h == null || h.Value.screen == "title") TitleScreen();
+            else if (h.Value.screen == "map" || b == null) MapScreen();
+            Rewards(); SaveMeta();
+        }
+
+        void Rewards()
+        {
+            foreach (var a in meta.CheckAch()) { Toast($"{Loc.T("ui.ach.got")} <b>{a.name}</b>\n{a.reward.text} · +{a.gems} {Loc.T("ui.gold")}"); sfx.Play("coin"); }
+        }
+
+        /* ---------- Начало боя ---------- */
+        /// <summary>Выход из начатого боя стоит жизнь, чтобы неудачную доску не сбрасывали бесплатно.</summary>
+        void Abandon()
+        {
+            if (b == null || b.status != "play" || b.fresh) return;
+            meta.Log("quit", run, b, Seconds); b = null; LoseLife("ui.life.quit");
+        }
+
+        void LoseLife(string why) { meta.LoseLife(); Toast(Loc.T(why) + " " + Loc.T("ui.life.left", meta.lives, Db.R.livesMax)); SaveMeta(); }
+
+        void WithLife(Action go)
+        {
+            meta.Refill();
+            if (meta.lives > 0) go(); else { if (screen == "") MapScreen(); NoLives(go); }
+        }
+
+        void StartLevel(string t, int i)
+        {
+            if (Db.D.Track(t)[i].boss == true && !meta.BossOpen(t))
+            {
+                Window(Db.D.Track(t)[i].name, Loc.T("ui.gate", Meta.Info(t).bossStars, Meta.Count(t) - 1, meta.Stars(t, true)), null, Loc.T("ui.ok"), CloseModal, tapOut: true); return;
+            }
+            Abandon();
+            WithLife(() => Begin(meta.StartLevel(t, i)));
+        }
+
+        void StartRun() { Abandon(); WithLife(() => Begin(meta.StartRun())); }
+
+        void Begin(Run r)
+        {
+            waitLife = null; run = r; b = meta.NewBattle(r, Rng.FromTime()); t0 = Time.realtimeSinceStartup; SaveMeta();
+            ClearScreen(); CloseModal(); ShowLevel(BoardView.Move.Fall);
+            if (b.L.boss == true) sfx.Play("roar");
+            // Карточка новой механики — один раз на уровень, иначе короткая плашка.
+            var t = b.L.teach; var key = Meta.FightKey(r);
+            if (t != null && r.track != null && !meta.seen.Contains(key))
+            {
+                meta.seen.Add(key); SaveMeta();
+                Window((string)t["title"], (string)t["text"], (bool?)t["heroes"] == true ? HeroLegend() : null, Loc.T("ui.fight"), () => { CloseModal(); FoeBark("start"); }, pic: TeachPic(t));
+            }
+            else { Banner(b.L.name, b.L.boss == true ? new Color(1, 0.45f, 0.3f) : Gold); Later(1.1f, () => FoeBark("start")); }
+            if (r.track == null && r.boons.Count > 0) Say(Loc.T("ui.run.boons", string.Join(", ", r.boons.Select(BoonName))));
+        }
+
+        static string BoonName(string id) => Db.D.Boons.Find(x => x.id == id)?.name ?? id;
+
+        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Hex(i)}><b>{ColorName(i)}</b></color> · {h.role}" }).ToList();
+
+        /// <summary>Картинка к карточке: сама спецруна или предмет, о котором речь.</summary>
+        Action<RectTransform> TeachPic(Newtonsoft.Json.Linq.JObject t)
+        {
+            var o = t["obj"] as Newtonsoft.Json.Linq.JObject; var obj = o?.Properties().FirstOrDefault()?.Name;
+            string art = t["sp"] != null ? "Specials/" + t["sp"] : obj != null ? "Obj/" + obj : (bool?)t["ice"] == true ? "Obj/ice2" : (bool?)t["web"] == true ? "Obj/web" : null;
+            if (art == null) return null;
+            bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || (string)t["sp"] == "star"; int gem = obj == "mine" ? 2 : (bool?)t["ice"] == true ? 3 : (bool?)t["web"] == true ? 1 : 0;
+            return r =>
+            {
+                if (!alone) { var g = Ui.Img("Gem", r, Color.white); Art.Gem(g, gem); Square(g.rectTransform, 0.5f, 0.5f, 160); }
+                var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 165);
+            };
+        }
+
+        /* ---------- Жизни ---------- */
+        void NoLives(Action go)
+        {
+            waitLife = go; string Body() => Loc.T("ui.nolives.text", meta.NextLife(), Db.R.lifeRefillMin);
+            Window(Loc.T("ui.nolives"), Body(), new List<Item>
+            {
+                new Item { icon = "Icons/life", title = Loc.T("ui.lives.fill", Db.R.livesMax), desc = Loc.T("ui.have.gold", meta.gems), right = Eco.price.lives.ToString(), rightIcon = "gold", fn = () => Pay(Eco.price.lives, () => { meta.FillLives(); SaveMeta(); waitLife = null; CloseModal(); go(); }, () => NoLives(go)) },
+                new Item { icon = "Icons/paw", title = Loc.T("ui.lives.ask"), desc = Loc.T("ui.lives.ask.text"), fn = () => { meta.lives = 1; SaveMeta(); waitLife = null; CloseModal(); go(); } },
+            }, Loc.T("ui.lives.wait"), CloseModal, tapOut: true);
+            modalLive = Body;
+        }
+
+        void LivesInfo()
+        {
+            bool full = meta.lives >= Db.R.livesMax; string Body() => full ? Loc.T("ui.lives.full", Db.R.lifeRefillMin) : Loc.T("ui.nolives.text", meta.NextLife(), Db.R.lifeRefillMin);
+            Window(Loc.T("ui.lives", meta.lives, Db.R.livesMax), Body(), full ? null : new List<Item> { new Item { icon = "Icons/life", title = Loc.T("ui.lives.fill", Db.R.livesMax), desc = Loc.T("ui.have.gold", meta.gems), right = Eco.price.lives.ToString(), rightIcon = "gold", fn = () => Pay(Eco.price.lives, () => { meta.FillLives(); SaveMeta(); LivesInfo(); }, LivesInfo) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
+            modalLive = Body;
+        }
+
+        /* ---------- Магазин и навыки ---------- */
+        /// <summary>Покупка за золото. Не хватает — открываем магазин, back возвращает обратно.</summary>
+        void Pay(int cost, Action done, Action back)
+        {
+            if (meta.Pay(cost)) { SaveMeta(); sfx.Play("coin"); done(); } else Shop(Loc.T("ui.shop.short", cost - meta.gems), back);
+        }
+
+        void Shop(string note = null, Action back = null, bool keep = false)
+        {
+            void Again() => Shop(null, back, true);
+            var items = Eco.packs.Select(p => new Item { icon = "Icons/gold", title = Loc.T("ui.shop.pack", p.gems) + (string.IsNullOrEmpty(p.tag) ? "" : $"  <size=28><color=#8fe08a>{p.tag}</color></size>"), desc = Loc.T("ui.shop.free"), right = p.usd, fn = () => { meta.gems += p.gems; meta.Add("packs"); SaveMeta(); sfx.Play("confetti"); Toast($"+{p.gems} {Loc.T("ui.gold")}"); Again(); } }).ToList();
+            items.AddRange(Eco.exchange.Select(x => new Item { icon = "Icons/copper", title = Loc.T("ui.shop.swap", x.embers), desc = Loc.T("ui.shop.swap.text"), right = x.gems.ToString(), rightIcon = "gold", off = meta.gems < x.gems, fn = () => Pay(x.gems, () => { meta.embers += x.embers; SaveMeta(); sfx.Play("coinflip"); Toast($"+{x.embers} {Loc.T("ui.copper")}"); Again(); }, back) }));
+            items.Add(new Item { icon = "Icons/paw", title = Loc.T("ui.skills"), desc = Loc.T("ui.shop.skills"), fn = () => Skills(() => Shop(null, back)) });
+            Window(Loc.T("ui.shop"), (note != null ? $"<color=#ff9a70><b>{note}</b></color>\n" : "") + Loc.T("ui.shop.text", meta.embers, meta.gems), items, Loc.T(back != null ? "ui.back" : "ui.ok"), back ?? CloseModal, tapOut: true, keep: keep);
+        }
+
+        void Skills(Action back = null, bool keep = false)
+        {
+            var items = Db.D.Heroes.Select((h, i) =>
+            {
+                int l = meta.skills[i]; var tree = Db.D.HeroSkills[i]; var next = l < tree.Count ? tree[l] : null;
+                return new Item
+                {
+                    icon = "Portraits/" + h.art, title = h.name, dots = l, dotsMax = tree.Count, desc = next == null ? Loc.T("ui.skills.all") : $"<b>{next.name}</b>: {next.desc}",
+                    right = next != null ? Db.D.SkillCost[l].ToString() : null, rightIcon = next != null ? "copper" : null, off = next != null && meta.embers < Db.D.SkillCost[l],
+                    fn = next == null ? null : () => { if (!meta.BuySkill(i)) return; SaveMeta(); sfx.Play("magic"); Toast($"{h.name}: {next.name}"); Skills(back, true); },
+                };
+            }).ToList();
+            bool poor = items.All(x => x.fn == null || x.off) && items.Any(x => x.off);
+            Window(Loc.T("ui.skills"), Loc.T("ui.skills.text", meta.embers) + (poor ? "\n" + Loc.T("ui.skills.poor") : ""), items, Loc.T(back != null ? "ui.back" : "ui.ok"), back ?? CloseModal, tapOut: true, keep: keep);
+        }
+
+        void BuyBoosters(bool keep = false)
+        {
+            Window(Loc.T("ui.boosters"), Loc.T("ui.have.gold", meta.gems), Db.D.Boosters.Select(x => new Item
+            {
+                icon = "Icons/" + x.id, title = $"{x.name}  <size=28>×{run.Boost(x.id)}</size>", desc = x.desc, right = Eco.price.booster.ToString(), rightIcon = "gold",
+                fn = () => Pay(Eco.price.booster, () => { run.boost[x.id] = run.Boost(x.id) + 1; meta.Add("bought"); SaveMeta(); BuyBoosters(true); Hud(); }, () => BuyBoosters()),
+            }).ToList(), Loc.T("ui.ok"), () => { CloseModal(); Hud(); }, tapOut: true, keep: keep);
+        }
+
+        /* ---------- Достижения ---------- */
+        void Achievements()
+        {
+            var list = Db.D.Achievements.Select(a => (a, have: Mathf.Min(a.need, meta.Progress(a)), done: meta.ach.Contains(a.id))).ToList();
+            var next = list.Where(x => !x.done).OrderByDescending(x => (float)x.have / x.a.need).FirstOrDefault();
+            Window(Loc.T("ui.ach"), Loc.T("ui.ach.count", list.Count(x => x.done), list.Count) + "\n" + (next.a != null ? Loc.T("ui.ach.next", next.a.name, next.have, next.a.need) : Loc.T("ui.ach.all")),
+                list.Select(x => new Item { icon = x.done ? "Icons/trophy" : "Icons/trophy_off", title = x.a.name, desc = $"{x.a.desc} ({x.have}/{x.a.need})\n<color=#e3b23b>{x.a.reward.text}</color>", progress = (float)x.have / x.a.need, right = "+" + x.a.gems, rightIcon = "gold", on = x.done }).ToList(),
+                Loc.T("ui.ok"), CloseModal, tapOut: true);
+        }
+
+        /* ---------- Настройки и журнал ---------- */
+        void Settings()
+        {
+            var items = new List<Item> { new Item { title = Loc.T(sfx.muted ? "ui.sound.off" : "ui.sound.on"), color = sfx.muted ? RowColor : Green, fn = () => { sfx.SetMuted(!sfx.muted); sfx.Play("click"); Settings(); } } };
+            foreach (var code in Loc.Langs) { var c = code; bool cur = c == Loc.Lang; items.Add(new Item { title = Loc.LangName(c), color = cur ? Green : RowColor, on = cur, fn = () => { if (cur) CloseModal(); else GameBoot.SetLanguage(c); } }); }
+            items.Add(new Item { icon = "Icons/gear", title = Loc.T("ui.log"), desc = Loc.T("ui.log.hint"), fn = FightLog });
+            if (screen == "") items.Add(new Item { icon = "Icons/map", title = Loc.T("ui.tomap"), desc = b.fresh || b.status != "play" ? null : Loc.T("ui.tomap.hint"), fn = () => MapScreen() });
+            Window(Loc.T("ui.settings"), null, items, Loc.T("ui.close"), CloseModal, tapOut: true);
+        }
+
+        static string FightName(string key)
+        {
+            var p = key.Split(':'); int l = int.Parse(p[1]); string t = p[0] == "run" ? null : p[0];
+            return (t == null ? Loc.T("ui.run.fight", l + 1, Meta.Count(null)) : Loc.T("ui.level.n", Meta.Number(t), l + 1)) + " · " + Db.D.Track(t)[l].name;
+        }
+
+        void FightLog()
+        {
+            var rows = meta.LogStats();
+            var items = rows.Select(x => new Item { title = FightName(x.k), desc = Loc.T("ui.log.row", x.N, Mathf.RoundToInt((float)x.win * 100), x.quit, Mathf.RoundToInt((float)x.secs), x.stars.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), x.help, x.extra), right = x.bore.ToString() }).ToList();
+            if (rows.Count > 0) items.Insert(0, new Item { title = Loc.T("ui.log.copy"), color = Green, fn = () => ShowText(Loc.T("ui.log"), Report()) });
+            Window(Loc.T("ui.log"), Loc.T(rows.Count > 0 ? "ui.log.text" : "ui.log.empty"), items, Loc.T("ui.back"), Settings);
+        }
+
+        /// <summary>Отчёт для разработчика: коротко о прогрессе и все бои строками. Личных данных в нём нет.</summary>
+        string Report()
+        {
+            var cur = meta.Current(); var s = new StringBuilder();
+            s.Append($"Keepers {Application.version} · {Application.platform} · {Screen.width}x{Screen.height} · {Loc.Lang}\n");
+            s.Append($"at {cur.t}:{cur.i + 1} · stars {meta.AllStars()} · copper {meta.embers} · gold {meta.gems} · skills {string.Join("", meta.skills)}\n");
+            s.Append("fight;result;moves;left;of;sec;stars;cascade;specials;foe%;help;extra\n");
+            foreach (var e in meta.log) s.Append($"{e.k};{e.r};{e.mv};{e.ml};{e.m0};{e.s};{e.st};{e.cas};{e.sp};{e.hp};{e.h};{e.x}\n");
+            return s.ToString();
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void KeepersShowText(string title, string text, string copy, string done, string close);
+        void ShowText(string title, string text) => KeepersShowText(title, text, Loc.T("ui.log.copy"), Loc.T("ui.log.copied"), Loc.T("ui.close"));
+#else
+        void ShowText(string title, string text) { GUIUtility.systemCopyBuffer = text; Toast(Loc.T("ui.log.copied")); }
+#endif
+
+        /* ---------- Подсказки по нажатию на героя, Реликвию и врага ---------- */
+        void HeroInfo(int i)
+        {
+            var h = Db.D.Heroes[i]; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.HeroDesc(i));
+            if (b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
+            Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select(x => new Item { title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", ColorName(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
+                pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + h.art, Ui.Circle, Gold); });
+        }
+
+        void RelicInfo()
+        {
+            var adv = b.RelicSpent() ? "ui.relic.info.spent" : b.foeHp <= Db.R.relicDamage ? "ui.relic.info.kill" : b.ShadowCount() >= 4 ? "ui.relic.info.shadow" : "ui.relic.info.wait";
+            Window(Loc.T("ui.relic.name"), Loc.T("ui.relic.info", Db.R.relicDamage) + "\n" + (run.track != null ? Loc.T("ui.relic.cost.level") : Loc.T("ui.relic.cost.run", run.whisper)), new List<Item> { new Item { icon = "Icons/sun", title = Loc.T("ui.relic", (int)b.relic), desc = Loc.T(adv), progress = (float)(b.relic / 100) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
+        }
+
+        void FoeInfo()
+        {
+            var L = b.L; var items = new List<Item>();
+            if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", ColorName(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
+            if (L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", ColorName(rs)) });
+            if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = "Icons/boon", title = x.name, desc = x.desc })); }
+            Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal == "flies" ? Loc.T("ui.goal.flies", L.flies) : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); });
+        }
+
+        /* ---------- Итог боя ---------- */
+        /// <summary>Каждый оставшийся ход превращается в выстрел героя и медь.</summary>
+        IEnumerator Finale()
+        {
+            int left = Mathf.Max(0, b.moves), n = Mathf.Min(left, Db.R.finaleShots), coins = b.FinaleEmbers(); if (n == 0 || coins == 0) yield break;
+            var tag = Ui.Label("Finale", root, "", 54, Gold).Shade(3); tag.fontStyle = FontStyle.Bold; tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.775f); tag.rectTransform.sizeDelta = new Vector2(800, 80);
+            for (int k = 0; k < n; k++)
+            {
+                int c = k % 5; var from = b.L.heroes != false ? vfx.At(heroes[c].face) : vfx.At(movesText); if (b.L.heroes != false) heroes[c].Pulse();
+                vfx.Shot(from, vfx.At(foeBody) + UnityEngine.Random.insideUnitCircle * 50, Elem.Bright(c), 44, 0.3f, () => { vfx.Burst(vfx.At(foeBody), 4, 5); vfx.Shake(foeBody, 8, 0.15f); });
+                sfx.Play("ready", 1 + k * 0.07f); movesText.text = (left - Mathf.RoundToInt((k + 1f) * left / n)).ToString(); tag.text = Loc.T("ui.finale", Mathf.RoundToInt((k + 1f) * coins / n));
+                yield return new WaitForSeconds(0.11f);
+            }
+            yield return new WaitForSeconds(0.55f); Destroy(tag.gameObject);
+        }
+
+        void ShowResult(bool win) { sfx.Play(win ? "win" : "lose"); if (win) ShowWin(); else { meta.Lose(run, b, Seconds); SaveMeta(); ShowLose(); } }
+
+        void ShowWin()
+        {
+            var r = run; var w = meta.Win(r, b, Seconds); SaveMeta(); Rewards(); SaveMeta(); sfx.Play("coin");
+            var s = new StringBuilder(Loc.T("ui.win.copper", w.embers)); if (w.finale > 0) s.Append(" " + Loc.T("ui.win.finale", w.finale));
+            if (w.partyHp >= 0) s.Append("\n" + Loc.T("ui.win.camp", w.partyHp, w.partyMax, w.camp)); if (w.bonus > 0) s.Append("\n" + Loc.T("ui.win.bonus", w.bonus));
+            var items = new List<Item>();
+            if (r.track == null)
+            {
+                if (w.last) { Window(Loc.T("ui.run.won"), s + "\n" + Loc.T("ui.run.won.text", r.runEmbers), null, Loc.T("ui.shelter"), () => Shelter(), w.stars); return; }
+                items.AddRange(Meta.BoonChoices(r, meta, Rng.FromTime()).Select(x => new Item { icon = "Icons/boon", title = x.name, desc = x.desc, fn = () => { r.boons.Add(x.id); r.level++; Begin(r); } }));
+                Window(Loc.T("ui.win"), s + "\n<b>" + Loc.T("ui.run.pick") + "</b>", items, null, null, w.stars); return;
+            }
+            string t = r.track; int i = r.level; var next = Meta.NextChapter(t); Item best = null;
+            if (w.last)
+            {
+                if (next != null) { s.Append("\n" + Loc.T("ui.win.chapter", Meta.Info(next).title)); best = new Item { icon = "Icons/map", title = Meta.Info(next).title, desc = Db.D.Track(next)[0].name, color = Green, fn = () => GoNext(next, Mathf.Min(meta.Passed(next), Meta.Count(next) - 1)) }; } else s.Append("\n" + Loc.T("ui.win.end"));
+                if (meta.Unlocked("run")) items.Add(new Item { icon = "Icons/campfire", title = Loc.T("ui.run"), desc = Loc.T("ui.run.text"), fn = StartRun });
+            }
+            else if (i + 1 == Meta.Count(t) - 1 && !meta.BossOpen(t))
+            {
+                s.Append("\n" + Loc.T("ui.win.gate", Meta.Info(t).bossStars, Meta.Info(t).bossStars - meta.Stars(t, true)));
+                items.AddRange(Enumerable.Range(0, Meta.Count(t) - 1).Where(k => meta.StarsAt(t, k) < 3).Take(3).Select(k => new Item { icon = "Icons/star_on", title = Loc.T("ui.level", k + 1) + " · " + Db.D.Track(t)[k].name, desc = Loc.T("ui.stars.of", meta.StarsAt(t, k)), fn = () => StartLevel(t, k) }));
+            }
+            else
+            {
+                var nl = Db.D.Track(t)[i + 1];
+                best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
+            }
+            if (best != null) items.Insert(0, best);
+            if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
+            Window(w.last ? Loc.T("ui.win.chapter.title", Meta.Number(t)) : Loc.T("ui.win"), s.ToString(), items, Loc.T("ui.tomap"), () => MapScreen(true), w.stars);
+        }
+
+        /// <summary>Отряд проходит по карте к следующему бою, и бой начинается сам.</summary>
+        void GoNext(string t, int i) => MapScreen(true, () => StartLevel(t, i));
+
+        void ShowLose()
+        {
+            var r = run; bool near = b.NearWin(); var items = new List<Item>();
+            string left = b.L.goal == "flies" ? Loc.T("ui.lose.flies", b.L.flies - b.fliesGot) : Loc.T("ui.lose.hp", Mathf.CeilToInt((float)b.foeHp), b.foeMax);
+            void Resume(string say) { meta.Unlose(r); SaveMeta(); CloseModal(); shownParty = b.party; busy = false; Touch(); Banner(Loc.T("ui.movesgain", "+5"), Gold); Say(say); Hud(); }
+            if (near) items.Add(new Item { icon = "Icons/hourglass", title = Loc.T("ui.extra", Db.R.nearWinMoves), desc = left, right = Eco.price.moves.ToString(), rightIcon = "gold", color = Green, fn = () => Pay(Eco.price.moves, () => { b.ExtraMoves(); Resume(Loc.T("ui.almost", Db.R.nearWinMoves)); }, ShowLose) });
+            if (b.L.boosters != false)
+            {
+                int n = r.Boost("breath"); void Breath() { r.boost["breath"] = r.Boost("breath") - 1; meta.Add("boosters"); b.SecondWind(); Resume(Loc.T("ui.breath.done")); }
+                items.Add(new Item { icon = "Icons/breath", title = Db.D.Boosters.Find(x => x.id == "breath").name, desc = Loc.T("ui.breath.text"), right = n > 0 ? "×" + n : Eco.price.breath.ToString(), rightIcon = n > 0 ? null : "gold", fn = () => { if (n > 0) Breath(); else Pay(Eco.price.breath, () => { r.boost["breath"] = 1; meta.Add("bought"); Breath(); }, ShowLose); } });
+            }
+            string text = b.reason + (near ? "" : "\n" + left);
+            if (r.track == null)
+            {
+                Window(Loc.T(near ? "ui.lose.near" : "ui.lose"), text + "\n" + Loc.T("ui.run.lose"), items, Loc.T("ui.run.end"), () =>
+                {
+                    LoseLife("ui.life.run"); meta.EndRun(); SaveMeta();
+                    Window(Loc.T("ui.run.over"), Loc.T("ui.run.over.text", r.runEmbers, Db.R.runConsolationEmbers), null, Loc.T("ui.shelter"), () => Shelter());
+                });
+                return;
+            }
+            if (b.L.teach != null) text += "\n" + (string)b.L.teach["text"];
+            items.Add(new Item { icon = "Icons/map", title = Loc.T("ui.tomap"), desc = Loc.T("ui.lose.map"), fn = () => { LoseLife("ui.life.lose"); MapScreen(); } });
+            Window(Loc.T(near ? "ui.lose.near" : "ui.lose"), text, items, Loc.T("ui.lose.retry"), () => { LoseLife("ui.life.lose"); StartLevel(r.track, r.level); });
+        }
+
+        /* ---------- Убежище ---------- */
+        void Shelter(bool keep = false)
+        {
+            if (screen == "") MapScreen();
+            Window(Loc.T("ui.shelter"), Loc.T("ui.shelter.text", meta.embers), Db.D.Upgrades.Select(u =>
+            {
+                int l = meta.Up(u.id); bool max = l >= u.max;
+                return new Item { icon = "Icons/campfire", title = u.name, dots = l, dotsMax = u.max, desc = u.desc, right = max ? null : Db.D.UpgradeCost[l].ToString(), rightIcon = max ? null : "copper", off = !max && meta.embers < Db.D.UpgradeCost[l], fn = max ? null : () => { if (meta.BuyUpgrade(u.id)) { SaveMeta(); sfx.Play("magic"); Shelter(true); } } };
+            }).Append(new Item { title = Loc.T("ui.run.again"), color = Green, fn = StartRun }).ToList(), Loc.T("ui.tomap"), CloseModal, keep: keep);
+        }
+    }
+}

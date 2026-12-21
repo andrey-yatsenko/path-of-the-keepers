@@ -61,13 +61,13 @@ namespace Keepers.Game
 
         sealed class BoostBtn { public Button button; public Image icon, frame; public Text count, name; }
 
-        Canvas canvas; RectTransform safe, root, boardFrame, heroRow, foeBody, resultCard; Rect lastSafe;
-        Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow, resultDim;
+        Canvas canvas; RectTransform safe, root, boardFrame, heroRow, foeBody; Rect lastSafe;
+        Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow;
         Text title, foeName, foeGoal, foeHpText, foeTimer, movesText, partyText, shieldText, msgText, relicText;
         Bar foeBar, partyBar, relicBar; float foeFlash;
         readonly List<HeroCard> heroes = new List<HeroCard>();
         readonly Dictionary<string, BoostBtn> boosts = new Dictionary<string, BoostBtn>();
-        Button relicBtn, resultMain, resultExtra; GameObject resultPanel; Text resultTitle, resultText; readonly Image[] resultStars = new Image[3];
+        Button relicBtn;
 
         /* ---------- Показ ---------- */
         void Say(string m) => msgText.text = Regex.Replace(m ?? "", "<.*?>", "");
@@ -110,19 +110,19 @@ namespace Keepers.Game
             foreach (var kv in boosts)
             {
                 kv.Value.button.gameObject.SetActive(L.boosters != false);
-                kv.Value.count.text = run.Boost(kv.Key).ToString();
+                int n = run.Boost(kv.Key); kv.Value.count.text = n > 0 ? n.ToString() : "+";
             }
             Buttons();
         }
 
         void Buttons()
         {
-            foreach (var h in heroes) h.button.interactable = h.ready && !busy;
-            relicBtn.interactable = !busy && b.relic >= 100 && !b.RelicSpent();
+            foreach (var h in heroes) h.button.interactable = !busy;
+            relicBtn.interactable = !busy;
             foreach (var kv in boosts)
             {
                 bool ok = b.CanBoost(kv.Key); var x = kv.Value; bool on = hammerMode && kv.Key == "hammer";
-                x.button.interactable = ok && !busy;
+                x.button.interactable = !busy;
                 x.icon.color = Vfx.Fade(Gold, ok ? 1 : 0.35f); x.name.color = Vfx.Fade(Cream, ok ? 1 : 0.4f); x.frame.color = on ? Gold : Line;
             }
         }
@@ -130,7 +130,7 @@ namespace Keepers.Game
         void FitSafeArea()
         {
             var s = Screen.safeArea; if (s == lastSafe || Screen.width == 0) return;
-            lastSafe = s; safe.Place(s.xMin / Screen.width, s.yMin / Screen.height, s.xMax / Screen.width, s.yMax / Screen.height);
+            lastSafe = s; foreach (var a in new[] { safe, screenSafe, toastLayer }) if (a != null) a.Place(s.xMin / Screen.width, s.yMin / Screen.height, s.xMax / Screen.width, s.yMax / Screen.height);
         }
 
         /* ---------- Сборка ---------- */
@@ -175,10 +175,12 @@ namespace Keepers.Game
 
             BuildTop(); BuildFoe(); BuildParty(); BuildBoard(); BuildHeroes(); BuildBottom();
 
-            BuildResult(go.transform); BuildSettings(go.transform);
+            screens = Ui.Rect("Screens", go.transform); screens.Place(0, 0, 1, 1); screens.gameObject.SetActive(false);
+            BuildModal(go.transform);
             // Слой эффектов выше всего: искры и звёзды видны и поверх окна итога.
             var fx = Ui.Rect("Vfx", go.transform); fx.Place(0, 0, 1, 1); vfx = fx.gameObject.AddComponent<Vfx>();
             board.onMade = (x, y, c) => { vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };
+            toastLayer = Ui.Rect("Toasts", go.transform); toastLayer.Place(0, 0, 1, 1);
             FitSafeArea(); Canvas.ForceUpdateCanvases();
         }
 
@@ -190,12 +192,12 @@ namespace Keepers.Game
             movesText = Ui.Label("N", mv.transform, "", 46, Color.white, TextAnchor.MiddleRight); movesText.fontStyle = FontStyle.Bold; movesText.rectTransform.Place(0.5f, 0, 0.88f, 1);
             var gear = Ui.Img("Settings", root, PanelColor, Ui.Rounded); gear.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f); gear.Frame(Line);
             var icon = Ui.Img("I", gear.transform, Cream, Ui.Gear); Square(icon.rectTransform, 0.5f, 0.5f, 52);
-            Clickable(gear, () => { if (!busy) { sfx.Play("click"); settingsPanel.SetActive(true); } });
+            Clickable(gear, () => { if (!busy) { sfx.Play("click"); Settings(); } });
         }
 
         void BuildFoe()
         {
-            var foe = Ui.Img("Foe", root, PanelColor, Ui.Rounded); foe.rectTransform.Place(0.03f, 0.832f, 0.97f, 0.947f); foe.Frame(Line);
+            var foe = Ui.Img("Foe", root, PanelColor, Ui.Rounded); foe.rectTransform.Place(0.03f, 0.832f, 0.97f, 0.947f); foe.Frame(Line); Clickable(foe, () => { if (!busy) { sfx.Play("click"); FoeInfo(); } });
             foeDanger = Ui.Img("Danger", foe.transform, Color.clear, Ui.Glow); Square(foeDanger.rectTransform, 0.115f, 0.5f, 330);
             foeFace = Portrait(foe.transform, out foeBody); Square(foeBody, 0.115f, 0.5f, 208);
             foeWhite = Ui.Img("White", foeFace.transform.parent, Color.clear); foeWhite.rectTransform.Place(0, 0, 1, 1);
@@ -268,11 +270,11 @@ namespace Keepers.Game
             relicText = Ui.Label("T", relic.transform, "", 29, Cream, TextAnchor.MiddleLeft).Shade(); relicText.fontStyle = FontStyle.Bold; relicText.rectTransform.Place(0.28f, 0.38f, 0.97f, 0.9f);
             relicBar = new Bar("Bar", relic.transform, Gold, new Color(1, 0.95f, 0.7f)); relicBar.root.rectTransform.Place(0.06f, 0.12f, 0.94f, 0.33f);
 
-            string[] ids = { "torch", "hammer", "elixir", "staff" };
+            string[] ids = { "torch", "banner", "elixir", "hammer", "staff" };
             for (int i = 0; i < ids.Length; i++)
             {
                 string id = ids[i]; var def = Db.D.Boosters.FirstOrDefault(x => x.id == id); if (def == null) continue;
-                var p = Ui.Img("Boost_" + id, root, PanelColor, Ui.Rounded); p.rectTransform.Place(0.375f + i * 0.15f, 0.078f, 0.375f + i * 0.15f + 0.145f, 0.149f);
+                var p = Ui.Img("Boost_" + id, root, PanelColor, Ui.Rounded); p.rectTransform.Place(0.372f + i * 0.12f, 0.078f, 0.372f + i * 0.12f + 0.114f, 0.149f);
                 var x = new BoostBtn { button = Clickable(p, () => UseBooster(id)), frame = p.Frame(Line) };
                 x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.42f, 0.62f, 62);
                 x.name = Ui.Label("Name", p.transform, def.name, 23, Cream); x.name.rectTransform.Place(0.04f, 0.04f, 0.96f, 0.3f);
@@ -281,52 +283,6 @@ namespace Keepers.Game
                 boosts[id] = x;
             }
             msgText = Ui.Label("Msg", root, "", 30, Cream).Shade(); msgText.rectTransform.Place(0.04f, 0.008f, 0.96f, 0.072f);
-        }
-
-        GameObject settingsPanel;
-
-        /// <summary>Настройки: звук и язык. Список языков берётся из столбцов таблицы текстов.</summary>
-        void BuildSettings(Transform parent)
-        {
-            var dim = Ui.Img("SettingsPanel", parent, new Color(0.01f, 0.03f, 0.02f, 0.78f)); dim.rectTransform.Place(0, 0, 1, 1); settingsPanel = dim.gameObject;
-            Clickable(dim, () => settingsPanel.SetActive(false));
-            const float row = 116, gap = 20, w = 700; float h = 170 + (Loc.Langs.Count + 2) * (row + gap) + 74;
-            var card = Ui.Img("Card", dim.transform, new Color(0.1f, 0.18f, 0.135f), Ui.Rounded); card.raycastTarget = true; card.Frame(Gold);
-            card.rectTransform.anchorMin = card.rectTransform.anchorMax = new Vector2(0.5f, 0.52f); card.rectTransform.sizeDelta = new Vector2(860, h);
-            float top = 36;
-            RectTransform Row(RectTransform r, float height) { r.anchorMin = r.anchorMax = new Vector2(0.5f, 1); r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(w, height); r.anchoredPosition = new Vector2(0, -top); top += height + gap; return r; }
-            var t = Ui.Label("Title", card.transform, Loc.T("ui.settings"), 60, Gold).Shade(3); t.fontStyle = FontStyle.Bold; Row(t.rectTransform, 92);
-            var on = new Color(0.24f, 0.5f, 0.27f); var off = new Color(0.17f, 0.26f, 0.21f);
-            Button sound = null;
-            void Sound() { sound.image.color = sfx.muted ? off : on; sound.GetComponentInChildren<Text>().text = Loc.T(sfx.muted ? "ui.sound.off" : "ui.sound.on"); }
-            sound = Ui.Btn("Sound", card.transform, "", on, () => { sfx.SetMuted(!sfx.muted); Sound(); sfx.Play("click"); }, 42); Row((RectTransform)sound.transform, row); Sound();
-            var l = Ui.Label("Lang", card.transform, Loc.T("ui.language"), 34, Soft, TextAnchor.LowerLeft); Row(l.rectTransform, 54);
-            foreach (var code in Loc.Langs)
-            {
-                var c = code; bool cur = code == Loc.Lang;
-                var btn = Ui.Btn("Lang_" + code, card.transform, Loc.LangName(code), cur ? on : off, () => { sfx.Play("click"); if (c == Loc.Lang) settingsPanel.SetActive(false); else GameBoot.SetLanguage(c); }, 42);
-                Row((RectTransform)btn.transform, row); if (cur) btn.image.Frame(Gold);
-            }
-            var close = Ui.Btn("Close", card.transform, Loc.T("ui.close"), new Color(0.72f, 0.53f, 0.15f), () => { sfx.Play("click"); settingsPanel.SetActive(false); }, 42); Row((RectTransform)close.transform, row);
-            settingsPanel.SetActive(false);
-        }
-
-        void BuildResult(Transform parent)
-        {
-            resultDim = Ui.Img("Result", parent, Color.clear); resultDim.rectTransform.Place(0, 0, 1, 1); resultDim.raycastTarget = true; resultPanel = resultDim.gameObject;
-            var card = Ui.Img("Card", resultDim.transform, new Color(0.1f, 0.18f, 0.135f), Ui.Rounded); resultCard = card.rectTransform;
-            resultCard.anchorMin = resultCard.anchorMax = new Vector2(0.5f, 0.53f); resultCard.sizeDelta = new Vector2(860, 680); card.Frame(Gold);
-            for (int i = 0; i < 3; i++)
-            {
-                var empty = Ui.Img("Star" + i, card.transform, new Color(0.04f, 0.08f, 0.06f), Ui.Star); Square(empty.rectTransform, 0.26f + i * 0.24f, i == 1 ? 0.84f : 0.8f, i == 1 ? 190 : 155);
-                resultStars[i] = Ui.Img("On", empty.transform, Color.white); Art.Gem(resultStars[i], 4); resultStars[i].rectTransform.Place(-0.04f, -0.04f, 1.04f, 1.04f);
-            }
-            resultTitle = Ui.Label("Title", card.transform, "", 82, Gold).Shade(4); resultTitle.fontStyle = FontStyle.Bold; resultTitle.rectTransform.Place(0.05f, 0.48f, 0.95f, 0.66f);
-            resultText = Ui.Label("Text", card.transform, "", 38, Cream); resultText.rectTransform.Place(0.06f, 0.28f, 0.94f, 0.47f);
-            resultMain = Ui.Btn("Main", card.transform, "", new Color(0.72f, 0.53f, 0.15f), OnResultMain, 44);
-            resultExtra = Ui.Btn("Extra", card.transform, Loc.T("ui.extra", 5), new Color(0.24f, 0.5f, 0.27f), OnResultExtra, 36);
-            ((RectTransform)resultExtra.transform).Place(0.07f, 0.07f, 0.48f, 0.25f);
-            resultPanel.SetActive(false);
         }
     }
 }

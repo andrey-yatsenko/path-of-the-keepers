@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+
+namespace Keepers.Core
+{
+    /// <summary>Строка журнала боёв: по ней видно, где игроки застревают. Поля как в журнале прототипа.</summary>
+    public sealed class LogRow
+    {
+        public string k, n, r;            // бой, враг, итог: win, lose, quit
+        public int mv, ml, m0, s, st;     // сделано ходов, осталось, было, секунды, звёзды
+        public int cas, sp, hp, h, x;     // лучший каскад, спецруны, жизни врага в %, скрытая помощь, «+5 ходов»
+        public long t;
+    }
+
+    /// <summary>Сводка журнала по одному бою.</summary>
+    public sealed class LogStat { public string k, n; public int N, quit, help, extra, hard, bore; public double win, secs, stars; }
+
+    /// <summary>
+    /// Прогресс игрока между боями: звёзды, жизни, медь (embers) и золото (gems), навыки, достижения, журнал.
+    /// Правила перенесены из prototype/ui.js (META). Экранов здесь нет, только данные; хранится одной строкой JSON.
+    /// </summary>
+    public sealed class Meta
+    {
+        public int embers, gems, lives;
+        public long lifeTs;
+        public string mode = "chapter", track = "chapter1";
+        public Dictionary<string, int> up = new Dictionary<string, int>();
+        public int[] skills = new int[5];
+        public Dictionary<string, int> stats = new Dictionary<string, int>();
+        public Dictionary<string, int> passed = new Dictionary<string, int>();         // сколько уровней главы пройдено
+        public Dictionary<string, List<int>> stars = new Dictionary<string, List<int>>();
+        public Dictionary<string, int> party = new Dictionary<string, int>();          // здоровье отряда между уровнями главы
+        public Dictionary<string, int> streak = new Dictionary<string, int>();         // поражения подряд
+        public List<string> seen = new List<string>(), ach = new List<string>(), trophies = new List<string>();
+        public List<LogRow> log = new List<LogRow>();
+        public LogRow pending;                                                         // начатый бой: если игру закрыли, это выход
+
+        /// <summary>Часы в миллисекундах; тест подставляет свои.</summary>
+        [JsonIgnore] public Func<long> Now = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        static GameData D => Db.D;
+        static Rules R => Db.R;
+
+        public static Meta New() => new Meta { gems = D.Economy.startGems, lives = R.livesMax };
+
+        public static Meta Load(string json)
+        {
+            Meta m = null;
+            if (!string.IsNullOrEmpty(json)) try { m = JsonConvert.DeserializeObject<Meta>(json); } catch (JsonException) { }
+            if (m == null) return New();
+            if (m.skills == null || m.skills.Length != 5) m.skills = new int[5];
+            if (m.pending != null) { m.pending.r = "quit"; m.AddLog(m.pending); m.pending = null; }
+            return m;
+        }
+        public string Save() => JsonConvert.SerializeObject(this, Formatting.None, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
+
+        /* ---------- Счётчики ---------- */
+        public int Stat(string k) => stats.TryGetValue(k, out var n) ? n : 0;
+        public void Add(string k, int n = 1) => stats[k] = Stat(k) + n;
+        static int Get(Dictionary<string, int> d, string k) => d.TryGetValue(k, out var n) ? n : 0;
+        public Upgrades Ups() => new Upgrades { lv = new Dictionary<string, int>(up), sk = (int[])skills.Clone() };
+
+        /* ---------- Главы и звёзды ---------- */
+        static int Ix(string t) => D.Chapters.FindIndex(c => c.id == t);
+        public static ChapterDef Info(string t) => D.Chapters[Ix(t)];
+        public static int Number(string t) => Ix(t) + 1;
+        public static string NextChapter(string t) => Ix(t) + 1 < D.Chapters.Count ? D.Chapters[Ix(t) + 1].id : null;
+        static string Key(string t) => "ch" + Number(t);
+        public static int Count(string t) => D.Track(t).Count;
+        public int Passed(string t) => Get(passed, t);
+        public bool Done(string t) => Passed(t) >= Count(t);
+        public int StarsAt(string t, int i) => stars.TryGetValue(t, out var a) && i < a.Count ? a[i] : 0;
+        public int Stars(string t, bool withoutBoss = false) => Enumerable.Range(0, Count(t) - (withoutBoss ? 1 : 0)).Sum(i => StarsAt(t, i));
+        public int AllStars() => D.Chapters.Sum(c => Stars(c.id));
+        /// <summary>Следующая глава открывается победой над боссом предыдущей.</summary>
+        public bool ChapterOpen(string t) => Ix(t) <= 0 || Done(D.Chapters[Ix(t) - 1].id);
+        public bool BossOpen(string t) => Stars(t, true) >= Info(t).bossStars;
+        public bool LevelOpen(string t, int i) => ChapterOpen(t) && i <= Passed(t);
+        /// <summary>Текущий уровень на карте: первый непройденный в последней открытой главе.</summary>
+        public (string t, int i) Current()
+        {
+            foreach (var c in D.Chapters) if (ChapterOpen(c.id) && !Done(c.id)) return (c.id, Passed(c.id));
+            var last = D.Chapters[D.Chapters.Count - 1].id; return (last, Count(last) - 1);
+        }
+        public bool AnyProgress => Stat("levels") > 0 || passed.Values.Any(n => n > 0);
+
+        public static int StarsFor(Battle b) => b.moves >= b.L.moves * R.starMoves[1] ? 3 : b.moves >= b.L.moves * R.starMoves[0] ? 2 : 1;
+        public static string FightKey(Run r) => (r.track ?? "run") + ":" + r.level;
+
+        /* ---------- Начало боя ---------- */
+        public Run StartLevel(string t, int i)
+        {
+            mode = "chapter"; track = t;
+            var r = Battle.NewRun(Ups(), t, i);
+            // Здоровье отряда переходит только на новый уровень; старые переигрываются с полным.
+            if (i == Passed(t) && i > 0 && party.TryGetValue(t, out var hp)) r.partyHp = Math.Max(R.minStartHp, hp);
+            return r;
+        }
+        public Run StartRun() { mode = "run"; Add("runs"); return Battle.NewRun(Ups()); }
+
+        /// <summary>После двух поражений подряд доска чуть добрее. Игроку не говорим.</summary>
+        public Battle NewBattle(Run r, Rng rand)
+        {
+            var b = new Battle(r, Ups(), rand);
+            if (Get(streak, FightKey(r)) >= R.helpAfter) b.GiveHelp();
+            return b;
+        }
+
+        public static List<BoonDef> BoonChoices(Run r, Meta m, Rng rand) =>
+            rand.Shuffle(D.Boons.Where(b => !r.boons.Contains(b.id)).ToList()).Take(3 + Get(m.up, "lib")).ToList();
+
+        /* ---------- Итог боя ---------- */
+        public sealed class WinInfo { public int stars, embers, finale, bonus, partyHp = -1, partyMax, camp; public bool last; }
+
+        /// <summary>Счётчики боя переносятся один раз за бой.</summary>
+        public void Bank(Battle b)
+        {
+            foreach (var k in new[] { "row", "falcon", "bomb", "star", "ice", "weak", "relic" }) Add(k, JsMath.Round(b.cnt[k]));
+            if (b.heroesUsed.Distinct().Count() == 5) Add("team");
+        }
+
+        public WinInfo Win(Run r, Battle b, int seconds)
+        {
+            var w = new WinInfo { stars = StarsFor(b), finale = b.FinaleEmbers() };
+            w.embers = b.L.embers + w.finale;
+            Log("win", r, b, seconds); streak.Remove(FightKey(r)); Bank(b);
+            embers += w.embers; Add("levels");
+            if (r.track == null)
+            {
+                r.runEmbers += w.embers; stats["best"] = Math.Max(Stat("best"), r.level + 1);
+                w.last = r.level == Count(null) - 1;
+                if (w.last) { Add("runsWon"); if (r.whisper >= 8) Add("darkRun"); }
+                return w;
+            }
+            string t = r.track; int i = r.level, n = Count(t); w.last = i == n - 1;
+            // Привал: здоровье переходит на следующий новый уровень, после босса — полное.
+            if (i == Passed(t))
+            {
+                if (w.last) party.Remove(t);
+                else { w.camp = R.campHeal + (skills[3] >= 2 ? 10 : 0); w.partyMax = b.maxP; w.partyHp = party[t] = Math.Min(b.maxP, Math.Max(0, b.party) + w.camp); }
+            }
+            if (!stars.TryGetValue(t, out var a)) stars[t] = a = new List<int>();
+            while (a.Count <= i) a.Add(0);
+            a[i] = Math.Max(a[i], w.stars);
+            Add(Key(t) + "won"); if (w.last) { Add(Key(t) + "boss"); if (t == D.Chapters[0].id && b.cnt["relic"] == 0) Add("pureBoss"); }
+            passed[t] = Math.Max(Passed(t), Math.Min(i + 1, n));
+            if (!trophies.Contains(t) && Stars(t) == n * 3) { trophies.Add(t); w.bonus = Info(t).allStarsEmbers; embers += w.bonus; }
+            return w;
+        }
+
+        public void Lose(Run r, Battle b, int seconds) { Log("lose", r, b, seconds); var k = FightKey(r); streak[k] = Get(streak, k) + 1; }
+
+        /// <summary>Бой продолжился («+5 ходов» или Второе дыхание): поражение не считается.</summary>
+        public void Unlose(Run r) { if (log.Count > 0 && log[log.Count - 1].r == "lose") log.RemoveAt(log.Count - 1); var k = FightKey(r); streak[k] = Math.Max(0, Get(streak, k) - 1); }
+
+        public void EndRun() => embers += R.runConsolationEmbers;
+
+        /* ---------- Жизни: −1 за проигрыш или выход из начатого боя, +1 каждые lifeRefillMin минут ---------- */
+        static long LifeMs => R.lifeRefillMin * 60000L;
+        /// <summary>Начисляет жизни за прошедшее время. true — жизней стало больше.</summary>
+        public bool Refill()
+        {
+            if (lives >= R.livesMax) { lifeTs = 0; return false; }
+            long now = Now();
+            if (lifeTs == 0 || lifeTs > now) lifeTs = now;
+            int n = (int)Math.Min(R.livesMax, (now - lifeTs) / LifeMs);
+            if (n <= 0) return false;
+            lives = Math.Min(R.livesMax, lives + n); lifeTs = lives >= R.livesMax ? 0 : lifeTs + n * LifeMs;
+            return true;
+        }
+        public void LoseLife() { Refill(); if (lives >= R.livesMax) lifeTs = Now(); lives = Math.Max(0, lives - 1); Add("livesLost"); }
+        public void FillLives() { lives = R.livesMax; lifeTs = 0; Add("livesBought"); }
+        /// <summary>Время до следующей жизни, «м:сс».</summary>
+        public string NextLife() { long s = Math.Max(0, (lifeTs + LifeMs - Now() + 999) / 1000); return $"{s / 60}:{s % 60:00}"; }
+
+        /* ---------- Деньги, навыки, улучшения ---------- */
+        public bool Pay(int cost) { if (gems < cost) return false; gems -= cost; Add("gemsSpent", cost); return true; }
+        public bool BuySkill(int hero)
+        {
+            int l = skills[hero]; if (l >= D.HeroSkills[hero].Count || embers < D.SkillCost[l]) return false;
+            embers -= D.SkillCost[l]; skills[hero]++; return true;
+        }
+        public bool BuyUpgrade(string id)
+        {
+            var u = D.Upgrades.Find(x => x.id == id); int l = Get(up, id);
+            if (u == null || l >= u.max || embers < D.UpgradeCost[l]) return false;
+            embers -= D.UpgradeCost[l]; up[id] = l + 1; return true;
+        }
+        public int Up(string id) => Get(up, id);
+
+        /* ---------- Достижения ---------- */
+        public int Progress(AchievementDef a) => a.stat == "ch1stars" ? Stars(D.Chapters[0].id) : Stat(a.stat);
+        public bool Unlocked(string id) => D.Achievements.Any(a => a.reward.id == id && ach.Contains(a.id));
+        /// <summary>Выдаёт награды за новые достижения и возвращает их.</summary>
+        public List<AchievementDef> CheckAch()
+        {
+            var fresh = D.Achievements.Where(a => !ach.Contains(a.id) && Progress(a) >= a.need).ToList();
+            foreach (var a in fresh) { ach.Add(a.id); if (a.reward.kind == "embers") embers += a.reward.n; gems += a.gems; }
+            return fresh;
+        }
+
+        /* ---------- Журнал боёв ---------- */
+        static LogRow Row(string res, Run r, Battle b, int seconds) => new LogRow
+        {
+            k = FightKey(r), n = b.L.art, r = res, mv = b.turns, ml = Math.Max(0, b.moves), m0 = b.L.moves, s = seconds,
+            st = res == "win" ? StarsFor(b) : 0, cas = b.cnt.TryGetValue("maxCas", out var mc) ? (int)mc : 0, sp = (int)(b.cnt["row"] + b.cnt["bomb"] + b.cnt["falcon"] + b.cnt["star"]),
+            hp = b.L.goal == "flies" ? JsMath.Round((1 - (double)b.fliesGot / b.L.flies) * 100) : JsMath.Round(Math.Max(0, b.foeHp) / b.foeMax * 100),
+            h = b.helped ? 1 : 0, x = b.extraUsed ? 1 : 0,
+        };
+        void AddLog(LogRow e) { if (e.t == 0) e.t = Now(); log.Add(e); if (log.Count > R.logMax) log.RemoveRange(0, log.Count - R.logMax); }
+        public void Log(string res, Run r, Battle b, int seconds) { pending = null; AddLog(Row(res, r, b, seconds)); }
+        /// <summary>Запоминает начатый бой: если игру закроют, он попадёт в журнал как выход.</summary>
+        public void Track(Run r, Battle b, int seconds) { pending = Row("quit", r, b, seconds); pending.t = Now(); }
+
+        /// <summary>«Скука» 0–100: выходы, победы с большим запасом, мало событий, долгие ходы. «Трудность» — доля поражений.</summary>
+        public List<LogStat> LogStats() => log.GroupBy(e => e.k).Select(g =>
+        {
+            var a = g.ToList(); double n = a.Count; var win = a.Where(e => e.r == "win").ToList(); int quit = a.Count(e => e.r == "quit");
+            double easy = win.Count(e => (double)e.ml / e.m0 >= 0.4), perMove = a.Sum(e => e.s) / (double)Math.Max(1, a.Sum(e => e.mv));
+            double action = a.Average(e => Math.Min(1, (e.sp + Math.Max(0, e.cas - 1)) / (double)Math.Max(1, e.mv) * 2));
+            return new LogStat
+            {
+                k = g.Key, n = a[0].n, N = a.Count, quit = quit, win = win.Count / n, secs = a.Average(e => e.s), stars = win.Count > 0 ? win.Average(e => e.st) : 0,
+                help = a.Count(e => e.h > 0), extra = a.Count(e => e.x > 0), hard = JsMath.Round(100 * a.Count(e => e.r == "lose") / n),
+                bore = JsMath.Round(100 * (0.35 * quit / n + 0.3 * easy / n + 0.2 * (1 - action) + 0.15 * Math.Min(1, Math.Max(0, perMove - 4) / 8))),
+            };
+        }).OrderByDescending(x => x.bore).ToList();
+    }
+}

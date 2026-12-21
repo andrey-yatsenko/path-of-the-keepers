@@ -18,6 +18,13 @@ namespace Keepers.Game
 
         void Awake() { muted = PlayerPrefs.GetInt(MuteKey, 0) == 1; for (int i = 0; i < pool.Length; i++) { pool[i] = gameObject.AddComponent<AudioSource>(); pool[i].playOnAwake = false; } }
 
+        /// <summary>В браузере звук распаковывается не сразу: готовим все заранее, чтобы первый не пропал.</summary>
+        public void Prepare()
+        {
+            if (clips.Count > 0 || Db.D?.Raw?["sfx"] is not JObject o) return;
+            foreach (var p in o.Properties()) foreach (var f in p.Value["f"] is JArray a ? a : new JArray(p.Value["f"])) { var c = Clip((string)f); if (c != null) c.LoadAudioData(); }
+        }
+
         AudioClip Clip(string file)
         {
             if (!clips.TryGetValue(file, out var c)) clips[file] = c = Resources.Load<AudioClip>("sfx/" + file);

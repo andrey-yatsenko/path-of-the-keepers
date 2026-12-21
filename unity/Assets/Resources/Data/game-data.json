@@ -1343,11 +1343,7 @@
    "stat": "runsWon",
    "need": 1,
    "gems": 15,
-   "reward": {
-    "kind": "unlock",
-    "id": "ch2",
-    "text": "Открывает Главу 2 (в разработке)"
-   }
+   "reward": {"kind": "trophy", "text": "Трофей «Первый Поход»"}
   },
   {
    "id": "shadow",

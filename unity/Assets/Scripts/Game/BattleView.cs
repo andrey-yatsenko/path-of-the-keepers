@@ -13,49 +13,20 @@ namespace Keepers.Game
     /// </summary>
     public sealed partial class BattleView : MonoBehaviour
     {
-        static readonly string[] Tracks = { "chapter1", "chapter2", "chapter3" };
         const float ShotTime = 0.34f, HintAfter = 7f;
 
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
         bool busy, hammerMode, hinted;
         Cell? selected;
-        double shownHp; int shownParty; float idle; int flying;
-
-        string Track { get => PlayerPrefs.GetString("keepers.track", "chapter1"); set => PlayerPrefs.SetString("keepers.track", value); }
-        int LevelIx { get => PlayerPrefs.GetInt("keepers.level", 0); set => PlayerPrefs.SetInt("keepers.level", value); }
-
-        void Start()
-        {
-            sfx = GetComponent<Sfx>();
-            BuildUi();
-            if (handover == null) { StartLevel(null); return; }
-            run = handover.run; b = handover; handover = null;
-            // Имена и подсказки уровня уже на новом языке: берём их из заново загруженных данных.
-            var fresh = Db.D.Track(run.track)[run.level]; b.L.name = fresh.name; b.L.teach = fresh.teach; if (b.L.phase2 != null) b.L.phase2 = fresh.phase2;
-            ShowLevel(BoardView.Move.Instant);
-        }
-
-        static Battle handover;
-        /// <summary>Отдаёт бой следующему экрану (смена языка в настройках).</summary>
-        public void Handover() { if (b != null && b.status == "play") handover = b; }
-
-        /* ---------- Бой ---------- */
-        void StartLevel(int? partyHp)
-        {
-            run = Battle.NewRun(null, Track, LevelIx);
-            run.partyHp = partyHp;
-            b = new Battle(run, new Upgrades(), Rng.FromTime());
-            ShowLevel(BoardView.Move.Fall);
-            if (b.L.boss == true) { sfx.Play("roar"); Banner(b.L.name, new Color(1, 0.45f, 0.3f)); }
-        }
+        bool half, low; double shownHp; int shownParty; float idle; int flying;
 
         void ShowLevel(BoardView.Move mode)
         {
             busy = false; hammerMode = false; flying = 0; Deselect();
-            resultPanel.SetActive(false);
+            half = low = false;
             var L = b.L;
-            Art.Set(bg, "Bg/" + Track, null, new Color(0.07f, 0.12f, 0.09f));
-            title.text = $"{ChapterTitle()} · {LevelIx + 1}/{Db.D.Track(Track).Count}";
+            Art.Set(bg, "Bg/" + (run.track ?? "chapter" + (run.level % Db.D.Chapters.Count + 1)), null, new Color(0.07f, 0.12f, 0.09f));
+            title.text = run.track == null ? Loc.T("ui.run.fight", run.level + 1, Meta.Count(null)) : $"{Meta.Info(run.track).title} · {run.level + 1}/{Meta.Count(run.track)}";
             Art.Set(foeFace, "Portraits/" + L.art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
             foeFace.rectTransform.localScale = Vector3.one; foeFace.color = Color.white;
             foeRing.color = L.boss == true ? new Color(0.95f, 0.35f, 0.2f) : Gold;
@@ -71,12 +42,6 @@ namespace Keepers.Game
         }
 
         IEnumerator Intro(float wait) { busy = true; yield return new WaitForSeconds(wait); busy = false; Hud(); }
-
-        string ChapterTitle()
-        {
-            int i = System.Array.IndexOf(Tracks, Track);
-            return i >= 0 && i < Db.D.Chapters.Count ? Db.D.Chapters[i].title : Track;
-        }
 
         static string ColorName(int c) => (string)Db.D.Raw["colors"][c]["name"];
 
@@ -98,7 +63,7 @@ namespace Keepers.Game
             {
                 hammerMode = false; Clean();
                 var r = b.Hammer(c);
-                if (r != null) { sfx.Play("bomb"); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 2.4f); vfx.Shake(boardFrame, 12); StartCoroutine(PlayResult(r, null, false)); }
+                if (r != null) { meta.Add("boosters"); sfx.Play("bomb"); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 2.4f); vfx.Shake(boardFrame, 12); StartCoroutine(PlayResult(r, null, false)); }
                 Hud(); return;
             }
             if (selected is Cell s)
@@ -139,7 +104,7 @@ namespace Keepers.Game
         void UseHero(int i)
         {
             if (busy || b.status != "play") return;
-            Clean(); var r = b.UseHero(i); if (r == null) return;
+            Clean(); var r = b.UseHero(i); if (r == null) { sfx.Play("click"); HeroInfo(i); return; }
             Deselect();
             sfx.Play("hero"); if (i == 2) sfx.Play("magic");
             var h = heroes[i]; var at = vfx.At(h.face);
@@ -152,7 +117,7 @@ namespace Keepers.Game
         void UseRelic()
         {
             if (busy) return;
-            Clean(); var r = b.UseRelic(); if (r == null) return;
+            Clean(); var r = b.UseRelic(); if (r == null) { sfx.Play("click"); RelicInfo(); return; }
             Deselect(); sfx.Play("relic");
             vfx.Flash(null, new Color(1, 0.9f, 0.6f, 0.55f), 0.5f); vfx.Shock(vfx.At(boardFrame), Gold, 1300); vfx.Shake(boardFrame, 16, 0.45f);
             StartCoroutine(PlayResult(r, relicIcon, false, 4));
@@ -160,10 +125,12 @@ namespace Keepers.Game
 
         void UseBooster(string id)
         {
-            if (busy || !b.CanBoost(id)) return;
+            if (busy || b.status != "play") return;
             Deselect();
+            if (run.Boost(id) <= 0) { sfx.Play("click"); BuyBoosters(); return; }
+            if (!b.CanBoost(id)) { sfx.Play("bad"); Say(Loc.T("ui.boost.early")); return; }
             if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? Loc.T("ui.hammer") : ""); Hud(); return; }
-            Clean(); var r = b.UseBooster(id); if (r == null) return;
+            Clean(); var r = b.UseBooster(id); if (r == null) return; meta.Add("boosters");
             sfx.Play("made"); vfx.Shock(vfx.At(boosts[id].button), Gold, 260);
             StartCoroutine(PlayResult(r, null, false));
         }
@@ -198,7 +165,12 @@ namespace Keepers.Game
             shownHp = b.foeHp; shownParty = b.party;
             if (r.msgs.Count > 0) Say(string.Join(" ", r.msgs.Skip(Mathf.Max(0, r.msgs.Count - 2))));
             busy = false; Touch(); Hud();
-            if (b.status != "play") { busy = true; yield return Finish(); }
+            if (b.status != "play") { busy = true; yield return Finish(); yield break; }
+            if (!b.fresh) { meta.Track(run, b, Seconds); SaveMeta(); }
+            // Реплики на переломах боя.
+            if (!half && b.L.goal != "flies" && b.foeHp <= b.foeMax / 2) { half = true; FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
+            else if (!low && b.party < b.maxP * 0.3f) { low = true; HeroBark("low"); }
+            else if (r.steps.Any(st => st.cascade >= 4)) HeroBark("combo");
         }
 
         /// <summary>Взрыв одного шага каскада. Возвращает паузу до падения рун.</summary>
@@ -321,6 +293,7 @@ namespace Keepers.Game
                 yield return new WaitForSeconds(0.26f);
             }
             sfx.Play(s.blocked ? "block" : "claw");
+            if (!s.mine && Random.value < 0.35f) FoeBark("hit"); else if (!s.blocked && s.dmg >= 12 && Random.value < 0.3f) Later(0.4f, () => HeroBark("hurt"));
             if (s.blocked)
             {
                 vfx.Shock(target, Elem.Bright(3), 520); vfx.Number(target, Loc.T("ui.block"), Elem.Bright(3), 64);
@@ -346,71 +319,24 @@ namespace Keepers.Game
             bool win = b.status == "win"; Hud();
             if (win)
             {
+                yield return Finale(); FoeBark("die");
                 if (b.L.goal != "flies")
                 {
                     for (int k = 0; k < 3; k++) { var p = vfx.At(foeFace) + Random.insideUnitCircle * 60; vfx.Shock(p, Gold, 260); vfx.Burst(p, 4, 14, 1.6f); vfx.Shake(foeBody, 16, 0.2f); sfx.Play("hit"); yield return new WaitForSeconds(0.16f); }
                     vfx.Tween(foeFace, 0.45f, t => { foeFace.rectTransform.localScale = Vector3.one * (1 - 0.75f * Ease.In(t)); foeFace.color = new Color(1 - 0.6f * t, 1 - 0.6f * t, 1 - 0.6f * t, 1 - t); });
                 }
-                vfx.Confetti(); sfx.Play("confetti");
-                yield return new WaitForSeconds(0.75f);
+                vfx.Confetti(); sfx.Play("confetti"); HeroBark("win");
+                yield return new WaitForSeconds(1.1f);
             }
             else yield return new WaitForSeconds(0.4f);
             ShowResult(win);
         }
 
-        void ShowResult(bool win)
-        {
-            sfx.Play(win ? "win" : "lose");
-            resultTitle.text = Loc.T(win ? "ui.win" : "ui.lose"); resultTitle.color = win ? Gold : new Color(0.95f, 0.5f, 0.4f);
-            resultText.text = win ? Loc.T("ui.win.text", b.moves, b.FinaleEmbers()) : b.reason;
-            bool near = !win && b.NearWin();
-            resultExtra.gameObject.SetActive(near);
-            ((RectTransform)resultMain.transform).Place(near ? 0.52f : 0.25f, 0.07f, near ? 0.93f : 0.75f, win ? 0.25f : 0.31f); ((RectTransform)resultExtra.transform).Place(0.07f, 0.07f, 0.48f, 0.31f);
-            resultMain.GetComponentInChildren<Text>().text = Loc.T(win ? "ui.next" : "ui.retry");
-            // Без звёзд карточка ниже, чтобы не было пустого места.
-            resultCard.sizeDelta = new Vector2(860, win ? 680 : 470);
-            resultTitle.rectTransform.Place(0.05f, win ? 0.48f : 0.66f, 0.95f, win ? 0.66f : 0.92f); resultText.rectTransform.Place(0.06f, win ? 0.28f : 0.38f, 0.94f, win ? 0.47f : 0.64f);
-            int stars = !win ? 0 : b.moves >= b.L.moves * Db.R.starMoves[1] ? 3 : b.moves >= b.L.moves * Db.R.starMoves[0] ? 2 : 1;
-            resultPanel.SetActive(true);
-            vfx.Tween(resultDim, 0.25f, t => resultDim.color = new Color(0.01f, 0.03f, 0.02f, 0.78f * t));
-            vfx.Tween(resultCard, 0.38f, t => resultCard.localScale = Vector3.one * Mathf.LerpUnclamped(0.6f, 1, Ease.Back(t)));
-            for (int i = 0; i < 3; i++)
-            {
-                var im = resultStars[i]; im.transform.parent.gameObject.SetActive(win); im.enabled = false;
-                if (i >= stars) continue;
-                int k = i;
-                vfx.Tween(im, 0.35f, t => { im.enabled = true; im.rectTransform.localScale = Vector3.one * Mathf.LerpUnclamped(2.2f, 1, Ease.Back(t)); }, () => { sfx.Play("ready", 1 + k * 0.15f); vfx.Burst(vfx.At(im), 4, 14); }, 0.35f + i * 0.25f);
-            }
-        }
-
-        void OnResultMain()
-        {
-            sfx.Play("click");
-            if (b.status == "win")
-            {
-                int next = LevelIx + 1; int? hp = Mathf.Max(Db.R.minStartHp, Mathf.Min(b.maxP, b.party + Db.R.campHeal));
-                if (next >= Db.D.Track(Track).Count)
-                {
-                    int t = System.Array.IndexOf(Tracks, Track);
-                    Track = Tracks[(t + 1) % Tracks.Length]; next = 0; hp = null;
-                }
-                LevelIx = next; PlayerPrefs.Save();
-                StartLevel(hp);
-            }
-            else StartLevel(null);
-        }
-
-        void OnResultExtra()
-        {
-            if (!b.ExtraMoves()) return;
-            resultPanel.SetActive(false); busy = false; Touch(); Banner(Loc.T("ui.movesgain", "+" + Db.R.nearWinMoves), Gold); Say(Loc.T("ui.almost", Db.R.nearWinMoves)); Hud();
-        }
-
         /* ---------- Каждый кадр ---------- */
         void Update()
         {
-            if (b == null) return;
-            FitSafeArea();
+            FitSafeArea(); TickScreens();
+            if (b == null || screen != "") return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time;
             foeBar.Tick(dt); partyBar.Tick(dt); relicBar.Tick(dt);
             foeHpText.text = b.L.goal == "flies" ? Loc.T("ui.flies", b.fliesGot, b.L.flies) : $"{Mathf.Max(0, Mathf.CeilToInt(foeBar.v * (float)b.foeMax))} / {b.foeMax}";
@@ -422,7 +348,7 @@ namespace Keepers.Game
             foreach (var h in heroes) h.Tick(dt, now);
             bool relicReady = b.relic >= 100 && b.L.relic != false && !b.RelicSpent();
             relicGlow.color = Vfx.Fade(Gold, relicReady ? 0.45f + 0.25f * Mathf.Sin(now * 5) : 0);
-            if (!busy && b.status == "play" && !hinted && selected == null && !hammerMode && (idle += dt) > HintAfter)
+            if (!busy && !Overlay && b.status == "play" && !hinted && selected == null && !hammerMode && (idle += dt) > HintAfter)
             {
                 hinted = true;
                 if (Bot.BestMove(b) is (Cell, Cell) m) board.Hint(m.Item1, m.Item2);

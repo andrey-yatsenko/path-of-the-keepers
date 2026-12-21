@@ -17,6 +17,11 @@ namespace Keepers.Core
         public Dictionary<string, int> StartBoosters;
         public List<BoonDef> Boons;
         public List<ChapterDef> Chapters;
+        public Economy Economy;
+        public List<AchievementDef> Achievements;
+        public List<UpgradeDef> Upgrades;
+        public int[] UpgradeCost, SkillCost;
+        public List<List<SkillDef>> HeroSkills;
         public Dictionary<string, List<Level>> Tracks = new Dictionary<string, List<Level>>();
         public JObject Raw;
 
@@ -33,6 +38,12 @@ namespace Keepers.Core
                 StartBoosters = o["startBoosters"].ToObject<Dictionary<string, int>>(),
                 Boons = o["boons"].ToObject<List<BoonDef>>(),
                 Chapters = o["chapters"]?.ToObject<List<ChapterDef>>() ?? new List<ChapterDef>(),
+                Economy = o["economy"].ToObject<Economy>(),
+                Achievements = o["achievements"].ToObject<List<AchievementDef>>(),
+                Upgrades = o["upgrades"].ToObject<List<UpgradeDef>>(),
+                UpgradeCost = o["upgradeCost"].ToObject<int[]>(),
+                SkillCost = o["skillCost"].ToObject<int[]>(),
+                HeroSkills = o["heroSkills"].ToObject<List<List<SkillDef>>>(),
             };
             foreach (var p in o.Properties())
                 if (p.Name == "levels" || System.Text.RegularExpressions.Regex.IsMatch(p.Name, "^chapter\\d+$"))
@@ -56,7 +67,7 @@ namespace Keepers.Core
         public int helpAfter; public double helpCharge;
         public int nickCounter, semSpecials, campHeal, minStartHp, relicPerFight;
         public string falconTarget;
-        public int relicDamage, relicHealthCost, runConsolationEmbers;
+        public int relicDamage, relicHealthCost, runConsolationEmbers, logMax;
         public double[] starMoves;
     }
 
@@ -66,6 +77,15 @@ namespace Keepers.Core
     public sealed class BoosterDef { public string id, name, desc; public bool pre; }
     public sealed class BoonDef { public string id, name, desc; }
     public sealed class ChapterDef { public string id, title; public int bossStars, allStarsEmbers; }
+
+    public sealed class SkillDef { public string name, desc; }
+    public sealed class UpgradeDef { public string id, name, desc; public int max; }
+    public sealed class AchievementDef { public string id, name, desc, stat; public int need, gems; public Reward reward; }
+    public sealed class Reward { public string kind, id, text; public int n; }
+    public sealed class Economy { public int startGems; public Price price; public List<Pack> packs; public List<Exchange> exchange; }
+    public sealed class Price { public int lives, moves, breath, booster; }
+    public sealed class Pack { public int gems; public string usd, tag; }
+    public sealed class Exchange { public int gems, embers; }
 
     /// <summary>Уровень (бой). Числа, которых нет в JSON, — null/0, как в прототипе.</summary>
     public sealed class Level

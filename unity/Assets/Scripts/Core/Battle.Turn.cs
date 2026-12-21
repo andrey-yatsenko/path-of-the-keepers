@@ -205,7 +205,7 @@ namespace Keepers.Core
                 SwapRaw(x1, y1, x2, y2);
                 return new ActionResult { ok = false, reason = "nomatch", swapped = swapped, back = TakeSnapshot() };
             }
-            free = false; fresh = false; moves--; touched = false;
+            free = false; fresh = false; moves--; turns++; touched = false;
             var res = new ActionResult { msgs = msgs };
             res.steps.Add(new Step { snap = swapped });
             if (preStep != null) { res.steps.Add(new Step { convert = true, snap = preStep }); preStep = null; }
