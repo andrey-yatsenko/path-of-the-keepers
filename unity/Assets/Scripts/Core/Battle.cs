@@ -298,8 +298,8 @@ namespace Keepers.Core
                     string sp = prefer != null && prefer.Count == 2 ? (prefer[0].y == prefer[1].y ? "row" : "col") : (r.dir == "h" ? "col" : "row");
                     o.Add(new Special { x = p.x, y = p.y, c = r.c, sp = sp });
                 }
-            var allow = L.specials;
-            return allow != null ? o.Where(s => s.sp == "star" || allow.Contains(s.sp == "col" ? "row" : s.sp)).ToList() : o;
+            // Все спецруны доступны с первого уровня: фигура T или квадрат не должны пропадать даром (плейтест).
+            return o;
         }
 
         int CommonColor()

@@ -250,10 +250,9 @@
         if (this.spMode === 'cc') sp = prefer && prefer.length === 2 ? (prefer[0][1] === prefer[1][1] ? 'row' : 'col') : (r.dir === 'h' ? 'col' : 'row');
         out.push({x, y, c: r.c, sp});
       });
-      // Уровни главы открывают спецруны по одной.
-      const allow = this.L.specials;
-      // Звёздный Свет за пять в ряд доступен всегда: такой ход не должен пропадать даром.
-      return allow ? out.filter(o => o.sp === 'star' || allow.includes(o.sp === 'col' ? 'row' : o.sp)) : out;
+      // Все спецруны доступны с первого уровня (плейтест: фигура T или квадрат «ничего не давали»).
+      // Поле L.specials теперь только для обучения: какие карточки «Новое» показывать.
+      return out;
     }
 
     commonColor() {
