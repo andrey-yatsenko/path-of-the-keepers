@@ -61,7 +61,7 @@ namespace Keepers.Game
 
         sealed class BoostBtn { public Button button; public Image icon, frame; public Text count, name; public RectTransform rt; }
 
-        Canvas canvas; RectTransform safe, root, topCol, botCol, boardFrame, heroRow, foeBody, foeChips, noteLayer; Rect lastSafe;
+        Canvas canvas; RectTransform safe, root, topCol, boardFrame, heroRow, boostRow, foeBody, foeChips, noteLayer; Rect lastSafe;
         Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow;
         Text title, foeName, foeGoal, foeHpText, foeTimer, movesText, partyText, shieldText, relicText, copperText, goldText;
         readonly List<(RectTransform rt, Image icon, Text text)> chips = new List<(RectTransform, Image, Text)>();
@@ -160,18 +160,18 @@ namespace Keepers.Game
                 bool weak = L.weak == i, res = L.resist == i;
                 h.tagBg.gameObject.SetActive(weak || res); h.tag.text = weak ? "×2" : "×½"; h.tagBg.color = weak ? new Color(0.2f, 0.5f, 0.2f) : new Color(0.4f, 0.32f, 0.25f);
             }
-            relicBtn.gameObject.SetActive(L.relic != false);
-            // Без реликвии и бустеров нижний ряд пуст: герои опускаются к краю, доска растёт.
-            bool bare = L.relic == false && L.boosters == false; float edge = bare ? 0.145f : 0.218f;
-            if (edge != botEdge) { botEdge = edge; heroRow.Place(0.03f, bare ? 0.015f : 0.088f, 0.97f, bare ? 0.14f : 0.213f); lastSafe = default; FitSafeArea(); }
+            relicBtn.gameObject.SetActive(L.relic);
+            // Пустой ряд не оставляет дыры: его место отдаём доске.
+            bool heroesOn = L.heroes, boostsOn = L.relic || L.boosters;
+            if (heroesOn != showHeroes || boostsOn != showBoosts) { showHeroes = heroesOn; showBoosts = boostsOn; Arrange(); }
             relicBar.Set((float)(b.relic / 100));
             relicText.text = b.RelicSpent() ? Loc.T("ui.relic.spent") : b.relic >= 100 ? Loc.T("ui.relic.ready") : Loc.T("ui.relic", (int)b.relic);
             // Без реликвии бустеры стоят по центру ряда, а не жмутся вправо.
-            float bx = L.relic != false ? 0.372f : (1 - boosts.Count * 0.12f + 0.006f) / 2; int bi = 0;
-            foreach (var kv in boosts) { float x0 = bx + bi++ * 0.12f; kv.Value.rt.Place(x0, 0.008f, x0 + 0.114f, 0.079f); }
+            float bx = L.relic ? RelicW + (1 - RelicW - boosts.Count * BoostStep) / 2 : (1 - boosts.Count * BoostStep) / 2; int bi = 0;
+            foreach (var kv in boosts) { float x0 = bx + bi++ * BoostStep; kv.Value.rt.Place(x0 + 0.003f, 0, x0 + BoostStep - 0.003f, 1); }
             foreach (var kv in boosts)
             {
-                kv.Value.button.gameObject.SetActive(L.boosters != false);
+                kv.Value.button.gameObject.SetActive(L.boosters);
                 int n = run.Boost(kv.Key); kv.Value.count.text = n > 0 ? n.ToString() : "+";
             }
             Buttons();
@@ -202,19 +202,33 @@ namespace Keepers.Game
         /// </summary>
         void Arrange()
         {
-            if (root == null || boardFrame == null) return;
+            if (root == null || boardFrame == null || heroRow == null || boostRow == null) return;
             Canvas.ForceUpdateCanvases();
             float W = safe.rect.width, H = safe.rect.height; if (W <= 0 || H <= 0) return;
             float cw = Mathf.Min(W, H * 9 / 16), ch = cw * 16 / 9;
-            root.sizeDelta = new Vector2(cw, 0); topCol.sizeDelta = botCol.sizeDelta = new Vector2(0, ch);
-            float top = ch * (1 - TopEdge), bot = ch * botEdge, gap = ch * 0.008f;
+            root.sizeDelta = new Vector2(cw, 0); topCol.sizeDelta = new Vector2(0, ch);
+            // Снизу вверх: герои у самого края, над ними реликвия и бустеры, выше доска.
+            float y = EdgeGap;
+            Row(heroRow, showHeroes, cw, ref y, HeroRowH);
+            Row(boostRow, showBoosts, cw, ref y, BoostRowH);
+            float top = ch * (1 - TopEdge), bot = y, gap = ch * 0.008f;
             float availH = H - top - bot - 2 * gap, availW = cw * 0.985f;
             float k = Mathf.Min(availW / BoardW, availH / BoardH);
             boardFrame.anchorMin = boardFrame.anchorMax = new Vector2(0.5f, 0); boardFrame.pivot = new Vector2(0.5f, 0.5f);
             boardFrame.sizeDelta = new Vector2(BoardW, BoardH) * k; boardFrame.anchoredPosition = new Vector2(0, bot + (H - top - bot) / 2);
             noteLayer.anchorMin = noteLayer.anchorMax = new Vector2(0.5f, 0); noteLayer.sizeDelta = new Vector2(cw, 0); noteLayer.anchoredPosition = new Vector2(0, bot + gap + 40);
         }
-        float botEdge = 0.218f; const float TopEdge = 0.795f, BoardW = 7 * 118 + 40, BoardH = 8 * 118 + 40;
+        static void Row(RectTransform row, bool on, float cw, ref float y, float h)
+        {
+            row.gameObject.SetActive(on); if (!on) return;
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 0);
+            row.sizeDelta = new Vector2(cw * RowW, h); row.anchoredPosition = new Vector2(0, y); y += h + RowGap;
+        }
+
+        bool showHeroes = true, showBoosts = true;
+        const float TopEdge = 0.795f, BoardW = 7 * 118 + 40, BoardH = 8 * 118 + 40;
+        // Нижние ряды в единицах холста (ширина колонки 1080): герои и бустеры крупнее, чем были в колонке 9:16.
+        const float HeroRowH = 270, BoostRowH = 160, RowGap = 12, EdgeGap = 8, RowW = 0.97f, RelicW = 0.33f, BoostStep = 0.134f;
 
         /* ---------- Сборка ---------- */
         static Button Clickable(Image im, System.Action a)
@@ -255,10 +269,9 @@ namespace Keepers.Game
             safe = Ui.Rect("Safe", go.transform); safe.Place(0, 0, 1, 1);
             root = Ui.Rect("Column", safe); root.anchorMin = new Vector2(0.5f, 0); root.anchorMax = new Vector2(0.5f, 1); root.sizeDelta = new Vector2(1080, 0);
             topCol = Ui.Rect("Top", root); topCol.anchorMin = new Vector2(0, 1); topCol.anchorMax = Vector2.one; topCol.pivot = new Vector2(0.5f, 1); topCol.sizeDelta = new Vector2(0, 1920);
-            botCol = Ui.Rect("Bottom", root); botCol.anchorMin = Vector2.zero; botCol.anchorMax = new Vector2(1, 0); botCol.pivot = new Vector2(0.5f, 0); botCol.sizeDelta = new Vector2(0, 1920);
 
             BuildTop(); BuildFoe(); BuildParty(); BuildBoard(); BuildHeroes(); BuildBottom();
-            noteLayer = Ui.Rect("Notes", root);
+            noteLayer = Ui.Rect("Notes", root); noteLayer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false; // заметка не мешает нажимать героев и бустеры
 
             screens = Ui.Rect("Screens", go.transform); screens.Place(0, 0, 1, 1); screens.gameObject.SetActive(false);
             BuildModal(go.transform);
@@ -295,7 +308,7 @@ namespace Keepers.Game
             foeFace = Portrait(foe.transform, out foeBody); Square(foeBody, 0.115f, 0.5f, 208);
             foeWhite = Ui.Img("White", foeFace.transform.parent, Color.clear); foeWhite.rectTransform.Place(0, 0, 1, 1);
             foeRing = Ui.Kit("Ring", foeBody, "portrait_ring"); foeRing.rectTransform.Place(-0.13f, -0.13f, 1.13f, 1.13f);
-            foeName = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); foeName.fontStyle = FontStyle.Bold; foeName.rectTransform.Place(0.25f, 0.66f, 0.62f, 0.95f);
+            foeName = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); foeName.fontStyle = FontStyle.Bold; foeName.rectTransform.Place(0.25f, 0.66f, 0.62f, 0.95f); foeName.resizeTextMinSize = 24; // длинные имена вроде «Нетопырь у старого колодца»
             foeTimer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight); foeTimer.rectTransform.Place(0.63f, 0.66f, 0.965f, 0.95f); foeTimer.resizeTextMinSize = 20; // «Ударит после хода!» длиннее, чем «Удар через 4»
             foeGoal = Ui.Label("Goal", foe.transform, "", 29, Soft, TextAnchor.MiddleLeft); foeGoal.supportRichText = true; foeGoal.rectTransform.Place(0.25f, 0.41f, 0.965f, 0.66f);
             foeChips = Ui.Rect("Chips", foe.transform); foeChips.Place(0.25f, 0.4f, 0.965f, 0.67f);
@@ -337,26 +350,26 @@ namespace Keepers.Game
 
         void BuildHeroes()
         {
-            heroRow = Ui.Rect("Heroes", botCol); heroRow.Place(0.03f, 0.088f, 0.97f, 0.213f);
+            heroRow = Ui.Rect("Heroes", root);
             string[] icons = { "arrow", "shield", "spark", "heart", "hourglass" };
             for (int i = 0; i < 5; i++)
             {
                 int k = i; var h = new HeroCard { color = Elem.Bright(i) }; var def = Db.D.Heroes[i];
-                var slot = Ui.Rect("Hero" + i, heroRow); slot.Place(i * 0.203f, 0, i * 0.203f + 0.188f, 1); h.card = slot;
+                var slot = Ui.Rect("Hero" + i, heroRow); slot.Place(i * 0.2f + 0.004f, 0, i * 0.2f + 0.196f, 1); h.card = slot;
                 h.glow = Ui.Img("Glow", slot, Color.clear, Ui.Glow); h.glow.rectTransform.Place(-0.3f, -0.15f, 1.3f, 1.25f);
                 var p = Ui.Kit("Panel", slot, "card_wood"); p.rectTransform.Place(0, 0, 1, 1); h.button = Clickable(p, () => UseHero(k)); h.frame = Ui.Kit("Ready", p.transform, "card_gold"); h.frame.rectTransform.Place(-0.05f, -0.035f, 1.05f, 1.035f); h.frame.color = Color.clear;
-                h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.735f, 134); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
+                h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.72f, 168); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
                 h.panel = p; h.por = h.face; h.face = Wrap(holder, h.face);
                 var track = Ui.Img("Track", holder, new Color(0.03f, 0.06f, 0.05f), Ui.Ring); track.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
                 h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
                 h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
                 var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, def.color); Square(gem.rectTransform, 0.95f, 0.84f, 52);
-                h.name = Ui.Label("Name", p.transform, def.name, 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.06f, 0.28f, 0.94f, 0.46f);
-                h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + icons[i], Ui.Circle, h.color); h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.29f, 0.18f, 38);
-                h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.fontStyle = FontStyle.Bold; h.info.rectTransform.Place(0.42f, 0.08f, 0.94f, 0.28f);
-                h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.13f, 0.1f, 0.87f, 0.29f);
+                h.name = Ui.Label("Name", p.transform, def.name, 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.04f, 0.265f, 0.96f, 0.405f);
+                h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + icons[i], Ui.Circle, h.color); h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.27f, 0.16f, 44);
+                h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.fontStyle = FontStyle.Bold; h.info.rectTransform.Place(0.42f, 0.05f, 0.96f, 0.265f);
+                h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.06f, 0.9f, 0.25f);
                 h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, new Color(0.13f, 0.09f, 0.02f)); h.pillText.fontStyle = FontStyle.Bold; h.pillText.rectTransform.Place(0, 0, 1, 1);
-                h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.85f, 0.3f, 1.02f);
+                h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.87f, 0.3f, 1.02f);
                 h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.fontStyle = FontStyle.Bold; h.tag.rectTransform.Place(0, 0, 1, 1);
                 heroes.Add(h);
             }
@@ -370,7 +383,8 @@ namespace Keepers.Game
 
         void BuildBottom()
         {
-            var relic = Ui.Kit("Relic", botCol, "btn_wood", 100); relic.rectTransform.Place(0.03f, 0.008f, 0.36f, 0.079f); relicBtn = Clickable(relic, UseRelic);
+            boostRow = Ui.Rect("Boosts", root);
+            var relic = Ui.Kit("Relic", boostRow, "btn_wood", 100); relic.rectTransform.Place(0, 0, RelicW - 0.006f, 1); relicBtn = Clickable(relic, UseRelic);
             relicGlow = Ui.Img("Glow", relic.transform, Color.clear, Ui.Glow); relicGlow.rectTransform.Place(-0.1f, -0.5f, 1.1f, 1.5f);
             // На картинке под камнем нарисована своя полоска: показываем только камень.
             var stone = Ui.Rect("Stone", relic.transform); stone.anchorMin = stone.anchorMax = new Vector2(0.16f, 0.62f); stone.sizeDelta = new Vector2(82, 74); stone.gameObject.AddComponent<RectMask2D>();
@@ -382,12 +396,12 @@ namespace Keepers.Game
             for (int i = 0; i < ids.Length; i++)
             {
                 string id = ids[i]; var def = Db.D.Boosters.FirstOrDefault(x => x.id == id); if (def == null) continue;
-                var p = Ui.Kit("Boost_" + id, botCol, "btn_wood", 100); p.rectTransform.Place(0.372f + i * 0.12f, 0.008f, 0.372f + i * 0.12f + 0.114f, 0.079f);
+                var p = Ui.Kit("Boost_" + id, boostRow, "btn_wood", 100);
                 var x = new BoostBtn { button = Clickable(p, () => UseBooster(id)), frame = p.Frame(Line), rt = p.rectTransform };
-                x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.46f, 0.5f, 96);
+                x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.5f, 0.5f, 130);
                 // Название не влезало крупным шрифтом: остался только значок, имя видно в окне бустера.
                 x.name = Ui.Label("Name", p.transform, def.name, 23, Cream); x.name.gameObject.SetActive(false);
-                var c = Ui.Kit("N", p.transform, "round_dark"); Square(c.rectTransform, 0.83f, 0.82f, 50);
+                var c = Ui.Kit("N", p.transform, "round_dark"); Square(c.rectTransform, 0.84f, 0.84f, 52);
                 x.count = Ui.Label("T", c.transform, "", 27, Gold); x.count.fontStyle = FontStyle.Bold; x.count.Shade(); x.count.rectTransform.Place(0, 0, 1, 1);
                 boosts[id] = x;
             }
