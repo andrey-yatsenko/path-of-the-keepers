@@ -547,6 +547,25 @@ body.tab-set .log,body.tab-set .hint{display:block}
 .bubble{position:fixed;pointer-events:none;z-index:60;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid #9fd8ff;box-shadow:0 0 18px #3a8fd8,inset 0 0 22px #9fd8ff88;animation:bubble .5s ease-out forwards}
 @keyframes bubble{0%{transform:scale(.4);opacity:0}40%{transform:scale(1.05);opacity:1}100%{transform:scale(1.25);opacity:0}}
 @media (prefers-reduced-motion:reduce){.fport.lunge svg,.party.hurt,.herowrap.hurt .hero,#foeTimer.warn{animation:none}}
+.wallet{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;min-height:34px;color:var(--ink);font-weight:700;font-size:14px;flex:0 0 auto;margin-left:auto}
+.wallet + .lives{margin-left:0}
+@media (max-width:600px){.wallet{gap:5px;padding:4px 8px;font-size:13px}}
+.mwal{font-size:12px;opacity:.9}
+#mChoices .skp{float:left;width:46px;height:46px;margin:0 10px 0 0;border-radius:50%;overflow:hidden;background:#0004}
+#mChoices .skp svg{width:100%;height:100%}
+#mChoices .dots{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+#mChoices .dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid #f0c95a;display:inline-block}
+#mChoices .dots i.on{background:#f0c95a}
+#mChoices .pr{display:inline;color:#f0c95a}
+#mChoices .tag{font-style:normal;font-size:11px;background:#c8901f;color:#2a1a08;border-radius:6px;padding:1px 6px;margin-left:4px}
+.wal{display:block;text-align:left;font-size:14px;line-height:1.5}
+b.warn{color:#ff9a7a}
+.rw .gm{display:block;font-style:normal;color:#8fd3ff;font-size:12px}
+.cn{display:inline-block;width:1.05em;height:1.05em;border-radius:50%;vertical-align:-.17em;margin:0 .12em;position:relative;box-shadow:inset 0 0 0 1.5px #0003,0 1px 2px #0006}
+.cn::after{content:'';position:absolute;inset:22%;border-radius:50%;border:1.5px solid #fff5}
+.cn.cu{background:radial-gradient(circle at 35% 30%,#f6c39a,#c46a35 55%,#7a3a18)}
+.cn.au{background:radial-gradient(circle at 35% 30%,#fff3b0,#f0c030 55%,#a06a08)}
+.wallet span{display:inline-flex;align-items:center;gap:2px}
 </style>
 
 </head>
@@ -556,7 +575,7 @@ body.tab-set .log,body.tab-set .hint{display:block}
   <header>
     <h1>Тропа Хранителей</h1>
     <p>Прототип: Главы 1–3, Поход из четырёх боёв, Дары, Убежище и лаборатория механик</p>
-    <button class="sndbtn" id="sndBtn" aria-pressed="true" aria-label="Звук">🔊</button><button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="homeBtn" aria-label="Главное меню">☰</button><button id="modeCh" aria-label="Карта пути">🗺<span class="lbl"> Карта</span></button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
+    <button class="sndbtn" id="sndBtn" aria-pressed="true" aria-label="Звук">🔊</button><button class="wallet" id="wallet" aria-label="Лавка"></button><button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="homeBtn" aria-label="Главное меню">☰</button><button id="modeCh" aria-label="Карта пути">🗺<span class="lbl"> Карта</span></button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
   </header>
 
   <section class="game" aria-label="Игровое поле">
@@ -635,7 +654,7 @@ body.tab-set .log,body.tab-set .hint{display:block}
         <li><b>Здоровье отряда</b> переходит с уровня на уровень главы: после победы привал даёт +10. Лечите отряд Джессикой и берегите его щитом Ника. Глава начинается с полным здоровьем, переигровка старых уровней тоже.</li>
         <li><b>Реликвия</b> бьёт по врагу на 45 и выжигает всю Тень, один раз за бой. Цена: +1 Шёпот Тени до конца Похода. С каждым Шёпотом Тень сильнее, руны тусклее, а Чарльз мрачнее.</li>
         <li><b>Финал</b>: если победили с запасом, каждый оставшийся ход превращается в выстрел питомца, а за каждые 2 хода даётся Уголь (до 10). <b>Почти!</b> Если ходы кончились, а врагу осталось 10% жизней или меньше (или не хватило одного светлячка), один раз за бой можно взять +5 ходов.</li>
-        <li><b>Поход</b>: 4 боя подряд, после победы выбираете Дар. Поражение заканчивает Поход, но Угли памяти остаются для улучшений в Убежище.</li>
+        <li><b>Поход</b>: 4 боя подряд, после победы выбираете Дар. Поражение заканчивает Поход, но медные монеты остаются для улучшений в Убежище.</li>
       </ul>
     </div>
     <div class="card">
@@ -679,8 +698,9 @@ body.tab-set .log,body.tab-set .hint{display:block}
     <p class="tinfo" id="tInfo"></p>
     <button class="tbig" id="tPlay">Играть</button>
     <div class="trow"><button id="tRun">Поход</button><button id="tAch">🏆 Достижения</button><button id="tSet">⚙ Настройки</button></div>
+    <div class="trow"><button id="tSkills">🐾 Навыки</button><button id="tShop"><i class="cn au"></i> Лавка</button></div>
     <button class="tlink" id="tNew" hidden>Новая игра</button>
-    <small class="tver">Прототип v27 · игровые механики, графика временная</small>
+    <small class="tver">Прототип v29 · игровые механики, графика временная</small>
   </div>
 </section>
 <section class="scr" id="mapScr" aria-label="Карта пути">

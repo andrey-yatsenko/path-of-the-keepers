@@ -43,7 +43,7 @@
       this.L = (run.track ? DATA[run.track] : DATA.levels)[run.level];
       this.nextId = 1;
       const upL = id => this.up[id] || 0;
-      this.maxP = R.partyHp + 10 * upL('hp');
+      this.maxP = R.partyHp + 10 * upL('hp') + (this.sk(1) >= 3 ? 20 : 0);
       // Здоровье отряда переходит с уровня на уровень главы (run.partyHp), иначе полное.
       this.party = run.partyHp != null ? Math.max(1, Math.min(this.maxP, run.partyHp)) : this.maxP;
       this.foeMax = Math.round(this.L.hp * this.cfg.hpMul);
@@ -56,11 +56,13 @@
       this.spreadT = 0; this.touched = false; this.status = 'play'; this.reason = '';
       // Глава 2: броня врага (ходов осталось), светлячки (сколько спасено и сколько уже вышло на доску).
       this.armorT = 0; this.fliesGot = 0; this.fliesOut = 0; this.heal = 0; this.booms = [];
-      this.charge = DATA.heroes.map((h, i) => this.has('songs') ? Math.ceil(this.need(i) * 0.4) : 0);
+      this.charge = DATA.heroes.map((h, i) => this.has('songs') ? Math.ceil(this.need(i) * 0.4) : i === 2 && this.sk(2) >= 3 ? Math.ceil(this.need(i) * 0.5) : 0);
       this.fill();
     }
 
     has(id) { return this.run.boons.includes(id); }
+    // Навыки героев, купленные за медь (уровень 0–3 по индексу героя).
+    sk(i) { return ((this.up && this.up.sk) || [])[i] || 0; }
     need(i) { return Math.round(DATA.heroes[i].need * (1 - 0.1 * (this.up.train || 0))); }
     tile(c, sp) { return {id: this.nextId++, c, sp: sp || null}; }
     inside(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H; }
@@ -660,22 +662,22 @@
       if (i === 0) {
         // Джеф — меткий стрелок: каждая стрела бьёт врага и сносит одну помеху на доске
         // (котёл, сердце, мину, лёд, валун, паутину, корни, Тень).
-        const n = this.has('aim') ? 5 : 3; const a = 6 * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); }
+        const n = (this.has('aim') ? 5 : 3) + (this.sk(0) >= 1 ? 1 : 0) + (this.sk(0) >= 3 ? 1 : 0); const a = (this.sk(0) >= 2 ? 8 : 6) * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); }
         const targets = this.jeffTargets(n);
         msgs.push(`Джеф: «${n} стрел — ни одной мимо.» <em>${n * a} урона${this.L.weak === 0 ? ', бьёт по слабости' : ''}${targets.length ? ', стрелы сносят помехи' : ''}.</em>`);
         if (targets.length) { this.fx = targets.map(([x, y]) => ({sp: 'jeff', x, y, c: 0})); steps.push(...this.resolve(targets, null, msgs), ...this.resolve(null, null, msgs)); }
       }
-      if (i === 1) { this.shield += 2; if (this.has('shoulder')) this.charge[4] += Math.ceil(this.need(4) / 2); msgs.push(`Ник поднимает щит: <em>2 удара врага отражены, и каждый раз Ник бьёт в ответ на ${this.counterDmg()}.</em>`); }
+      if (i === 1) { const sh = this.sk(1) >= 2 ? 3 : 2; this.shield += sh; if (this.has('shoulder')) this.charge[4] += Math.ceil(this.need(4) / 2); msgs.push(`Ник поднимает щит: <em>${sh} удара врага отражены, и каждый раз Ник бьёт в ответ на ${this.counterDmg()}.</em>`); }
       if (i === 2) {
         // Сем — волшебник: зачаровывает руны цвета слабости врага в спецруны (две Стрелы и Печать).
-        const made = this.enchant(R.semSpecials);
+        const made = this.enchant(R.semSpecials + (this.sk(2) >= 1 ? 1 : 0) + (this.sk(2) >= 2 ? 1 : 0));
         steps.push({pop: [], convert: true, ...this.snapshot()});
         msgs.push(`Сем: «Мяу. То есть — чары!» <em>${made} руны ${this.L.weak != null ? 'цвета слабости ' : ''}стали спецрунами.</em> Соберите их в ряд.`);
       }
       if (i === 3) {
-        this.party = Math.min(this.maxP, this.party + 30);
-        let n = 0;
-        for (let y = 0; y < this.H && n < 4; y++) for (let x = 0; x < this.W && n < 4; x++) if (this.shadow[y][x]) { this.shadow[y][x] = false; n++; }
+        this.party = Math.min(this.maxP, this.party + (this.sk(3) >= 1 ? 40 : 30));
+        let n = 0; const nMax = this.sk(3) >= 3 ? 99 : 4;
+        for (let y = 0; y < this.H && n < nMax; y++) for (let x = 0; x < this.W && n < nMax; x++) if (this.shadow[y][x]) { this.shadow[y][x] = false; n++; }
         steps.push({pop: [], ...this.snapshot()});
         msgs.push(`Джессика лечит отряд и выжигает ${n} клетки Тени.`);
       }
@@ -683,7 +685,7 @@
         this.free = true;
         if (this.run.whisper >= 7) { this.timer += 3; this.addShadow(); steps.push({pop: [], ...this.snapshot()}); msgs.push('Чарльз крадёт 3 хода. Его глаза темнеют, и <em>рядом проступает Тень</em>.'); }
         else if (this.run.whisper >= 4) { this.timer += 1; this.charge[3] = Math.max(0, this.charge[3] - Math.ceil(this.need(3) * 0.2)); msgs.push('Чарльз молча крадёт ход у врага <em>и часть силы у Джессики</em>.'); }
-        else { this.timer += 2; msgs.push('Чарльз украл у врага 2 хода. <em>Следующий обмен: любые две руны</em>, даже не соседние.'); }
+        else { const st = this.sk(4) >= 1 ? 3 : 2; this.timer += st; if (this.sk(4) >= 3) this.moves += 1; msgs.push(`Чарльз украл у врага ${st} хода${this.sk(4) >= 3 ? ' и подарил вам ещё один' : ''}. <em>Следующий обмен: любые две руны</em>, даже не соседние.`); }
       }
       this.phaseCheck(msgs);
       if (i === this.L.weak && i !== 0) { this.foeHp -= R.weakHeroHit; hits.push(R.weakHeroHit); msgs.push(`${DATA.heroes[i].name} знает слабость врага: <em>+${R.weakHeroHit} урона.</em>`); }
@@ -710,7 +712,7 @@
       return pool.length;
     }
     // Контрудар Ника, когда щит держит удар: ×2 по слабости Камня, ×½ по устойчивости, 0 в броне.
-    counterDmg() { return Math.round(R.nickCounter * this.mult(1)); }
+    counterDmg() { return Math.round((this.sk(1) >= 1 ? 30 : R.nickCounter) * this.mult(1)); }
 
     relicSpent() { return R.relicPerFight > 0 && this.cnt.relic >= R.relicPerFight; }
 
@@ -773,8 +775,8 @@
       if (this.L.heroes !== false) { const i = this.L.weak != null ? this.L.weak : 3; this.charge[i] = Math.max(this.charge[i], Math.ceil(this.need(i) * R.helpCharge)); }
       this.helped = true;
     }
-    // Финал: Угли за оставшиеся ходы.
-    finaleEmbers() { return this.status === 'win' ? Math.min(R.finaleMax, Math.ceil(Math.max(0, this.moves) * R.finalePerMove)) : 0; }
+    // Финал: Медь за оставшиеся ходы.
+    finaleEmbers() { return this.status === 'win' ? Math.round(Math.min(R.finaleMax, Math.ceil(Math.max(0, this.moves) * R.finalePerMove)) * (this.sk(4) >= 2 ? 1.5 : 1)) : 0; }
 
     secondWind() {
       if (this.status !== 'lose') return false;

@@ -142,22 +142,43 @@
       {id: 'chapter3', title: 'Глава 3: Чаща Паучихи', bossStars: 18, allStarsEmbers: 50}
     ],
 
-    // Достижения. kind: embers — Угли, unlock — открывает режим или контент, trophy — знак на профиле (не продаётся).
+    // Достижения. kind: embers — медь, unlock — открывает режим или контент, trophy — знак на профиле (не продаётся).
     // stat: счётчик в META.stats, need: сколько нужно. Или check: особое условие (см. ui.js).
+    // Навыки героев: покупаются за Медные монеты (мягкая валюта), по порядку, действуют во всех режимах.
+    skillCost: [60, 120, 200],
+    heroSkills: [
+      [{name: 'Колчан', desc: '+1 стрела (4 стрелы)'}, {name: 'Острые наконечники', desc: 'каждая стрела бьёт на 8 вместо 6'}, {name: 'Залп', desc: 'ещё +1 стрела (5 стрел)'}],
+      [{name: 'Тяжёлый ответ', desc: 'контрудар 30 вместо 20'}, {name: 'Крепкий щит', desc: 'щит держит 3 удара вместо 2'}, {name: 'Стена', desc: '+20 к здоровью отряда'}],
+      [{name: 'Сильные чары', desc: '4 спецруны вместо 3'}, {name: 'Великие чары', desc: '5 спецрун'}, {name: 'Предвидение', desc: 'Сем начинает бой с половиной заряда'}],
+      [{name: 'Тёплые лапы', desc: 'лечит 40 вместо 30'}, {name: 'Привал у костра', desc: 'на привале между уровнями +10 к лечению'}, {name: 'Очищение', desc: 'выжигает всю Тень на доске'}],
+      [{name: 'Ловкие лапы', desc: 'крадёт 3 хода вместо 2'}, {name: 'Карманник', desc: 'Медь за финал боя ×1,5'}, {name: 'Щедрость', desc: 'и дарит вам +1 ход'}],
+    ],
+
+    // Экономика. Медные монеты — мягкая валюта (зарабатываются игрой). Золото — жёсткая (достижения и деньги).
+    economy: {
+      startGems: 20,
+      // Цены в золоте.
+      price: {lives: 12, moves: 9, breath: 9, booster: 6},
+      // Пакеты за реальные деньги (в прототипе выдаются бесплатно).
+      packs: [{gems: 50, usd: '1,99 $'}, {gems: 120, usd: '3,99 $', tag: '+20%'}, {gems: 300, usd: '8,99 $', tag: '+35%'}, {gems: 700, usd: '17,99 $', tag: 'выгоднее всего'}],
+      // Обмен золота на медь (в одну сторону).
+      exchange: [{gems: 10, embers: 100}, {gems: 50, embers: 600}],
+    },
+
     achievements: [
-      {id: 'first', name: 'Первые шаги', desc: 'Пройти первый уровень главы', stat: 'ch1won', need: 1, reward: {kind: 'embers', n: 5, text: '+5 Углей'}},
-      {id: 'arrows', name: 'Меткий глаз', desc: 'Запустить 15 Стрел', stat: 'row', need: 15, reward: {kind: 'embers', n: 10, text: '+10 Углей'}},
-      {id: 'falcons', name: 'Сокольничий', desc: 'Запустить 10 Соколов', stat: 'falcon', need: 10, reward: {kind: 'embers', n: 10, text: '+10 Углей'}},
-      {id: 'ice', name: 'Ледокол', desc: 'Разбить 30 льдин до конца', stat: 'ice', need: 30, reward: {kind: 'embers', n: 15, text: '+15 Углей'}},
-      {id: 'weak', name: 'Слабое место', desc: 'Нанести 500 урона по слабостям врагов', stat: 'weak', need: 500, reward: {kind: 'embers', n: 20, text: '+20 Углей'}},
-      {id: 'team', name: 'Весь отряд', desc: 'Применить умения всех пяти героев в одном бою', stat: 'team', need: 1, reward: {kind: 'embers', n: 15, text: '+15 Углей'}},
-      {id: 'ch1', name: 'Глава 1 пройдена', desc: 'Победить Вожака стаи', stat: 'ch1boss', need: 1, reward: {kind: 'unlock', id: 'run', text: 'Открывает режим «Поход»'}},
-      {id: 'ch2', name: 'Глава 2 пройдена', desc: 'Победить Крысиного некроманта', stat: 'ch2boss', need: 1, reward: {kind: 'embers', n: 30, text: '30 Углей памяти'}},
-      {id: 'ch3', name: 'Глава 3 пройдена', desc: 'Победить Королеву пауков', stat: 'ch3boss', need: 1, reward: {kind: 'embers', n: 30, text: '30 Углей памяти'}},
-      {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, reward: {kind: 'trophy', text: 'Трофей и рамка портрета «Знаток тропы» + 40 Углей'}},
-      {id: 'pure', name: 'Чистые руки', desc: 'Победить Вожака стаи, ни разу не пробудив Реликвию', stat: 'pureBoss', need: 1, reward: {kind: 'trophy', text: 'Трофей «Чистые руки»'}},
-      {id: 'run', name: 'Первый Поход', desc: 'Пройти Поход из четырёх боёв', stat: 'runsWon', need: 1, reward: {kind: 'unlock', id: 'ch2', text: 'Открывает Главу 2 (в разработке)'}},
-      {id: 'shadow', name: 'Тронутый Тенью', desc: 'Пройти Поход с Шёпотом Тени 8 и выше', stat: 'darkRun', need: 1, reward: {kind: 'trophy', text: 'Скин отряда «Тронутые Тенью» (не продаётся)'}}
+      {id: 'first', name: 'Первые шаги', desc: 'Пройти первый уровень главы', stat: 'ch1won', need: 1, gems: 5, reward: {kind: 'embers', n: 5, text: '+5 меди'}},
+      {id: 'arrows', name: 'Меткий глаз', desc: 'Запустить 15 Стрел', stat: 'row', need: 15, gems: 5, reward: {kind: 'embers', n: 10, text: '+10 меди'}},
+      {id: 'falcons', name: 'Сокольничий', desc: 'Запустить 10 Соколов', stat: 'falcon', need: 10, gems: 5, reward: {kind: 'embers', n: 10, text: '+10 меди'}},
+      {id: 'ice', name: 'Ледокол', desc: 'Разбить 30 льдин до конца', stat: 'ice', need: 30, gems: 10, reward: {kind: 'embers', n: 15, text: '+15 меди'}},
+      {id: 'weak', name: 'Слабое место', desc: 'Нанести 500 урона по слабостям врагов', stat: 'weak', need: 500, gems: 10, reward: {kind: 'embers', n: 20, text: '+20 меди'}},
+      {id: 'team', name: 'Весь отряд', desc: 'Применить умения всех пяти героев в одном бою', stat: 'team', need: 1, gems: 10, reward: {kind: 'embers', n: 15, text: '+15 меди'}},
+      {id: 'ch1', name: 'Глава 1 пройдена', desc: 'Победить Вожака стаи', stat: 'ch1boss', need: 1, gems: 15, reward: {kind: 'unlock', id: 'run', text: 'Открывает режим «Поход»'}},
+      {id: 'ch2', name: 'Глава 2 пройдена', desc: 'Победить Крысиного некроманта', stat: 'ch2boss', need: 1, gems: 20, reward: {kind: 'embers', n: 30, text: '30 медных монет'}},
+      {id: 'ch3', name: 'Глава 3 пройдена', desc: 'Победить Королеву пауков', stat: 'ch3boss', need: 1, gems: 20, reward: {kind: 'embers', n: 30, text: '30 медных монет'}},
+      {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, gems: 25, reward: {kind: 'trophy', text: 'Трофей и рамка портрета «Знаток тропы» + 40 меди'}},
+      {id: 'pure', name: 'Чистые руки', desc: 'Победить Вожака стаи, ни разу не пробудив Реликвию', stat: 'pureBoss', need: 1, gems: 15, reward: {kind: 'trophy', text: 'Трофей «Чистые руки»'}},
+      {id: 'run', name: 'Первый Поход', desc: 'Пройти Поход из четырёх боёв', stat: 'runsWon', need: 1, gems: 15, reward: {kind: 'unlock', id: 'ch2', text: 'Открывает Главу 2 (в разработке)'}},
+      {id: 'shadow', name: 'Тронутый Тенью', desc: 'Пройти Поход с Шёпотом Тени 8 и выше', stat: 'darkRun', need: 1, gems: 30, reward: {kind: 'trophy', text: 'Скин отряда «Тронутые Тенью» (не продаётся)'}}
     ],
 
     boons: [
@@ -248,7 +269,7 @@
       noviceRandom: 0.35,        // «бот-новичок»: доля ходов, где он берёт любое совпадение
       // Стихийный след спецрун (наш поворот, чтобы не быть клоном Candy Crush). null — выключить.
       spElem: {leafCharge: 2, fireMul: 1.25, waterHeal: 8, starTimer: 1},
-      // Финал как Sugar Crush: каждый оставшийся ход — выстрел питомца и Угли.
+      // Финал как Sugar Crush: каждый оставшийся ход — выстрел питомца и медь.
       finalePerMove: 0.5, finaleMax: 10, finaleShots: 12,
       // Честные «+5 ходов»: предлагаем один раз, если врагу осталось ≤10% жизней (или не хватило 1 светлячка).
       nearWinPct: 0.10, nearWinMoves: 5,

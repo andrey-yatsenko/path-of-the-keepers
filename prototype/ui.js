@@ -27,7 +27,11 @@ let META = {embers: 0, up: {}, stats: {runs: 0, levels: 0, best: 0, boosters: 0,
 try { const m = JSON.parse(localStorage.getItem('tropa-meta') || 'null'); if (m) META = {...META, ...m, stats: {...META.stats, ...m.stats}, cfg: m.cfg || {}}; } catch (e) {}
 // С v13 основа — правила Candy Crush; старые режимы остаются в переключателе для сравнения.
 if (META.spBase !== 13) { META.spMode = 'cc'; META.spBase = 13; }
-const saveMeta = () => { try { localStorage.setItem('tropa-meta', JSON.stringify(META)); } catch (e) {} };
+// v29: жёсткая валюта (золото) и навыки героев за медь.
+if (META.gems == null) META.gems = D.economy.startGems;
+if (!Array.isArray(META.skills)) META.skills = [0, 0, 0, 0, 0];
+const EC = D.economy, CU = '<i class="cn cu"></i>', AU = '<i class="cn au"></i>';
+const saveMeta = () => { try { localStorage.setItem('tropa-meta', JSON.stringify(META)); } catch (e) {} try { walletUI(); } catch (e) {} };
 const upL = id => META.up[id] || 0;
 const cfg = () => ({...DEFAULT_CFG, ...META.cfg});
 
@@ -399,6 +403,7 @@ function drawInfo() {
   box.innerHTML = `<div class="pic">${window.ART && ART[h.art] ? ART[h.art] : ''}</div>
     <div class="tx"><b>${h.name}</b> <small>${h.role}</small>${tag}
       <p><span class="lb">Умение:</span> ${B.heroDesc(i)}.</p>
+      ${B.sk(i) ? `<p><span class="lb">Навыки:</span> ${D.heroSkills[i].slice(0, B.sk(i)).map(t => t.desc).join('; ')}.</p>` : ''}
       <p><span class="lb">Заряд:</span> собирайте руны <i class="gm">${gem(i)}</i> ${D.colors[i].name}, сейчас <b>${have} из ${need}</b>.</p>
       <p class="how">${ready ? 'Готов! Нажмите на героя ещё раз, чтобы применить. Ход не тратится.' : 'Когда кольцо заполнится, нажмите на героя. Ход не тратится. Руны героя подсвечены на доске.'}</p></div>
     <button class="x" aria-label="Закрыть">✕</button>`;
@@ -490,14 +495,14 @@ async function victoryFx() {
   setTimeout(() => heroBark('win'), 300);
   await finale();
 }
-// Финал как Sugar Crush: каждый оставшийся ход превращается в выстрел питомца, а за ходы даются Угли.
+// Финал как Sugar Crush: каждый оставшийся ход превращается в выстрел питомца, а за ходы даётся медь.
 async function finale() {
   const left = Math.max(0, B.moves), n = Math.min(left, R.finaleShots), emb = B.finaleEmbers();
   if (!left || !emb) return;
   await sleep(350);
   const heroes = [...document.querySelectorAll('.hero')].filter(h => h.offsetParent);
   const mv = $('moves'), from = heroes.length ? null : mv.getBoundingClientRect();
-  const tag = document.createElement('div'); tag.className = 'finale'; tag.innerHTML = `Финал! <b>+0</b> Углей`;
+  const tag = document.createElement('div'); tag.className = 'finale'; tag.innerHTML = `Финал! <b>+0</b> <i class="cn cu"></i>`;
   $('fport').appendChild(tag);
   for (let k = 0; k < n; k++) {
     const c = heroes.length ? k % heroes.length : rand.int(5), h = heroes[c];
@@ -625,10 +630,10 @@ function uiCore() {
   $('boost').innerHTML = D.boosters.map(b => {
     const n = run.boost[b.id] || 0, ok = !busy && B.canBoost(b.id);
     return `<button data-b="${b.id}" class="${hammer && b.id === 'hammer' ? 'on' : ''}" ${ok ? '' : 'disabled'} title="${b.desc}">${b.name} <b>${n}</b></button>`;
-  }).join('') + `<button class="buy" id="buyBtn" title="В игре: покупка за Самоцветы">+ бустеры</button>`;
+  }).join('') + `<button class="buy" id="buyBtn" title="В игре: покупка за золото">+ бустеры</button>`;
   $('boons').innerHTML = run.boons.map(id => { const b = D.boons.find(x => x.id === id); return `<span title="${b.desc}">${b.name}</span>`; }).join('');
   const st = META.stats;
-  $('stats').innerHTML = [['Угли памяти', META.embers], ['Походов начато', st.runs], ['Побед в боях', st.levels], ['Лучший Поход, боёв', st.best], ['Бустеров использовано', st.boosters], ['«Покупок» бустеров', st.bought], ['Пробуждений Реликвии', st.relic]].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+  $('stats').innerHTML = [['Медные монеты', META.embers], ['Походов начато', st.runs], ['Побед в боях', st.levels], ['Лучший Поход, боёв', st.best], ['Бустеров использовано', st.boosters], ['«Покупок» бустеров', st.bought], ['Пробуждений Реликвии', st.relic]].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
 }
 
 /* ---------- журнал боёв (аналитика плейтестов) ----------
@@ -681,7 +686,7 @@ function achHead(t) { const h = $('achHead'); if (h) h.textContent = t; else { c
 /* ---------- бой ---------- */
 function startBattle() {
   bank();
-  B = new Battle({cfg: runCfg, run, up: META.up, rand, spMode: META.spMode});
+  B = new Battle({cfg: runCfg, run, up: {...META.up, sk: META.skills}, rand, spMode: META.spMode});
   B.t0 = Date.now(); B.front = !!run.track && run.level === chAt(run.track);
   // Скрытая помощь: после двух поражений подряд на этом уровне доска чуть добрее. Игроку не говорим.
   if (((META.streak || {})[fightKey()] || 0) >= R.helpAfter) B.giveHelp();
@@ -769,9 +774,10 @@ function checkAch() {
   fresh.forEach(a => {
     META.ach.push(a.id);
     if (a.reward.kind === 'embers') META.embers += a.reward.n;
-    toast(`Достижение: <b>${a.name}</b> · ${a.reward.text}`);
+    if (a.gems) META.gems += a.gems;
+    toast(`Достижение: <b>${a.name}</b> · ${a.reward.text}${a.gems ? ` · +${a.gems} ${AU}` : ''}`);
   });
-  if (fresh.length) { saveMeta(); modeTabs(); }
+  if (fresh.length) { saveMeta(); modeTabs(); walletUI(); }
 }
 const unlocked = id => (META.ach || []).some(x => D.achievements.find(a => a.id === x && a.reward.id === id));
 let toastQ = Promise.resolve();
@@ -784,12 +790,12 @@ function toast(html) {
 function achPage() {
   const list = D.achievements.map(a => ({a, have: Math.min(a.need, achProgress(a)), done: (META.ach || []).includes(a.id)}));
   const next = list.filter(x => !x.done).sort((x, y) => y.have / y.a.need - x.have / x.a.need)[0];
-  const kind = {embers: 'Угли', unlock: 'Доступ', trophy: 'Трофей'};
+  const kind = {embers: 'Медь', unlock: 'Доступ', trophy: 'Трофей'};
   const row = x => `<div class="ach${x.done ? ' done' : ''}">
       <div class="am">${x.done ? '✓' : Math.floor(x.have / x.a.need * 100) + '%'}</div>
       <div class="ab2"><b>${x.a.name}</b><span>${x.a.desc}</span>
         <div class="bar"><i style="width:${x.have / x.a.need * 100}%"></i></div><small>${x.have} / ${x.a.need}</small></div>
-      <div class="rw k-${x.a.reward.kind}"><em>${kind[x.a.reward.kind]}</em>${x.a.reward.text}</div></div>`;
+      <div class="rw k-${x.a.reward.kind}"><em>${kind[x.a.reward.kind]}</em>${x.a.reward.text}${x.a.gems ? `<i class="gm">+${x.a.gems} ${AU}</i>` : ''}</div></div>`;
   $('achList').innerHTML = (next ? `<p class="next">Ближайшее: <b>${next.a.name}</b> — ${next.a.desc.toLowerCase()} (${next.have}/${next.a.need}). Награда: ${next.a.reward.text}.</p>` : '<p class="next">Все достижения получены!</p>') + list.map(row).join('');
   achHead('Достижения');
   $('achDone').textContent = `${list.filter(x => x.done).length} из ${list.length}`;
@@ -839,7 +845,7 @@ function noLives(go) {
   busy = true; lockedGo = go;
   const next = mmss(META.lifeTs + LIFE_MS - Date.now());
   modal('Жизни кончились', '♡♡♡♡♡', `Новая жизнь через ${next}, все ${R.livesMax} восстановятся за ${Math.round((R.livesMax - META.lives) * R.lifeRefillMin / 60 * 10) / 10} ч. Можно подождать или пополнить жизни.`,
-    [{html: `<b>Пополнить до ${R.livesMax} ♥</b>в игре за Самоцветы, здесь бесплатно`, fn: () => { META.lives = R.livesMax; META.lifeTs = 0; META.stats.livesBought = (META.stats.livesBought || 0) + 1; saveMeta(); livesUI(); }},
+    [{html: `<b>Пополнить до ${R.livesMax} ♥ · ${EC.price.lives} ${AU}</b>у вас ${META.gems} ${AU}`, fn: () => pay(EC.price.lives, () => { META.lives = R.livesMax; META.lifeTs = 0; META.stats.livesBought = (META.stats.livesBought || 0) + 1; saveMeta(); livesUI(); }, () => noLives(go))},
      {html: '<b>Попросить жизнь у друзей</b>будет в игре; здесь даёт 1 ♥', fn: () => { META.lives = 1; saveMeta(); livesUI(); }}],
     {label: 'Подождать', ghost: true, fn: () => { closeModal(); say(`Отряд отдыхает. <em>Новая жизнь через ${mmss(META.lifeTs + LIFE_MS - Date.now())}</em>, бой начнётся сам.`); }});
 }
@@ -890,7 +896,7 @@ function renderMap() {
     const open = i <= at && !gate, st = arr[i] || 0, cur = i === run.level && run.track === curCh;
     if (gate && i <= at) return `<button class="node boss gate" data-l="${i}" title="Нужно ${info.bossStars}★ на уровнях 1–${C.length - 1}"><b>${i + 1}</b><small>${chStars(true)}/${info.bossStars}★</small></button>`;
     return `<button class="node${cur ? ' cur' : ''}${L.boss ? ' boss' : ''}" data-l="${i}" ${open ? '' : 'disabled'} title="${L.name}${L.teach ? ' · новое: ' + L.teach.title : ''}${L.boss ? ` · нужно ${info.bossStars}★` : ''}"><b>${i + 1}</b><small>${st ? '★'.repeat(st) : open ? '' : (L.boss ? info.bossStars + '★' : '🔒')}</small></button>`;
-  }).join('') + `<div class="chstars">★ ${chStars()} / ${C.length * 3}<span>Босс: ${info.bossStars}★ · Все звёзды: +${info.allStarsEmbers} Углей и трофей</span></div>`;
+  }).join('') + `<div class="chstars">★ ${chStars()} / ${C.length * 3}<span>Босс: ${info.bossStars}★ · Все звёзды: +${info.allStarsEmbers} меди и трофей</span></div>`;
 }
 function modeTabs() {
   $('modeCh').classList.toggle('on', META.mode === 'chapter');
@@ -995,9 +1001,9 @@ function win() {
   if (run.track && B.front) {
     META.party = META.party || {};
     if (run.level === D[run.track].length - 1) delete META.party[run.track];
-    else { const nh = Math.min(B.maxP, Math.max(0, B.party) + R.campHeal); META.party[run.track] = nh; hpTxt = ` Отряд: ❤ ${nh}/${B.maxP} (+${R.campHeal} на привале).`; }
+    else { const ch = R.campHeal + (META.skills[3] >= 2 ? 10 : 0), nh = Math.min(B.maxP, Math.max(0, B.party) + ch); META.party[run.track] = nh; hpTxt = ` Отряд: ❤ ${nh}/${B.maxP} (+${ch} на привале).`; }
   }
-  const finTxt = (hpTxt) + (fin ? ` Финал: ${B.moves} ${plural(B.moves, 'ход', 'хода', 'ходов')} в запасе ${plural(B.moves, 'дал', 'дали', 'дали')} +${fin} ${plural(fin, 'Уголь', 'Угля', 'Углей')}.` : '');
+  const finTxt = (hpTxt) + (fin ? ` Финал: ${B.moves} ${plural(B.moves, 'ход', 'хода', 'ходов')} в запасе ${plural(B.moves, 'дал', 'дали', 'дали')} +${fin} ${plural(fin, 'медная монета', 'медные монеты', 'медных монет')}.` : '');
   if (run.track) {
     const t = run.track, C = D[t], info = chInfo(t), k = chKey(t), arr = chArr(t);
     const i = run.level, last = i === C.length - 1, before = arr[i] || 0;
@@ -1006,7 +1012,7 @@ function win() {
     META.embers += e; META.stats.levels++;
     META[k] = Math.max(chAt(t), Math.min(i + 1, C.length));
     let bonus = '';
-    if (!META[k + 'trophy'] && chStars(false, t) === C.length * 3) { META[k + 'trophy'] = true; META.embers += info.allStarsEmbers; bonus = ` Все ${C.length * 3} звёзд главы! +${info.allStarsEmbers} Углей и трофей.`; }
+    if (!META[k + 'trophy'] && chStars(false, t) === C.length * 3) { META[k + 'trophy'] = true; META.embers += info.allStarsEmbers; bonus = ` Все ${C.length * 3} звёзд главы! +${info.allStarsEmbers} меди и трофей.`; }
     saveMeta(); renderMap();
     const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     // Переигрывать предлагаем, только если звёзд меньше трёх, и как второстепенное действие.
@@ -1015,25 +1021,25 @@ function win() {
     const replayC = stars < 3 ? [{html: `<b>Переиграть за ★★★</b>оставьте ${Math.ceil(L.moves * R.starMoves[1])} ходов`, fn: () => { closeModal(); startChapterLevel(i, t); }}] : [];
     const replay = toMap;
     const nextCh = D.chapters[chN(t)];
-    if (last) return modal(`${info.title.split(':')[0]} пройдена`, starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus}` + (nextCh ? ` Открыта ${nextCh.title}: новые враги и предметы на доске.` : ' Это последняя глава прототипа.'),
+    if (last) return modal(`${info.title.split(':')[0]} пройдена`, starTxt, `${beat} +${e} медных монет.${finTxt}${bonus}` + (nextCh ? ` Открыта ${nextCh.title}: новые враги и предметы на доске.` : ' Это последняя глава прототипа.'),
       [...(nextCh ? [{html: `<b>${nextCh.title}</b>уровень 1: ${D[nextCh.id][0].name}`, fn: () => { closeModal(); goNext(0, nextCh.id); }}] : []), ...replayC,
        {html: '<b>Начать Поход</b>4 боя подряд, Дары, Убежище', fn: () => { closeModal(); startRun(); }}], replay);
     const next = C[i + 1];
     if (i + 1 === C.length - 1 && !bossOpen(t)) {
       const need = info.bossStars - chStars(true, t), worst = C.slice(0, -1).map((_, k) => k).filter(k => (arr[k] || 0) < 3);
-      return modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus} Чтобы выйти к боссу, нужно ${info.bossStars}★ на уровнях 1–${C.length - 1}. Не хватает ${need}★: переиграйте уровни, где меньше трёх звёзд.`,
+      return modal('Победа', starTxt, `${beat} +${e} медных монет.${finTxt}${bonus} Чтобы выйти к боссу, нужно ${info.bossStars}★ на уровнях 1–${C.length - 1}. Не хватает ${need}★: переиграйте уровни, где меньше трёх звёзд.`,
         worst.slice(0, 3).map(k => ({html: `<b>Уровень ${k + 1}: ${'★'.repeat(arr[k] || 0)}${'☆'.repeat(3 - (arr[k] || 0))}</b>${C[k].name}`, fn: () => { closeModal(); startChapterLevel(k, t); }})), toMap);
     }
-    return modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus}` + (next.teach ? ` Дальше: ${next.name}. Новое: ${next.teach.title}.` : ''),
+    return modal('Победа', starTxt, `${beat} +${e} медных монет.${finTxt}${bonus}` + (next.teach ? ` Дальше: ${next.name}. Новое: ${next.teach.title}.` : ''),
       [{html: `<b>Дальше: уровень ${i + 2}</b>${next.name}`, fn: () => { closeModal(); goNext(i + 1, t); }}, ...replayC], replay);
   }
   run.runEmbers += e; META.embers += e; META.stats.levels++; META.stats.best = Math.max(META.stats.best, run.level + 1); saveMeta();
   const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   if (run.level === D.levels.length - 1) {
     bank({runsWon: 1, darkRun: run.whisper >= 8 ? 1 : 0});
-    return modal('Поход пройден', starTxt, `${beat} +${e} Углей памяти.${finTxt} За весь Поход ${run.runEmbers}. Отряд возвращается в Убежище, отдых сбрасывает Шёпот Тени (был ${run.whisper}).`, [], {label: 'В Убежище', fn: shelter});
+    return modal('Поход пройден', starTxt, `${beat} +${e} медных монет.${finTxt} За весь Поход ${run.runEmbers}. Отряд возвращается в Убежище, отдых сбрасывает Шёпот Тени (был ${run.whisper}).`, [], {label: 'В Убежище', fn: shelter});
   }
-  modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt} Выберите Дар: он действует до конца Похода.`,
+  modal('Победа', starTxt, `${beat} +${e} медных монет.${finTxt} Выберите Дар: он действует до конца Похода.`,
     boonChoices(run, META.up, rand).map(b => ({html: `<b>${b.name}</b>${b.desc}`, fn: () => { run.boons.push(b.id); run.level++; closeModal(); startBattle(); }})), null);
 }
 
@@ -1045,30 +1051,31 @@ function lose() {
   logFight('lose');
   // Честные «+5 ходов»: только если врагу осталось ≤10% жизней (или не хватило одного светлячка), один раз за бой.
   const near = B.nearWin(), left = B.L.goal === 'flies' ? `не хватило ${B.L.flies - B.fliesGot} светлячка` : `врагу осталось ${Math.ceil(B.foeHp)} из ${B.foeMax} жизней`;
-  const extra = near ? [{html: `<b>+${R.nearWinMoves} ходов: ${left}</b>один раз за бой; в игре за Самоцветы, здесь бесплатно`, fn: () => {
+  const extra = near ? [{html: `<b>+${R.nearWinMoves} ходов · ${EC.price.moves} ${AU}</b>${left}; один раз за бой`, fn: () => pay(EC.price.moves, () => {
     unlogFight(); META.streak[key]--; META.stats.extra = (META.stats.extra || 0) + 1; saveMeta();
-    B.extraMoves(); say(`Ещё ${R.nearWinMoves} ходов. <em>${left[0].toUpperCase() + left.slice(1)}</em>, добейте!`); closeModal(); busy = false; ui(); }}] : [];
+    B.extraMoves(); say(`Ещё ${R.nearWinMoves} ходов. <em>${left[0].toUpperCase() + left.slice(1)}</em>, добейте!`); closeModal(); busy = false; ui(); }, relose)}] : [];
+  const relose = () => { META.streak[key]--; unlogFight(); lose(); };
   const breath = () => { unlogFight(); META.streak[key]--; run.boost.breath--; META.stats.boosters++; saveMeta(); B.secondWind(); B.shownParty = B.party; say('Второе дыхание: <em>+5 ходов и +30 здоровья.</em> Бой продолжается.'); closeModal(); busy = false; ui(); };
   if (run.track) {
     const i = run.level;
     return modal(near ? 'Почти!' : 'Не вышло', '', B.reason + (near ? ` До победы рукой подать: ${left}.` : '') + ' Попробуйте ещё раз: на этом уровне всё решает навык.' + (B.L.teach ? ` Подсказка: ${B.L.teach.text}` : ''),
-      [...(B.L.boosters === false ? extra : [...extra, n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: '<b>Второе дыхание</b>в игре за Самоцветы, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}]),
+      [...(B.L.boosters === false ? extra : [...extra, n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: `<b>Второе дыхание · ${EC.price.breath} ${AU}</b>+5 ходов и +30 здоровья`, fn: () => pay(EC.price.breath, () => { run.boost.breath = 1; META.stats.bought++; breath(); }, relose)}]),
        {html: '<b>К карте</b>−1 ♥ за проигрыш', fn: () => { closeModal(); loseLife('за проигрыш'); mapScreen(); }}],
       {label: `Ещё раз (−1 ♥, осталось ${Math.max(0, META.lives - 1)})`, fn: () => { closeModal(); loseLife('за проигрыш'); startChapterLevel(i); }});
   }
-  modal(near ? 'Почти!' : 'Отряд дрогнул', '', B.reason + (near ? ` До победы рукой подать: ${left}.` : '') + ' Можно продолжить бой или закончить Поход: Угли памяти останутся.', [...extra,
+  modal(near ? 'Почти!' : 'Отряд дрогнул', '', B.reason + (near ? ` До победы рукой подать: ${left}.` : '') + ' Можно продолжить бой или закончить Поход: Медные монеты останутся.', [...extra,
     n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья, бой продолжается`, fn: breath}
-          : {html: '<b>Купить Второе дыхание</b>в игре за Самоцветы или рекламу, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}
+          : {html: `<b>Второе дыхание · ${EC.price.breath} ${AU}</b>+5 ходов и +30 здоровья, бой продолжается`, fn: () => pay(EC.price.breath, () => { run.boost.breath = 1; META.stats.bought++; breath(); }, relose)}
   ], {label: 'Закончить Поход (−1 ♥)', fn: () => { loseLife('за проигранный Поход'); endRun(); }});
 }
 
 function endRun() {
   META.embers += D.rules.runConsolationEmbers; saveMeta();
-  modal('Поход окончен', '', `Отряд возвращается в Убежище. Угли за Поход: ${run.runEmbers} и ещё ${D.rules.runConsolationEmbers} за смелость. Дары сгорают, улучшения остаются.`, [], {label: 'В Убежище', fn: shelter});
+  modal('Поход окончен', '', `Отряд возвращается в Убежище. Медь за Поход: ${run.runEmbers} и ещё ${D.rules.runConsolationEmbers} за смелость. Дары сгорают, улучшения остаются.`, [], {label: 'В Убежище', fn: shelter});
 }
 
 function shelter() {
-  modal('Убежище', '', `Угли памяти: ${META.embers}. Улучшения действуют во всех следующих Походах.`,
+  modal('Убежище', '', `Медные монеты: ${META.embers}. Улучшения действуют во всех следующих Походах.`,
     D.upgrades.map(u => {
       const l = upL(u.id), cost = D.upgradeCost[l], max = l >= u.max;
       return {html: `<b>${u.name} ${l}/${u.max}</b>${u.desc}${max ? ' · максимум' : ' · цена ' + cost}`, disabled: max || META.embers < cost,
@@ -1079,9 +1086,48 @@ function shelter() {
 
 function buyMenu() {
   if (busy) return;
-  modal('Лавка бустеров', '', 'В игре бустеры покупаются за Самоцветы. В прототипе они бесплатны, мы только считаем, сколько раз их захотелось взять.',
-    D.boosters.map(b => ({html: `<b>+1 ${b.name} (сейчас ${run.boost[b.id] || 0})</b>${b.desc}`, fn: () => { run.boost[b.id] = (run.boost[b.id] || 0) + 1; META.stats.bought++; saveMeta(); buyMenu(); ui(); }})),
+  modal('Лавка бустеров', '', {html: `Бустер стоит ${EC.price.booster} ${AU}. У вас ${META.gems} ${AU}.`},
+    D.boosters.map(b => ({html: `<b>+1 ${b.name} · ${EC.price.booster} ${AU}</b>${b.desc} (сейчас ${run.boost[b.id] || 0})`,
+      fn: () => pay(EC.price.booster, () => { run.boost[b.id] = (run.boost[b.id] || 0) + 1; META.stats.bought++; saveMeta(); buyMenu(); ui(); }, buyMenu)})),
     {label: 'Готово', fn: () => { closeModal(); ui(); }});
+}
+
+/* ---------- экономика: Медь (мягкая валюта), Золото (жёсткая), навыки героев ---------- */
+
+function walletUI() {
+  let w = $('wallet');
+  if (!w && $('lives')) { w = document.createElement('button'); w.id = 'wallet'; w.className = 'wallet'; $('lives').before(w); w.addEventListener('click', () => { if (!busy || $('modal').classList.contains('on')) shop(); }); }
+  if (w) { w.innerHTML = `<span>${CU}${META.embers}</span><span>${AU}${META.gems}</span>`; w.setAttribute('aria-label', `Медные монеты ${META.embers}, золото ${META.gems}. Открыть лавку`); }
+}
+// Покупка за золото: хватает — платим и делаем, не хватает — открываем лавку, а после неё возвращаемся (back).
+function pay(cost, fn, back) {
+  if (META.gems >= cost) { META.gems -= cost; META.stats.gemsSpent = (META.stats.gemsSpent || 0) + cost; saveMeta(); walletUI(); sfx('ready', {gap: 0}); fn(); return; }
+  shop(`Не хватает ${cost - META.gems} ${AU}.`, back);
+}
+function shop(note, back) {
+  const close = back ? {label: '← Назад', fn: back} : {label: 'Готово', fn: () => { closeModal(); if (B && B.status === 'play') busy = false; ui && B && ui(); }, ghost: true};
+  const again = () => shop('', back);
+  modal('Лавка', '', {html: `${note ? `<b class="warn">${note}</b><br>` : ''}<span class="wal">${CU} Медные монеты: <b>${META.embers}</b> — за игру, тратятся на навыки отряда.<br>${AU} Золотые монеты: <b>${META.gems}</b> — за достижения и покупки, тратятся на жизни, ходы и бустеры.</span>`},
+    [...EC.packs.map(p => ({html: `<b>${AU} ${p.gems}${p.tag ? ` <i class="tag">${p.tag}</i>` : ''} · ${p.usd}</b>за деньги; в прототипе — бесплатно (тест)`,
+       fn: () => { META.gems += p.gems; META.stats.packs = (META.stats.packs || 0) + 1; saveMeta(); walletUI(); toast(`+${p.gems} ${AU}`); again(); }})),
+     ...EC.exchange.map(x => ({html: `<b>Обмен: ${x.gems} ${AU} → ${x.embers} ${CU}</b>Медь можно потратить на навыки отряда`, disabled: META.gems < x.gems,
+       fn: () => pay(x.gems, () => { META.embers += x.embers; saveMeta(); walletUI(); toast(`+${x.embers} ${CU}`); again(); })})),
+     {html: '<b>Навыки отряда →</b>новые умения героев за медь', fn: () => skills(() => shop(note, back))}],
+    close);
+}
+function skills(back) {
+  const cost = D.skillCost;
+  modal('Навыки отряда', '', {html: `${CU} Медные монеты: <b>${META.embers}</b>. Навыки открываются по порядку и действуют во всех боях.`},
+    D.heroes.map((h, i) => {
+      const l = META.skills[i], tree = D.heroSkills[i], nx = tree[l], c = cost[l];
+      const dots = tree.map((t, k) => `<i class="${k < l ? 'on' : ''}" title="${t.name}: ${t.desc}"></i>`).join('');
+      return {html: `<span class="skp">${window.ART && ART[h.art] ? ART[h.art] : ''}</span><b>${h.name} <span class="dots">${dots}</span></b>${nx ? `${nx.name}: ${nx.desc} · <b class="pr">${c} ${CU}</b>` : 'все навыки открыты'}`,
+        disabled: !nx || META.embers < c,
+        fn: () => { META.embers -= c; META.skills[i]++; saveMeta(); walletUI(); sfx('ready', {gap: 0}); toast(`${h.name}: ${nx.name}`); skills(back); }};
+    }),
+    back ? {label: '← Назад', fn: back} : {label: 'Готово', fn: () => { closeModal(); }, ghost: true});
+  const n = D.heroes.findIndex((h, i) => D.heroSkills[i][META.skills[i]] && META.embers < cost[META.skills[i]]);
+  if (n >= 0 && !$('mChoices').querySelector('button:not([disabled])')) $('mText').innerHTML += `<br><small>Не хватает меди: проходите уровни или обменяйте золото в лавке.</small>`;
 }
 
 /* ---------- лаборатория ---------- */
@@ -1381,7 +1427,7 @@ function mapScreen(opts = {}) {
   const tok = curP ? `<div class="ptoken" id="ptoken" style="left:${curP.x}%;top:${top(curP.y) - 58}px">${(window.ART && ART.jeff) || ''}</div>` : '';
   const total = D.chapters.reduce((a, c) => a + chStars(false, c.id), 0);
   const php = curP && (META.party || {})[curP.t];
-  $('mapStars').textContent = `★ ${total}` + (php != null ? ` · ❤ ${php}` : '');
+  $('mapStars').innerHTML = `★ ${total}` + (php != null ? ` · ❤ ${php}` : '') + `<br><small class="mwal">${CU}${META.embers} ${AU}${META.gems}</small>`;
   box.innerHTML = `<div class="mcanvas" style="height:${m.H}px">${zonesHTML}
     <div class="fog" style="height:${FOG + 40}px"><span>Дальше тропа скрыта туманом…</span></div>
     <svg class="mpath" viewBox="0 0 100 ${m.H}" preserveAspectRatio="none" style="height:${m.H}px">
@@ -1420,7 +1466,7 @@ function titleScreen() {
   $('tNew').hidden = !has;
   $('tRun').textContent = unlocked('run') ? 'Поход' : 'Поход 🔒';
   const total = D.chapters.reduce((a, c) => a + chStars(false, c.id), 0);
-  $('tInfo').textContent = has ? `★ ${total} · Угли памяти: ${META.embers} · ♥ ${META.lives}/${R.livesMax}` : 'Пятеро друзей выходят в путь, чтобы найти пропавшего товарища.';
+  $('tInfo').innerHTML = has ? `★ ${total} · ${CU}${META.embers} · ${AU}${META.gems} · ♥ ${META.lives}/${R.livesMax}` : 'Пятеро друзей выходят в путь, чтобы найти пропавшего товарища.';
   if (!$('tParty').innerHTML && window.ART) $('tParty').innerHTML = D.heroes.map((h, k) => `<span style="--d:${k * 120}ms">${ART[h.art] || ''}</span>`).join('');
   $('modal').classList.remove('on'); $('achPage').classList.remove('on');
   $('titleScr').classList.add('on'); document.body.classList.add('noscroll');
@@ -1428,12 +1474,16 @@ function titleScreen() {
 function closeTitle() { if (!HAS_SCR) return; $('titleScr').classList.remove('on'); document.body.classList.remove('noscroll'); }
 on('tPlay', 'click', () => { closeTitle(); mapScreen({walk: false}); });
 on('tNew', 'click', () => {
-  modal('Новая игра?', '', 'Прогресс глав, звёзды, Угли, улучшения и достижения будут стёрты. Настройки звука останутся.', [
+  modal('Новая игра?', '', 'Прогресс глав, звёзды, медь, улучшения и достижения будут стёрты. Настройки звука останутся.', [
     {html: '<b>Да, начать заново</b>весь прогресс будет удалён', fn: () => { const snd = META.sound; localStorage.setItem('tropa-meta', JSON.stringify({sound: snd})); location.reload(); }}
   ], {label: 'Отмена', ghost: true, fn: closeModal});
 });
 on('tRun', 'click', () => { closeTitle(); $('modeRun').click(); });
 on('tAch', 'click', () => achPage());
+// Лавка и навыки на титульном экране (в старом закэшированном index.html кнопок нет — добавляем сами).
+if ($('titleScr') && !$('tShop')) { const r = document.createElement('div'); r.className = 'trow'; r.innerHTML = '<button id="tSkills">🐾 Навыки</button><button id="tShop"><i class="cn au"></i> Лавка</button>'; ($('tAch') && $('tAch').parentNode ? $('tAch').parentNode.after(r) : null); }
+on('tSkills', 'click', () => skills());
+on('tShop', 'click', () => shop());
 on('tSet', 'click', () => {
   modal('Настройки', '', 'Звук, лаборатория механик для плейтеста и журнал боёв.', [
     {html: `<b>Звук: ${META.sound === false ? 'выключен' : 'включён'}</b>нажмите, чтобы переключить`, fn: () => { $('sndBtn').click(); $('tSet').click(); }},
@@ -1455,7 +1505,7 @@ function goNext(i, t) {
 
 /* ---------- запуск и сохранение при обновлении страницы ---------- */
 const boot = d => {
-  livesUI();
+  livesUI(); walletUI();
   if (d && d.run) { run = d.run; runCfg = {...DEFAULT_CFG, ...d.cfg}; modeTabs(); startBattle(); }
   else if (META.mode === 'run') startRun();
   else { startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1)); titleScreen(); }
