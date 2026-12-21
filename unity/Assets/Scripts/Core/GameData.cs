@@ -65,10 +65,11 @@ namespace Keepers.Core
         public double finalePerMove; public int finaleMax, finaleShots;
         public double nearWinPct; public int nearWinMoves;
         public int helpAfter; public double helpCharge;
-        public int nickCounter, semSpecials, campHeal, minStartHp, avgFinale, avgStartHp, relicPerFight;
+        public int nickCounter, semSpecials, campHeal, minStartHp, helpHp, avgFinale, avgStartHp, relicPerFight;
         public int[] woundOrder;                       // кто выбывает от ран, по порядку
         public double bigDmg, vulnMul, bigAt, rageAt;  // большой удар босса
         public int vulnBreak, vulnHit;
+        public double shadowBite;                      // урон отряду за ход с каждой клетки Тени
         public string falconTarget;
         public int relicDamage, relicHealthCost, runConsolationEmbers, logMax;
         public double[] starMoves;
@@ -102,9 +103,9 @@ namespace Keepers.Core
         public int? weak, resist;
         public int ice, iceLayers, freeze, relicStart;
         public List<string> specials, preset;
-        public int rocks, rockHp, pots, potHp, potHeal, mines, mineT, mineDmg, mineOnStrike;
+        public int pots, potHp, potHeal, mines, mineT, mineDmg, mineOnStrike;
         public int bonesStart, bones, webs, webOnStrike, hearts, heartHp, rootsStart, rootEvery;
-        public int flies, fliesAt, armor;
+        public int rocks, rocksAt, armor;   // камни, которые надо сбросить вниз: всего и сколько лежит на доске сразу
         public List<string> map;       // форма доски и помехи, расставленные руками ('#' — дыра)
         public int shadowOnStrike;
         public BigStrike big;

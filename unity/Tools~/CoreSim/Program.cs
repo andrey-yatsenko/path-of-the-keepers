@@ -10,7 +10,7 @@ static class Program
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
         Loc.Load(File.ReadAllText(Path.Combine(root, "Assets/Resources/Localization/strings.csv")));
         if (Environment.GetEnvironmentVariable("LANG_CODE") is string lc) Loc.SetLang(lc);
-        Db.D = GameData.FromJson(File.ReadAllText(Path.Combine(root, "Assets/Resources/Data/game-data.json")));
+        Db.D = GameData.FromJson(File.ReadAllText(Environment.GetEnvironmentVariable("KEEPERS_DATA") ?? Path.Combine(root, "Assets/Resources/Data/game-data.json")));
         string mode = args.Length > 0 ? args[0] : "sim";
         if (mode == "sim")
         {
@@ -21,6 +21,17 @@ static class Program
                 Console.WriteLine($"{r.level,2} {r.name,-28} {r.rate * 100,5:0}%  ходов осталось {r.left:0.0}");
             return 0;
         }
+        if (mode == "campaign")
+        {
+            int n = args.Length > 2 ? int.Parse(args[2]) : 200;
+            foreach (var t in args.Length > 1 && args[1] != "all" ? new[] { args[1] } : Db.D.Chapters.Select(c => c.id).ToArray())
+            {
+                Console.WriteLine(t + ": победа с 1-й попытки (цель) · попыток · здоровье на входе → выходе · гибель · ранены · ходов осталось · навыков");
+                foreach (var r in Sim.Campaign(t, n, 7)) Console.WriteLine($"{r.level,2} {r.name,-30} {r.first * 100,4:0}% ({Db.D.Track(t)[r.level - 1].target})  {r.tries:0.0}  {r.hpIn,3:0} → {r.hpOut,3:0}  гибель {r.dead * 100,3:0}%  раны {r.wounds:0.0}  ходы {r.left:0.0}  нав {r.skills:0.0}");
+            }
+            return 0;
+        }
+        if (mode == "golden") return Golden(Path.Combine(root, "Tools~/parity/goldens.json"));
         if (mode == "step1")
         {
             var run = Battle.NewRun(null, null, 1); var b = new Battle(run, new Upgrades(), new Rng(1101));
@@ -55,7 +66,22 @@ static class Program
         return string.Join("/", rows);
     }
 
-    // Сверка с эталонами прототипа: тот же сид — тот же бой, до последней руны.
+    // Новые эталоны: снимок боёв текущих правил. Запускать только после осознанной правки правил или уровней.
+    static int Golden(string file)
+    {
+        var o = new Newtonsoft.Json.Linq.JArray();
+        var variants = new (string name, bool novice, bool help, int[] sk)[] { ("greedy", false, false, new int[5]), ("novice", true, false, new int[5]), ("help", true, true, new int[5]), ("skills", false, false, new[] { 3, 2, 3, 3, 3 }) };
+        foreach (var track in Db.D.Tracks.Keys) for (int level = 0; level < Db.D.Track(track).Count; level++)
+                foreach (var v in variants) for (int k = 0; k < 6; k++)
+                    {
+                        long seed = 1000 + level * 100 + k; var run = Battle.NewRun(null, track == "levels" ? null : track, level); var b = new Battle(run, new Upgrades { sk = v.sk }, new Rng(seed));
+                        string board0 = Board(b, true); if (v.help) b.GiveHelp(); Bot.PlayBattle(b, true, v.novice);
+                        o.Add(new Newtonsoft.Json.Linq.JObject { ["track"] = track, ["level"] = level, ["v"] = v.name, ["seed"] = seed, ["novice"] = v.novice, ["help"] = v.help, ["sk"] = new Newtonsoft.Json.Linq.JArray(v.sk), ["board0"] = board0, ["status"] = b.status, ["foeHp"] = b.foeHp, ["moves"] = b.moves, ["party"] = b.party, ["rocksGot"] = b.rocksGot, ["relic"] = b.relic, ["whisper"] = run.whisper, ["shadow"] = b.ShadowCount(), ["board"] = Board(b, false) });
+                    }
+        File.WriteAllText(file, o.ToString(Newtonsoft.Json.Formatting.None)); Console.WriteLine($"Эталонов: {o.Count}"); return 0;
+    }
+
+    // Сверка с эталонами: тот же сид — тот же бой, до последней руны.
     static int Parity(string file, bool verbose)
     {
         var g = Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(file));
@@ -76,7 +102,7 @@ static class Program
             Cmp("foeHp", Num(b.foeHp), Num((double)e["foeHp"]));
             Cmp("moves", b.moves, e["moves"].ToString());
             Cmp("party", b.party, e["party"].ToString());
-            Cmp("fliesGot", b.fliesGot, e["fliesGot"].ToString());
+            Cmp("rocksGot", b.rocksGot, e["rocksGot"].ToString());
             Cmp("relic", Num(b.relic), Num((double)e["relic"]));
             Cmp("whisper", run.whisper, e["whisper"].ToString());
             Cmp("shadow", b.ShadowCount(), e["shadow"].ToString());

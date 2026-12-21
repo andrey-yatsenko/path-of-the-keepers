@@ -150,7 +150,7 @@ namespace Keepers.Game
                         if (s.spawn.TryGetValue(t.id, out var from)) v.y = Mathf.Min(from, y);
                         else { v.y = s.made.TryGetValue(t.id, out var at) ? Mathf.Min(at, y) : y; if (mode != Move.Instant) { v.born = 0; if (t.sp != null) onMade?.Invoke(x, (int)v.y, t.c); } }
                     }
-                    string key = $"{t.c}:{t.sp}:{t.ice}:{t.rock}:{t.pot}:{t.heart}:{t.bone}:{t.fly}:{t.mine}:{t.root}";
+                    string key = $"{t.c}:{t.sp}:{t.ice}:{t.rock}:{t.pot}:{t.heart}:{t.bone}:{t.mine}:{t.root}";
                     if (v.key != key)
                     {
                         if (!isNew && mode != Move.Instant) { v.bump = 0; if (t.sp != null && v.kind != t.sp) onMade?.Invoke(x, y, t.c); }
@@ -219,7 +219,7 @@ namespace Keepers.Game
             if (obj != null)
             {
                 // Чем меньше осталось ударов, тем больше трещин.
-                int hp = obj == "rock" ? t.rock : obj == "pot" ? t.pot : obj == "heart" ? t.heart : 0; string worn = obj + hp;
+                int hp = obj == "pot" ? t.pot : obj == "heart" ? t.heart : 0; string worn = obj + hp;
                 Art.Set(v.gem, "Obj/" + (hp > 0 && hp < 3 && Art.Get("Obj/" + worn) != null ? worn : obj), Ui.Rounded, new Color(0.45f, 0.4f, 0.35f));
                 n = Mathf.Max(t.pot, t.heart);
             }

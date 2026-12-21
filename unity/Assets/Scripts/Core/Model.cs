@@ -8,7 +8,6 @@ namespace Keepers.Core
         public int id, c;
         public string sp;
         public int ice, rock, pot, heart, bone, mine, root;
-        public bool fly;
         public Tile Clone() => (Tile)MemberwiseClone();
     }
 
@@ -42,7 +41,7 @@ namespace Keepers.Core
     public sealed class BattleCfg
     {
         public int W = 7, H = 8, spread = 2;
-        public string burn = "adjacent", relic = "whisper";
+        public string burn = "match", relic = "whisper";
         public double hpMul = 1;
     }
 
@@ -67,7 +66,8 @@ namespace Keepers.Core
     public sealed class Step
     {
         public List<int> pop = new List<int>();
-        public double dmg, wk; public int cascade, flown;
+        public double dmg, wk; public int cascade;
+        public List<Cell> dropped = new List<Cell>();   // камни, выпавшие с доски: откуда они ушли
         public List<Cracked> cracked = new List<Cracked>();
         public List<Fx> fx = new List<Fx>();
         public List<ElemFx> elemFx = new List<ElemFx>();

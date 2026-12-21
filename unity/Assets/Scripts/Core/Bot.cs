@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -32,6 +33,7 @@ namespace Keepers.Core
                     int x = p.x, y = p.y; var t = b.board[y, x];
                     if (t.sp != null) s += 8;
                     if (b.L.goal == "ice" && t.ice > 0) s += 4;
+                    if (b.shadow[y, x]) s += b.L.goal == "shadow" ? 8 : 4;
                     if (t.mine > 0) s += 6 + System.Math.Max(0, 4 - t.mine) * 4;
                     if (b.web[y, x] > 0) s += 1;
                     s += b.Mult(t.c) - 1;
@@ -40,15 +42,14 @@ namespace Keepers.Core
                         int nx = x + d[0], ny = y + d[1];
                         if (!b.Inside(nx, ny)) continue;
                         var u = b.board[ny, nx];
-                        if (b.shadow[ny, nx] || b.Hard(nx, ny)) s += u != null && (u.pot > 0 || u.heart > 0) ? 5 : 2;
-                        if ((b.L.goal == "shadow" && b.shadow[ny, nx]) || (b.L.goal == "ice" && u != null && u.ice > 0)) s += 4;
+                        if (b.Hard(nx, ny)) s += u != null && (u.pot > 0 || u.heart > 0) ? 5 : 2;
+                        if (b.L.goal == "ice" && u != null && u.ice > 0) s += 4;
                     }
-                    if (b.L.goal == "flies") for (int yy = 0; yy < y; yy++) if (b.board[yy, x] != null && b.board[yy, x].fly) s += 5;
+                    if (b.L.goal == "rocks") for (int yy = 0; yy < y; yy++) if (b.board[yy, x] != null && b.board[yy, x].rock > 0) s += 5;
                     s += (double)y / b.H;
                 }
             }
             b.SwapRaw(a.x, a.y, c.x, c.y);
-            if (runs.Count > 0 && b.L.goal == "flies" && ((t1.fly && c.y > a.y) || (t2.fly && a.y > c.y))) s += 8;
             return runs.Count > 0 ? s : 0;
         }
 
@@ -110,9 +111,40 @@ namespace Keepers.Core
         }
     }
 
-    /// <summary>Симуляции баланса (simulateChapter из core.js).</summary>
+    /// <summary>Симуляции баланса.</summary>
     public static class Sim
     {
+        public sealed class StepResult { public int level; public string name; public double first, tries, hpIn, hpOut, dead, wounds, left, skills; }
+
+        /// <summary>
+        /// Глава подряд, как у живого игрока: здоровье переходит между уровнями, медь тратится на самый дешёвый навык,
+        /// после поражения уровень повторяется (не больше maxTries раз). first — доля побед с первой попытки.
+        /// </summary>
+        public static List<StepResult> Campaign(string track, int n, long seed, bool novice = true, int maxTries = 8)
+        {
+            var levels = Db.D.Track(track); var o = levels.Select((l, i) => new StepResult { level = i + 1, name = l.name }).ToList();
+            for (int k = 0; k < n; k++)
+            {
+                var m = Meta.New();
+                foreach (var c in Db.D.Chapters) { if (c.id == track) break; m.PassUntil(c.id, Meta.Count(c.id)); m.embers += Db.D.Track(c.id).Sum(l => l.embers + Db.R.avgFinale); }
+                for (int i = 0; i < levels.Count; i++)
+                {
+                    for (; ; ) { int h = Array.IndexOf(m.skills, m.skills.Min()); if (!m.BuySkill(h)) break; }
+                    var s = o[i]; s.skills += m.skills.Sum(); int t = 0; bool win = false;
+                    while (!win && t < maxTries)
+                    {
+                        var r = m.StartLevel(track, i); var b = m.NewBattle(r, new Rng(seed + k * 7919 + i * 101 + t)); if (t == 0) s.hpIn += b.party;
+                        win = Bot.PlayBattle(b, true, novice); t++;
+                        if (t == 1) { s.wounds += b.woundTurns / (double)Math.Max(1, b.turns); if (win) { s.first++; s.left += b.moves; s.hpOut += b.party; } else if (b.party <= 0) s.dead++; }
+                        if (win) m.Win(r, b, 1); else m.Lose(r, b, 1);
+                    }
+                    s.tries += t; if (!win) m.PassUntil(track, i + 1);
+                }
+            }
+            foreach (var s in o) { s.left /= Math.Max(1, s.first); s.hpOut /= Math.Max(1, s.first); s.first /= n; s.tries /= n; s.hpIn /= n; s.dead /= n; s.wounds /= n; s.skills /= n; }
+            return o;
+        }
+
         public sealed class LevelResult { public int level; public string name; public double rate, left; }
 
         public static List<LevelResult> Chapter(string track, int n, long seed, bool novice = false, bool help = false, int[] only = null, Upgrades up = null)

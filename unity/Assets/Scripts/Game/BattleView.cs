@@ -77,7 +77,7 @@ namespace Keepers.Game
         }
 
         /// <summary>События прошлого хода не должны проиграться ещё раз.</summary>
-        void Clean() { b.strike = null; b.heal = 0; b.booms.Clear(); }
+        void Clean() { b.strike = null; b.heal = 0; b.bite = 0; b.booms.Clear(); }
 
         void TrySwap(Cell a, Cell c)
         {
@@ -149,7 +149,7 @@ namespace Keepers.Game
             for (int i = 0; i < r.steps.Count; i++)
             {
                 var st = r.steps[i];
-                bool act = st.pop.Count > 0 || st.cracked.Count > 0 || st.flown > 0;
+                bool act = st.pop.Count > 0 || st.cracked.Count > 0 || st.dropped.Count > 0;
                 if (act) yield return new WaitForSeconds(Explode(st));
                 float d = board.Show(st.snap, i == 0 && swap ? BoardView.Move.Swap : BoardView.Move.Fall);
                 if (st.convert) { sfx.Play("made"); d = Mathf.Max(d, 0.35f); }
@@ -165,6 +165,12 @@ namespace Keepers.Game
                 Banner(Loc.T("ui.big.broken"), Gold); Hud(); yield return new WaitForSeconds(0.35f);
             }
             if (b.heal > 0) { vfx.Number(vfx.At(foeFace), "+" + Mathf.RoundToInt((float)b.heal), new Color(0.5f, 1, 0.5f), 60); sfx.Play("bubble"); shownHp += b.heal; Hud(); yield return new WaitForSeconds(0.25f); }
+            if (b.bite > 0)
+            {
+                // Тень кусает отряд.
+                vfx.Number(vfx.At(partyBar.root), "−" + b.bite, new Color(0.8f, 0.55f, 1), 60); vfx.Shake(heroRow, 6); sfx.Play("magic");
+                shownParty = Mathf.Max(0, shownParty - b.bite); Hud(); yield return new WaitForSeconds(0.25f);
+            }
             if (b.strike != null) yield return FoeStrike(b.strike);
 
             yield return new WaitForSeconds(board.Show(b.TakeSnapshot(), BoardView.Move.Fall));
@@ -235,10 +241,11 @@ namespace Keepers.Game
             }
             else if (st.dmg > 0 && b.L.goal == null) Shoot(vfx.At(boardFrame), 4, st.dmg, false, 0, 60);
 
-            if (st.flown > 0)
+            // Камень выпал с доски: летит во врага.
+            if (st.dropped.Count > 0)
             {
-                sfx.Play("fly");
-                for (int k = 0; k < st.flown; k++) vfx.Shot(vfx.At(boardFrame) + new Vector2(Random.Range(-300f, 300f), -380), vfx.At(foeFace), Elem.Bright(4), 60, 0.7f, null, k * 0.1f);
+                sfx.Play("rockhit");
+                for (int k = 0; k < st.dropped.Count; k++) vfx.Shot(CellPos(st.dropped[k].x, st.dropped[k].y), vfx.At(foeFace), Elem.Bright(1), 80, 0.6f, () => { sfx.Play("hitbig"); vfx.Shake(foeFace.rectTransform, 14); }, k * 0.12f);
             }
             for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
             if (st.cascade >= 2) Banner(Loc.T("ui.cascade", st.cascade), st.cascade >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);

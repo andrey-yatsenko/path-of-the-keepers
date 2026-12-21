@@ -9,7 +9,7 @@ namespace Keepers.Core
         sealed class Extra { public List<Special> specials; public List<Cell> matched; }
 
         /* ----- Каскад: возвращает шаги для анимации ----- */
-        List<Step> Resolve(List<Cell> first, List<Cell> prefer, List<string> msgs, Extra extra = null)
+        List<Step> Resolve(List<Cell> first, List<Cell> prefer, List<string> msgs, Extra extra = null, HashSet<int> jeff = null)
         {
             var steps = new List<Step>();
             int cascade = 0;
@@ -31,7 +31,7 @@ namespace Keepers.Core
                     specials = PlanSpecials(runs, cascade == 0 ? prefer : null);
                     baseCells = matched;
                 }
-                cascade++;
+                cascade++; if (cascade > 1) jeff = null;
                 var (cells, fired) = Expand(baseCells);
                 // «Стихийный след»: сработавшая спецруна добавляет эффект своей стихии.
                 var elems = new List<int>();
@@ -50,7 +50,7 @@ namespace Keepers.Core
                 void HitObj(int x, int y, bool adj)
                 {
                     var t = board[y, x]; var k = Obj(t);
-                    if (k == "fly") { keep.Add(Key(x, y)); stay.Add(t.id); return; }
+                    if (k == "rock") { keep.Add(Key(x, y)); stay.Add(t.id); return; }
                     int left = k == "bone" ? 0 : DecObj(t, k);
                     cracked.Add(new Cracked { x = x, y = y, left = left, kind = k });
                     if (left > 0) { keep.Add(Key(x, y)); stay.Add(t.id); }
@@ -71,17 +71,20 @@ namespace Keepers.Core
                     if (t != null && t.ice > 0) { Crack(x, y); if (stone && t.ice > 0) Crack(x, y); continue; }
                     if (t != null && t.c < 0)
                     {
+                        if (shadow[y, x]) { shadow[y, x] = false; burned++; }
                         HitObj(x, y, false);
                         var b = board[y, x];
-                        if (stone && b != null && Obj(b) != "fly" && ObjVal(b, Obj(b)) > 0 && stay.Contains(b.id)) { stay.Remove(b.id); keep.Remove(Key(x, y)); HitObj(x, y, false); }
+                        if (stone && b != null && Obj(b) != "rock" && ObjVal(b, Obj(b)) > 0 && stay.Contains(b.id)) { stay.Remove(b.id); keep.Remove(Key(x, y)); HitObj(x, y, false); }
                         continue;
                     }
                     if (shadow[y, x]) { shadow[y, x] = false; burned++; continue; }
                     if (webbed.Contains(Key(x, y))) continue;
                     if (t.sp != "star" && t.sp != "used")
                     {
-                        charge[t.c]++;
-                        double d = (t.c == 2 && Has("forge") ? 1.5 : 1) * Mult(t.c);
+                        // Стрела Джефа бьёт через руну сильнее и сама Джефа не заряжает.
+                        bool arrow = jeff != null && jeff.Contains(Key(x, y));
+                        if (!arrow) charge[t.c]++;
+                        double d = (arrow ? JeffA() : 1) * (t.c == 2 && Has("forge") ? 1.5 : 1) * Mult(t.c);
                         dmg += d; if (L.weak.HasValue && t.c == L.weak.Value) wk += d;
                     }
                 }
@@ -125,14 +128,14 @@ namespace Keepers.Core
                 var iceIds = new HashSet<int>(cracked.Where(c => (c.kind == "ice" || c.kind == "root") && board[c.y, c.x] != null).Select(c => board[c.y, c.x].id));
                 iceIds.UnionWith(stay);
                 var spawn = Gravity();
-                // Светлячки: спасённые улетают, руны досыпаются, наверху появляются новые.
-                int flown = 0;
-                for (int g = CollectFlies(); g > 0; g = CollectFlies()) { flown += g; foreach (var kv in Gravity()) spawn[kv.Key] = kv.Value; }
-                if (flown > 0) { SpawnFlies(); msgs?.Add(flown > 1 ? Loc.T("msg.flies", flown) : Loc.T("msg.fly")); }
+                // Камни: выпавшие летят во врага, руны досыпаются, сверху приходят новые камни.
+                var dropped = new List<Cell>();
+                for (var g = DropRocks(); g.Count > 0; g = DropRocks()) { dropped.AddRange(g); foreach (var kv in Gravity()) spawn[kv.Key] = kv.Value; }
+                if (dropped.Count > 0) { SpawnRocks(); msgs?.Add(Loc.T("msg.rocks", L.name, dropped.Count)); }
                 if (cascade == 3 && Has("eye")) PlaceSpecial(rand.Pick(new[] { "row", "col" }));
                 var stepFx = fx ?? new List<Fx>(); fx = new List<Fx>();
                 var popOut = pop.Where(id => !iceIds.Contains(id)).ToList(); popOut.AddRange(gone);
-                steps.Add(new Step { pop = popOut, dmg = dmg, wk = wk, cascade = cascade, cracked = cracked, fx = stepFx, flown = flown, elemFx = elemFx, snap = TakeSnapshot(spawn, made) });
+                steps.Add(new Step { pop = popOut, dmg = dmg, wk = wk, cascade = cascade, cracked = cracked, fx = stepFx, dropped = dropped, elemFx = elemFx, snap = TakeSnapshot(spawn, made) });
                 if (Done()) break;
             }
             cnt.TryGetValue("maxCas", out var mc); cnt["maxCas"] = Math.Max(mc, cascade);
@@ -148,7 +151,7 @@ namespace Keepers.Core
             if (shadow[a.y, a.x] || shadow[b.y, b.x]) return "shadow";
             if (Frozen(a.x, a.y) || Frozen(b.x, b.y)) return "ice";
             if (board[a.y, a.x].root > 0 || board[b.y, b.x].root > 0) return "root";
-            if (Fixed(a.x, a.y) || Fixed(b.x, b.y)) return "rock";
+            if (Stuck(a.x, a.y) || Stuck(b.x, b.y)) return "rock";
             if (Math.Abs(a.x - b.x) + Math.Abs(a.y - b.y) != 1 && !free) return "far";
             return null;
         }
@@ -250,13 +253,16 @@ namespace Keepers.Core
 
         void EndTurn(List<string> msgs)
         {
-            strike = null; heal = 0; booms = new List<Cell>();
+            strike = null; heal = 0; bite = 0; booms = new List<Cell>();
             if (WoundedN() > 0) woundTurns++;
             if (CheckEnd()) return;
             // Крысиные мины: каждый ход таймер −1, на нуле взрыв бьёт отряд.
             int boom = 0;
             EachTile((t, x, y) => { if (t.mine > 0 && --t.mine <= 0) { t.mine = 0; boom += L.mineDmg > 0 ? L.mineDmg : 12; booms.Add(new Cell(x, y)); } });
             if (boom > 0) { party -= boom; strike = new Strike { dmg = boom, mine = true }; msgs.Add(Loc.T("msg.mine", boom)); }
+            // Тень кусает отряд каждый ход: чем её больше, тем сильнее.
+            int dark = ShadowCount();
+            if (dark > 0 && R.shadowBite > 0) { bite = JsMath.Ceil(dark * R.shadowBite - 1e-9); party -= bite; msgs.Add(Loc.T("msg.bite", bite)); }
             // Котёл шаманки лечит врага каждый ход, пока цел.
             int pots = Count("pot");
             if (pots > 0 && foeHp < foeMax) { double h = Math.Min(foeMax - foeHp, pots * (L.potHeal > 0 ? L.potHeal : 6)); foeHp += h; heal = h; msgs.Add(Loc.T("msg.pot", h)); }
@@ -353,7 +359,7 @@ namespace Keepers.Core
         {
             if (Done()) { status = "win"; return true; }
             if (party <= 0) { status = "lose"; reason = Loc.T("reason.party"); return true; }
-            if (moves <= 0) { status = "lose"; reason = Loc.T(L.goal == "flies" || L.goal == "ice" || L.goal == "shadow" ? "reason." + L.goal : "reason.moves"); return true; }
+            if (moves <= 0) { status = "lose"; reason = Loc.T(L.goal == "rocks" || L.goal == "ice" || L.goal == "shadow" ? "reason." + L.goal : "reason.moves"); return true; }
             return false;
         }
     }

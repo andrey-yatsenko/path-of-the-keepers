@@ -18,7 +18,7 @@ namespace Keepers.Core
         public string HeroBase(int i)
         {
             int n = JeffN(), sem = SemN();
-            if (i == 0) return Loc.T("hero.desc.jeff", n, n * JeffA());
+            if (i == 0) return Loc.T("hero.desc.jeff", n, JeffA());
             if (i == 1) return Loc.T("hero.desc.nick", NickShield(), CounterDmg());
             if (i == 2) return Loc.T("hero.desc.sem", sem, sem - 1);
             if (i == 3) return Loc.T(Sk(3) >= 3 ? "hero.desc.jessica.all" : "hero.desc.jessica", HealAmt());
@@ -45,15 +45,13 @@ namespace Keepers.Core
             var res = new ActionResult(); var msgs = res.msgs; var steps = res.steps; var hits = res.hits;
             if (i == 0)
             {
-                // Джеф: каждая стрела бьёт врага и сносит одну помеху на доске.
-                int n = JeffN(); double a = JeffA() * Mult(0) * (vulnT > 0 ? R.vulnMul : 1);
-                for (int k = 0; k < n; k++) { foeHp -= a; hits.Add(a); }
-                var targets = JeffTargets(n);
-                msgs.Add(Loc.T("msg.jeff", n * a));
+                // Джеф стреляет по доске: сначала в то, что мешает, потом в зелёные руны. Удар по врагу идёт через сбитые руны.
+                var targets = JeffTargets(JeffN());
+                msgs.Add(Loc.T("msg.jeff", targets.Count));
                 if (targets.Count > 0)
                 {
                     fx = targets.Select(c => new Fx { sp = "jeff", x = c.x, y = c.y, c = 0 }).ToList();
-                    steps.AddRange(Resolve(targets, null, msgs));
+                    steps.AddRange(Resolve(targets, null, msgs, null, new HashSet<int>(targets.Select(c => Key(c.x, c.y)))));
                     steps.AddRange(Resolve(null, null, msgs));
                 }
             }
@@ -90,16 +88,20 @@ namespace Keepers.Core
             return res;
         }
 
-        // Цели стрел Джефа: котлы, сердца, мины; потом лёд, валуны, корни, кости, паутина; потом Тень.
+        // Цели стрел Джефа: цель уровня; котлы, сердца, мины; лёд, корни, кости, паутина; Тень; зелёные руны; любые простые.
         List<Cell> JeffTargets(int n)
         {
             var outp = new List<Cell>(); var used = new HashSet<int>(); var all = new List<Cell>();
             EachTile((t, x, y) => all.Add(new Cell(x, y)));
+            bool simple(Tile t, int x, int y) => Plain(t) && !shadow[y, x];
             var tiers = new List<Func<Tile, int, int, bool>>
             {
-                (t, x, y) => t != null && (t.pot > 0 || t.heart > 0 || t.mine > 0),
-                (t, x, y) => (t != null && (t.ice > 0 || t.rock > 0 || t.root > 0 || t.bone > 0)) || web[y, x] > 0,
+                (t, x, y) => L.goal == "ice" ? t.ice > 0 : L.goal == "shadow" ? shadow[y, x] : L.goal == "rocks" && UnderRock(x, y),
+                (t, x, y) => t.pot > 0 || t.heart > 0 || t.mine > 0,
+                (t, x, y) => t.ice > 0 || t.root > 0 || t.bone > 0 || web[y, x] > 0,
                 (t, x, y) => shadow[y, x],
+                (t, x, y) => simple(t, x, y) && t.c == 0,
+                simple,
             };
             foreach (var f in tiers)
                 while (outp.Count < n)
@@ -185,7 +187,7 @@ namespace Keepers.Core
         public bool NearWin()
         {
             if (status != "lose" || moves > 0 || party <= 0 || extraUsed) return false;
-            return L.goal == "flies" ? GoalLeft() <= 1 : L.goal != null ? GoalLeft() <= 2 : foeHp <= foeMax * R.nearWinPct;
+            return L.goal == "rocks" ? GoalLeft() <= 1 : L.goal != null ? GoalLeft() <= 2 : foeHp <= foeMax * R.nearWinPct;
         }
 
         public bool ExtraMoves()
@@ -200,6 +202,8 @@ namespace Keepers.Core
         {
             PlaceSpecial(rand.Pick(new[] { "row", "col" }));
             if (L.heroes != false) { int i = L.weak ?? 3; charge[i] = Math.Max(charge[i], JsMath.Ceil(Need(i) * R.helpCharge)); }
+            // Раненый отряд заодно подлатают, чтобы низкое здоровье с прошлых уровней не заперло игрока.
+            party = Math.Max(party, Math.Min(maxP, R.helpHp));
             helped = true;
         }
 

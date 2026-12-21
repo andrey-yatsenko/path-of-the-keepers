@@ -6,8 +6,8 @@ using UnityEngine;
 namespace Keepers.Tests
 {
     /// <summary>
-    /// Логика боя на C# обязана играть точно как браузерный прототип: тот же сид — тот же бой.
-    /// Эталоны: Tools~/parity/goldens.json (node make-goldens.js).
+    /// Тот же сид — тот же бой: правка кода, которая не должна менять правила, не меняет исход ни одного боя.
+    /// Эталоны: Tools~/parity/goldens.json. После осознанной правки правил или уровней: Tools~/CoreSim, «dotnet run -- golden».
     /// </summary>
     public class ParityTests
     {
@@ -15,7 +15,7 @@ namespace Keepers.Tests
         public void Load() => Db.D = GameData.FromJson(Resources.Load<TextAsset>("Data/game-data").text);
 
         [Test]
-        public void BattlesMatchPrototype()
+        public void BattlesMatchGoldens()
         {
             var path = Path.Combine(Application.dataPath, "../Tools~/parity/goldens.json");
             var g = JArray.Parse(File.ReadAllText(path));
@@ -30,7 +30,7 @@ namespace Keepers.Tests
                 if (b.status != (string)e["status"] || b.moves != (int)e["moves"] || b.party != (int)e["party"]
                     || System.Math.Abs(b.foeHp - (double)e["foeHp"]) > 1e-6) bad++;
             }
-            Assert.AreEqual(0, bad, $"{bad} из {g.Count} боёв расходятся с прототипом");
+            Assert.AreEqual(0, bad, $"{bad} из {g.Count} боёв расходятся с эталонами");
         }
     }
 }

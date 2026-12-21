@@ -354,7 +354,7 @@ namespace Keepers.Game
         void ShowLose()
         {
             var r = run; bool near = b.NearWin(); var items = new List<Item>();
-            string left = b.L.goal == "flies" ? Loc.T("ui.lose.flies", b.L.flies - b.fliesGot) : b.L.goal != null ? GoalLeftText() : Loc.T("ui.lose.hp", Mathf.CeilToInt((float)b.foeHp), b.foeMax);
+            string left = b.L.goal != null ? GoalLeftText() : Loc.T("ui.lose.hp", Mathf.CeilToInt((float)b.foeHp), b.foeMax);
             void Resume(string say) { meta.Unlose(r); SaveMeta(); CloseModal(); shownParty = b.party; busy = false; Touch(); Banner(Loc.T("ui.movesgain", "+5"), Gold); Say(say); Hud(); }
             if (near) items.Add(new Item { icon = "Icons/moves5", title = Loc.T("ui.extra", Db.R.nearWinMoves), desc = left, right = Eco.price.moves.ToString(), rightIcon = "gold", color = Green, fn = () => Pay(Eco.price.moves, () => { b.ExtraMoves(); Resume(Loc.T("ui.almost", Db.R.nearWinMoves)); }, ShowLose) });
             if (b.L.boosters != false)

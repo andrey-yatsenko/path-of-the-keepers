@@ -81,8 +81,8 @@ namespace Keepers.Game
         void Banner(string text, Color c) => vfx.Number(vfx.At(boardFrame) + Vector2.up * 150, text, c, 92, 1.15f * GameBoot.AnimSpeed);
 
         /// <summary>Цель уровня словами: светлячки, лёд, Тень. Пусто — обычный бой.</summary>
-        string GoalText() => b.L.goal == null ? "" : b.L.goal == "flies" ? Loc.T("ui.goal.flies", b.L.flies) : Loc.T(b.L.goal == "ice" ? "ui.goal.ice" : "ui.goal.shadow");
-        string GoalLeftText() => b.L.goal == "flies" ? Loc.T("ui.flies", b.fliesGot, b.L.flies) : Loc.T(b.L.goal == "ice" ? "ui.left.ice" : "ui.left.shadow", (int)b.GoalLeft());
+        string GoalText() => b.L.goal == null ? "" : b.L.goal == "rocks" ? Loc.T("ui.goal.rocks", b.L.rocks) : Loc.T(b.L.goal == "ice" ? "ui.goal.ice" : "ui.goal.shadow");
+        string GoalLeftText() => b.L.goal == "rocks" ? Loc.T("ui.left.rocks", (int)b.GoalLeft()) : Loc.T(b.L.goal == "ice" ? "ui.left.ice" : "ui.left.shadow", (int)b.GoalLeft());
 
         static string Hex(int c) => ColorUtility.ToHtmlStringRGB(Color.Lerp(Elem.Main(c), Color.white, 0.25f));
 

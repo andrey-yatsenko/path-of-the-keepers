@@ -30,7 +30,7 @@ namespace Keepers.Core
         public Level L;
         int nextId = 1;
 
-        public int maxP, party, timer, moves, turns, shield, phase, armorT, vulnT, strikes, broken, woundTurns, fliesGot, fliesOut, spreadT, rootT;
+        public int maxP, party, timer, moves, turns, shield, phase, armorT, vulnT, strikes, broken, woundTurns, rocksGot, rocksOut, bite, spreadT, rootT;
         public double heal, goalMax;
         /// <summary>Линия, которую босс отметил для большого удара. null — замаха нет.</summary>
         public List<Cell> tele;
@@ -101,14 +101,13 @@ namespace Keepers.Core
             PlaceMap();
             for (int i = 0; i < L.shadow + run.whisper; i++) AddShadow();
             for (int i = 0; i < L.ice; i++) Freeze(L.iceLayers > 0 ? L.iceLayers : 1);
-            for (int i = 0; i < L.rocks; i++) PlaceObj(new Tile { rock = L.rockHp > 0 ? L.rockHp : 2 });
             for (int i = 0; i < L.pots; i++) PlaceObj(new Tile { pot = L.potHp > 0 ? L.potHp : 3 });
             for (int i = 0; i < L.mines; i++) PlaceMine();
             for (int i = 0; i < L.bonesStart; i++) PlaceObj(new Tile { bone = 1 });
             for (int i = 0; i < L.webs; i++) AddWeb();
             for (int i = 0; i < L.hearts; i++) PlaceObj(new Tile { heart = L.heartHp > 0 ? L.heartHp : 3 }, Enumerable.Range(1, H - 2).ToList());
             for (int i = 0; i < L.rootsStart; i++) GrowRoot();
-            if (L.goal == "flies") SpawnFlies(true);
+            if (L.goal == "rocks") SpawnRocks(true);
             foreach (var sp in L.preset ?? new List<string>()) PlaceSpecial(sp);
             if (Has("dust")) PlaceSpecial("star");
             if (!HasMove()) Shuffle();
@@ -126,12 +125,13 @@ namespace Keepers.Core
                     if (m == 'I') board[y, x].ice = 2;
                     if (m == 's') shadow[y, x] = true;
                     if (m == 'w') web[y, x] = 1;
-                    if (m == 'r') board[y, x] = new Tile { id = nextId++, c = -1, rock = L.rockHp > 0 ? L.rockHp : 2 };
+                    if (m == 'r') board[y, x] = new Tile { id = nextId++, c = -1, rock = 1 };
                 }
+            rocksOut = Count("rock");
         }
 
-        /// <summary>Сколько осталось до победы: светлячки, лёд, Тень или жизни врага (цели flies, ice, shadow и обычный бой).</summary>
-        public double GoalLeft() => L.goal == "flies" ? L.flies - fliesGot : L.goal == "ice" ? IceCount() : L.goal == "shadow" ? ShadowCount() : Math.Max(0, foeHp);
+        /// <summary>Сколько осталось до победы: камни, лёд, Тень или жизни врага (цели rocks, ice, shadow и обычный бой).</summary>
+        public double GoalLeft() => L.goal == "rocks" ? L.rocks - rocksGot : L.goal == "ice" ? IceCount() : L.goal == "shadow" ? ShadowCount() : Math.Max(0, foeHp);
         public int IceCount() { int n = 0; foreach (var t in board) if (t != null && t.ice > 0) n++; return n; }
 
         public Snapshot TakeSnapshot(Dictionary<int, int> spawn = null, Dictionary<int, int> made = null)
@@ -173,12 +173,20 @@ namespace Keepers.Core
         }
 
         /* ----- Предметы ----- */
-        public static string Obj(Tile t) => t == null ? null : t.rock > 0 ? "rock" : t.pot > 0 ? "pot" : t.heart > 0 ? "heart" : t.bone > 0 ? "bone" : t.fly ? "fly" : null;
-        public bool Fixed(int x, int y) { var t = board[y, x]; return t != null && (t.ice > 0 || t.rock > 0 || t.pot > 0 || t.heart > 0 || t.root > 0); }
-        public bool Hard(int x, int y) { var t = board[y, x]; return t != null && (t.ice > 0 || t.rock > 0 || t.pot > 0 || t.heart > 0 || t.root > 0 || t.bone > 0); }
+        public static string Obj(Tile t) => t == null ? null : t.rock > 0 ? "rock" : t.pot > 0 ? "pot" : t.heart > 0 ? "heart" : t.bone > 0 ? "bone" : null;
+        public bool Fixed(int x, int y)
+        {
+            var t = board[y, x]; return t != null && (t.ice > 0 || t.pot > 0 || t.heart > 0 || t.root > 0);
+        }
+        /// <summary>Руну нельзя сдвинуть свайпом: она закреплена или это камень (камень только падает).</summary>
+        public bool Stuck(int x, int y)
+        {
+            var t = board[y, x]; return t != null && t.rock > 0 || Fixed(x, y);
+        }
+        public bool Hard(int x, int y) { var t = board[y, x]; return t != null && (t.ice > 0 || t.pot > 0 || t.heart > 0 || t.root > 0 || t.bone > 0); }
         static bool Plain(Tile t) => t != null && t.c >= 0 && t.sp == null && t.ice == 0 && t.mine == 0 && t.root == 0;
-        static int ObjVal(Tile t, string k) => k == "rock" ? t.rock : k == "pot" ? t.pot : k == "heart" ? t.heart : k == "bone" ? t.bone : 0;
-        static int DecObj(Tile t, string k) { if (k == "rock") return --t.rock; if (k == "pot") return --t.pot; if (k == "heart") return --t.heart; return 0; }
+        static int ObjVal(Tile t, string k) => k == "pot" ? t.pot : k == "heart" ? t.heart : k == "bone" ? t.bone : 0;
+        static int DecObj(Tile t, string k) { if (k == "pot") return --t.pot; if (k == "heart") return --t.heart; return 0; }
 
         public Cell? AddWeb()
         {
@@ -208,8 +216,7 @@ namespace Keepers.Core
 
         Cell? PlaceObj(Tile o, List<int> rows = null)
         {
-            // Валуны и котлы не ставим в нижний ряд: там садятся светлячки.
-            var free = FreeCells(rows ?? (o.rock > 0 || o.pot > 0 ? Enumerable.Range(0, H - 1).ToList() : null));
+            var free = FreeCells(rows ?? (o.pot > 0 ? Enumerable.Range(0, H - 1).ToList() : null));
             if (free.Count == 0) return null;
             var c = rand.Pick(free); o.id = nextId++; o.c = -1; board[c.y, c.x] = o; return c;
         }
@@ -222,24 +229,31 @@ namespace Keepers.Core
 
         public int Count(string kind) { int n = 0; foreach (var t in board) if (Obj(t) == kind) n++; return n; }
 
-        void SpawnFlies(bool start = false)
+        // Камни приходят сверху, пока не выйдут все: на доске одновременно лежит не больше rocksAt.
+        void SpawnRocks(bool start = false)
         {
-            if (L.goal != "flies") return;
-            int n = Math.Min((L.fliesAt > 0 ? L.fliesAt : 2) - Count("fly"), L.flies - fliesOut);
-            while (n-- > 0) { if (PlaceObj(new Tile { fly = true }, start ? new List<int> { 0, 1 } : new List<int> { 0 }) == null) break; fliesOut++; }
+            if (L.goal != "rocks") return;
+            int n = Math.Min((L.rocksAt > 0 ? L.rocksAt : 2) - Count("rock"), L.rocks - rocksOut);
+            while (n-- > 0) { if (PlaceObj(new Tile { rock = 1 }, start ? new List<int> { 0, 1 } : new List<int> { 0 }) == null) break; rocksOut++; }
+        }
+
+        /// <summary>Клетка, которая держит камень: если её убрать, камень упадёт ниже.</summary>
+        public bool UnderRock(int x, int y)
+        {
+            if (board[y, x] == null || board[y, x].rock > 0) return false;
+            for (int k = y - 1; k >= 0; k--) { if (IsHole(x, k)) continue; return board[k, x] != null && board[k, x].rock > 0; }
+            return false;
         }
 
         bool IsBottom(int x, int y) { for (int k = y + 1; k < H; k++) if (Inside(x, k)) return false; return true; }
 
-        int CollectFlies()
+        // Камень на нижней клетке столбца выпадает с доски.
+        List<Cell> DropRocks()
         {
-            int got = 0;
-            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
-                {
-                    var t = board[y, x];
-                    if (t != null && t.fly && (IsBottom(x, y) || (board[y + 1, x] != null && (board[y + 1, x].rock > 0 || board[y + 1, x].pot > 0)))) { board[y, x] = null; got++; }
-                }
-            fliesGot += got; return got;
+            var o = new List<Cell>();
+            EachTile((t, x, y) => { if (t.rock > 0 && IsBottom(x, y)) o.Add(new Cell(x, y)); });
+            foreach (var c in o) board[c.y, c.x] = null;
+            rocksGot += o.Count; return o;
         }
 
         public bool Done() => GoalLeft() <= 0;
@@ -396,6 +410,7 @@ namespace Keepers.Core
             Cell? Pick(List<Cell> arr) => arr.Count > 0 ? rand.Pick(arr) : (Cell?)null;
             return (L.goal == "ice" ? Pick(all.Where(c => Far(c) && Frozen(c.x, c.y)).ToList()) : null)
                 ?? (L.goal == "shadow" ? Pick(all.Where(c => Far(c) && shadow[c.y, c.x]).ToList()) : null)
+                ?? (L.goal == "rocks" ? Pick(all.Where(c => Far(c) && UnderRock(c.x, c.y)).ToList()) : null)
                 ?? Pick(all.Where(c => Far(c) && (board[c.y, c.x].pot > 0 || board[c.y, c.x].heart > 0 || board[c.y, c.x].mine > 0)).ToList())
                 ?? Pick(all.Where(c => Far(c) && Hard(c.x, c.y)).ToList())
                 ?? Pick(all.Where(c => Far(c) && shadow[c.y, c.x]).ToList())
@@ -446,12 +461,12 @@ namespace Keepers.Core
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    if (board[y, x] == null || shadow[y, x] || Fixed(x, y)) continue;
+                    if (board[y, x] == null || shadow[y, x] || Stuck(x, y)) continue;
                     if (board[y, x].sp != null && board[y, x].sp != "used" && board[y, x].sp == "star") return true;
                     foreach (var d in new[] { new[] { 1, 0 }, new[] { 0, 1 } })
                     {
                         int nx = x + d[0], ny = y + d[1];
-                        if (!Inside(nx, ny) || shadow[ny, nx] || Fixed(nx, ny)) continue;
+                        if (!Inside(nx, ny) || shadow[ny, nx] || Stuck(nx, ny)) continue;
                         if (board[y, x].sp != null && board[ny, nx].sp != null) return true;
                         SwapRaw(x, y, nx, ny); bool ok = FindRuns().Count > 0; SwapRaw(x, y, nx, ny);
                         if (ok) return true;

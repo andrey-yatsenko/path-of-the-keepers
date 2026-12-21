@@ -43,8 +43,8 @@ namespace Keepers.Tests
         [Test]
         public void PartyHealthCarriesOnlyToNewLevel()
         {
-            var r = m.StartLevel("chapter1", 0); var b = Won(r, 5); b.party = 40; var w = m.Win(r, b, 10);
-            Assert.AreEqual(40 + Db.R.campHeal, w.partyHp); Assert.AreEqual(w.partyHp, m.StartLevel("chapter1", 1).partyHp);
+            var r = m.StartLevel("chapter1", 0); var b = Won(r, 5); b.party = 60; var w = m.Win(r, b, 10);
+            Assert.AreEqual(60 + Db.R.campHeal, w.partyHp); Assert.AreEqual(w.partyHp, m.StartLevel("chapter1", 1).partyHp);
             Assert.IsNull(m.StartLevel("chapter1", 0).partyHp);
         }
 
@@ -92,6 +92,35 @@ namespace Keepers.Tests
                 Assert.AreEqual(n, b.WoundedN()); Assert.IsFalse(b.Wounded(3), "Джессика лечит всегда");
                 if (n > 0) { int i = order[n - 1]; Assert.IsTrue(b.Wounded(i)); b.party = b.WoundHeal(i); Assert.IsFalse(b.Wounded(i)); }
             }
+        }
+
+        [Test]
+        public void BouldersOnlyFallAndTheLastOneWins()
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var b = new Battle(m.StartLevel("chapter2", 0), null, new Rng(seed)); int left = b.L.rocks;
+                Assert.AreEqual(left, b.Count("rock"));
+                while (b.status == "play")
+                {
+                    var mv = Bot.BestMove(b); if (mv == null) break;
+                    b.Swap(mv.Value.Item1, mv.Value.Item2); int now = b.L.rocks - b.rocksGot;
+                    Assert.LessOrEqual(now, left); left = now; Assert.AreEqual(left, b.Count("rock"), "камень пропадает только через нижний край");
+                }
+                Assert.AreEqual(b.status == "win", left == 0);
+            }
+        }
+
+        [Test]
+        public void ShadowBitesParty()
+        {
+            var b = new Battle(m.StartLevel("chapter1", 6), null, new Rng(4)); int bites = 0;
+            while (b.status == "play" && b.moves > 0)
+            {
+                int hp = b.party; var mv = Bot.BestMove(b); if (mv == null) break; b.Swap(mv.Value.Item1, mv.Value.Item2);
+                if (b.bite > 0) { bites++; Assert.LessOrEqual(b.bite, (int)System.Math.Ceiling(b.W * b.H * Db.R.shadowBite)); }
+            }
+            Assert.Greater(bites, 0);
         }
 
         [Test]
