@@ -175,7 +175,7 @@
       {id: 'ch1', name: 'Глава 1 пройдена', desc: 'Победить Вожака стаи', stat: 'ch1boss', need: 1, gems: 15, reward: {kind: 'unlock', id: 'run', text: 'Открывает режим «Поход»'}},
       {id: 'ch2', name: 'Глава 2 пройдена', desc: 'Победить Крысиного некроманта', stat: 'ch2boss', need: 1, gems: 20, reward: {kind: 'embers', n: 30, text: '30 медных монет'}},
       {id: 'ch3', name: 'Глава 3 пройдена', desc: 'Победить Королеву пауков', stat: 'ch3boss', need: 1, gems: 20, reward: {kind: 'embers', n: 30, text: '30 медных монет'}},
-      {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, gems: 25, reward: {kind: 'trophy', text: 'Трофей и рамка портрета «Знаток тропы» + 40 меди'}},
+      {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, gems: 25, reward: {kind: 'trophy', text: 'Трофей «Знаток тропы» + 40 меди'}},
       {id: 'pure', name: 'Чистые руки', desc: 'Победить Вожака стаи, ни разу не пробудив Реликвию', stat: 'pureBoss', need: 1, gems: 15, reward: {kind: 'trophy', text: 'Трофей «Чистые руки»'}},
       {id: 'run', name: 'Первый Поход', desc: 'Пройти Поход из четырёх боёв', stat: 'runsWon', need: 1, gems: 15, reward: {kind: 'trophy', text: 'Трофей «Первый Поход»'}},
       {id: 'shadow', name: 'Тронутый Тенью', desc: 'Пройти Поход с Шёпотом Тени 8 и выше', stat: 'darkRun', need: 1, gems: 60, reward: {kind: 'trophy', text: 'Трофей «Тронутые Тенью»'}}

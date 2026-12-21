@@ -391,7 +391,7 @@ data.achievements.ch3.desc;Defeat the Spider Queen;Победить Короле
 data.achievements.ch3.reward.text;30 copper coins;30 медных монет;30 мідних монет;
 data.achievements.stars.name;Trail Expert;Знаток тропы;Знавець стежки;
 data.achievements.stars.desc;Collect all 36 stars of Chapter 1;Собрать все 36 звёзд Главы 1;Зібрати всі 36 зірок Розділу 1;
-data.achievements.stars.reward.text;Trophy and «Trail Expert» portrait frame + 40 copper;Трофей и рамка портрета «Знаток тропы» + 40 меди;Трофей і рамка портрета «Знавець стежки» + 40 міді;
+data.achievements.stars.reward.text;«Trail Expert» trophy + 40 copper;Трофей «Знаток тропы» + 40 меди;Трофей «Знавець стежки» + 40 міді;
 data.achievements.pure.name;Clean Paws;Чистые руки;Чисті лапи;
 data.achievements.pure.desc;Defeat the Pack Leader without awakening the Relic;Победить Вожака стаи, ни разу не пробудив Реликвию;Перемогти Ватажка зграї, жодного разу не пробудивши Реліквію;
 data.achievements.pure.reward.text;«Clean Paws» trophy;Трофей «Чистые руки»;Трофей «Чисті лапи»;
