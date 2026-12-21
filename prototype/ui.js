@@ -333,7 +333,8 @@ async function play(steps) {
       // Звук: лопание рун всё выше с каждым каскадом, плюс голос каждой спецруны и льда.
       if (s.pop.length) sfx('pop', {rate: 1 + Math.min(s.cascade || 0, 6) * .07, gap: 0});
       new Set((s.fx || []).map(f => f.sp)).forEach(sp => sfx(sp === 'row' || sp === 'col' ? 'arrow' : sp, {gap: 0}));
-      if (s.cracked && s.cracked.length) { const k = s.cracked.some(c => c.kind !== 'ice') ? 'rock' : ''; sfx(k ? (s.cracked.some(c => !c.left) ? 'rockbreak' : 'rockhit') : s.cracked.some(c => !c.left) ? 'ice' : 'icehit'); }
+      if (s.cracked && s.cracked.length) { const kinds = new Set(s.cracked.map(c => c.kind)); if (kinds.has('web')) sfx('web', {gap: 0}); if (kinds.has('root')) sfx('root', {gap: 0}); if (s.cracked.some(c => c.kind === 'heart' && !c.left)) sfx('heart', {gap: 0}); if (kinds.has('pot')) sfx('bubble', {gap: 0}); }
+      if (s.cracked && s.cracked.some(c => c.kind === 'ice' || c.kind === 'rock' || c.kind === 'pot' || c.kind === 'bone' || c.kind === 'heart')) { const k = s.cracked.some(c => c.kind !== 'ice' && c.kind !== 'web' && c.kind !== 'root') ? 'rock' : ''; sfx(k ? (s.cracked.some(c => !c.left) ? 'rockbreak' : 'rockhit') : s.cracked.some(c => !c.left) ? 'ice' : 'icehit'); }
       if (s.flown) { sfx('fly'); toastFly(s.flown); }
       if (s.dmg > 0 && B.L.goal !== 'flies') strike(s);
       let orbs = 0;
@@ -522,7 +523,7 @@ function bark(who, text, ms = 2200) {
   b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (who === 'foe' ? r.bottom + 6 : r.top - 6) + 'px';
   document.body.appendChild(b); setTimeout(() => b.classList.add('out'), ms - 250); setTimeout(() => b.remove(), ms);
 }
-function foeBark(kind) { const set = (D.barks.foe[B.L.art] || {})[kind]; if (set) bark('foe', pick(set)); }
+function foeBark(kind) { if (kind === 'start' && B.L.boss) sfx('roar'); const set = (D.barks.foe[B.L.art] || {})[kind]; if (set) bark('foe', pick(set)); }
 function heroBark(kind) {
   const opts = (D.barks.heroes[kind] || []).filter(([i]) => B.L.heroes !== false);
   if (!opts.length) return; const [i, t] = pick(opts); bark(i, t);
@@ -589,7 +590,7 @@ async function enemyStrike(st) {
   // Взрыв мин: вспышка в клетке мины, потом урон по отряду.
   if (B.booms && B.booms.length) {
     B.booms.forEach(([x, y]) => { elemBurst(x, y, 2, 14, {power: 1.5}); const b = document.createElement('div'); b.className = 'boom'; const c = cellPos(x, y); b.style.cssText = `left:${c.l}%;top:${c.t}%;width:${200 / B.W}%`; fxEl().appendChild(b); setTimeout(() => b.remove(), 600); });
-    sfx('bomb', {rate: .8}); shake(2); await sleep(260);
+    sfx('mine'); shake(2); await sleep(260);
   }
   const p = $('fport');
   if (!st.mine || B.timer === B.L.every) { p.classList.remove('lunge'); p.offsetWidth; p.classList.add('lunge'); }
@@ -598,6 +599,7 @@ async function enemyStrike(st) {
   const [tx, ty] = mid(st.blocked ? $('partyRow') : target);
   const fx = (cls, html, x, y, ms) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), ms); return d; };
   sfx(st.blocked ? 'block' : 'claw');
+  if (!st.mine) { const v = (D.foeVoice || {})[B.L.art]; if (v) sfx(B.L.boss && v !== 'roar' ? 'roar' : v, {gap: 0}); if (B.L.freeze) setTimeout(() => sfx('freeze', {gap: 0}), 420); }
   if (!st.mine && Math.random() < .35) foeBark('hit');
   else if (!st.blocked && st.dmg >= 12 && Math.random() < .3) setTimeout(() => heroBark('hurt'), 400);
   if (st.blocked) {
@@ -995,7 +997,7 @@ async function doSwap(a, b) {
   // Ждём, пока долетят последние снаряды; при победе даём досмотреть, как враг падает.
   if (B.status === 'win') { await sleep(SHOT_MS); await victoryFx(); }
   await sleep(B.status === 'win' ? 800 : SHOT_MS - 150);
-  if (B.heal) floatHeal(B.heal);
+  if (B.heal) { floatHeal(B.heal); sfx('bubble'); }
   B.shownHp = B.foeHp; ui();
   if (B.strike) await enemyStrike(B.strike);
   after();
@@ -1013,7 +1015,7 @@ async function act(res, from) {
   if (!res) return;
   busy = true; ui();
   const hits = res.hits || [], c = from && from.dataset.h != null ? +from.dataset.h : 4;
-  sfx(from && from.id === 'relicBtn' ? 'relic' : 'hero');
+  sfx(from && from.id === 'relicBtn' ? 'relic' : c === 2 ? 'magic' : 'hero');
   // Удары героя и Реликвии летят от их кнопки, по одному.
   hits.forEach((h, k) => {
     setTimeout(() => { if (from && !reduce) shot(from.getBoundingClientRect(), c, hits.length === 1, 0); setTimeout(() => hitFoe(h, c === B.L.weak ? 1 : 0, c), reduce ? 0 : SHOT_MS); }, k * 150);
@@ -1155,7 +1157,7 @@ function walletUI() {
 }
 // Покупка за золото: хватает — платим и делаем, не хватает — открываем лавку, а после неё возвращаемся (back).
 function pay(cost, fn, back) {
-  if (META.gems >= cost) { META.gems -= cost; META.stats.gemsSpent = (META.stats.gemsSpent || 0) + cost; saveMeta(); walletUI(); sfx('ready', {gap: 0}); fn(); return; }
+  if (META.gems >= cost) { META.gems -= cost; META.stats.gemsSpent = (META.stats.gemsSpent || 0) + cost; saveMeta(); walletUI(); sfx('coin', {gap: 0}); fn(); return; }
   shop(`Не хватает ${cost - META.gems} ${AU}.`, back);
 }
 function shop(note, back) {
@@ -1163,9 +1165,9 @@ function shop(note, back) {
   const again = () => shop('', back);
   modal('Лавка', '', {html: `${note ? `<b class="warn">${note}</b><br>` : ''}<span class="wal">${CU} Медные монеты: <b>${META.embers}</b> — за игру, тратятся на навыки отряда.<br>${AU} Золотые монеты: <b>${META.gems}</b> — за достижения и покупки, тратятся на жизни, ходы и бустеры.</span>`},
     [...EC.packs.map(p => ({html: `<b>${AU} ${p.gems}${p.tag ? ` <i class="tag">${p.tag}</i>` : ''} · ${p.usd}</b>за деньги; в прототипе — бесплатно (тест)`,
-       fn: () => { META.gems += p.gems; META.stats.packs = (META.stats.packs || 0) + 1; saveMeta(); walletUI(); toast(`+${p.gems} ${AU}`); again(); }})),
+       fn: () => { META.gems += p.gems; META.stats.packs = (META.stats.packs || 0) + 1; saveMeta(); walletUI(); sfx('confetti'); toast(`+${p.gems} ${AU}`); again(); }})),
      ...EC.exchange.map(x => ({html: `<b>Обмен: ${x.gems} ${AU} → ${x.embers} ${CU}</b>Медь можно потратить на навыки отряда`, disabled: META.gems < x.gems,
-       fn: () => pay(x.gems, () => { META.embers += x.embers; saveMeta(); walletUI(); toast(`+${x.embers} ${CU}`); again(); })})),
+       fn: () => pay(x.gems, () => { META.embers += x.embers; saveMeta(); walletUI(); sfx('coinflip'); toast(`+${x.embers} ${CU}`); again(); })})),
      {html: '<b>Навыки отряда →</b>новые умения героев за медь', fn: () => skills(() => shop(note, back))}],
     close);
 }
@@ -1177,7 +1179,7 @@ function skills(back) {
       const dots = tree.map((t, k) => `<i class="${k < l ? 'on' : ''}" title="${t.name}: ${t.desc}"></i>`).join('');
       return {html: `<span class="skp">${window.ART && ART[h.art] ? ART[h.art] : ''}</span><b>${h.name} <span class="dots">${dots}</span></b>${nx ? `${nx.name}: ${nx.desc} · <b class="pr">${c} ${CU}</b>` : 'все навыки открыты'}`,
         disabled: !nx || META.embers < c,
-        fn: () => { META.embers -= c; META.skills[i]++; saveMeta(); walletUI(); sfx('ready', {gap: 0}); toast(`${h.name}: ${nx.name}`); skills(back); }};
+        fn: () => { META.embers -= c; META.skills[i]++; saveMeta(); walletUI(); sfx('magic', {gap: 0}); toast(`${h.name}: ${nx.name}`); skills(back); }};
     }),
     back ? {label: '← Назад', fn: back} : {label: 'Готово', fn: () => { closeModal(); }, ghost: true});
   const n = D.heroes.findIndex((h, i) => D.heroSkills[i][META.skills[i]] && META.embers < cost[META.skills[i]]);

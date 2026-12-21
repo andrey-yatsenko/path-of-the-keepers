@@ -243,17 +243,24 @@
 
     // Звуки: событие → файл(ы) в sfx/, громкость v (0..1), rate — высота тона, jit — случайный разброс тона.
     // Источник: Kenney RPG Audio и Interface Sounds, лицензия CC0 (см. sfx/LICENSE-kenney.txt).
+    // Голос врага при ударе (по art портрета); боссы рычат громче.
+    foeVoice: {wolf: 'growl', wolfboss: 'roar', boar: 'growl', badger: 'growl', rat: 'squeak', ratking: 'roar', shaman: 'squeak', necro: 'squeak', spider: 'hiss', bat: 'squeak', crow: 'squeak', oak: 'roar', frost: 'growl'},
     sfx: {
       swap: {f: 'swap', v: .35}, bad: {f: 'bad', v: .4},
       pop: {f: ['pop1', 'pop2', 'pop3', 'pop4'], v: .45, jit: .1},
-      ice: {f: 'ice', v: .6}, icehit: {f: 'icehit', v: .5},
+      ice: {f: 'icebreak', v: .6}, icehit: {f: 'icecrack', v: .45, jit: .12},
       made: {f: 'made', v: .5},
       arrow: {f: 'arrow', v: .6, rate: 1.15}, bomb: {f: 'bomb', v: .8, rate: .7}, falcon: {f: 'falcon', v: .8, rate: 1.2}, star: {f: 'star', v: .6, rate: 1.1},
       hit: {f: 'hit', v: .5}, hitbig: {f: 'hitbig', v: .7},
       claw: {f: 'claw', v: .8, rate: .9}, block: {f: 'block', v: .45, rate: 1.3},
-      hero: {f: 'hero', v: .55}, ready: {f: 'ready', v: .4}, relic: {f: 'relic', v: .7, rate: .6},
-      rockhit: {f: 'hit', v: .5, rate: .6}, rockbreak: {f: 'bomb', v: .7, rate: 1.1}, fly: {f: 'star', v: .5, rate: 1.4},
-      win: {f: 'win', v: .6, jit: 0}, lose: {f: 'lose', v: .5, jit: 0}, click: {f: 'click', v: .25}
+      hero: {f: 'hero', v: .55}, ready: {f: 'ready', v: .4}, relic: {f: 'relic2', v: .75},
+      rockhit: {f: 'hit', v: .5, rate: .6}, rockbreak: {f: 'bomb', v: .7, rate: 1.1}, fly: {f: 'chime', v: .5},
+      win: {f: 'win', v: .6, jit: 0}, lose: {f: 'lose', v: .5, jit: 0}, click: {f: 'click', v: .25},
+      // Sonniss GDC 2026 (royalty-free): голоса врагов, магия, помехи глав 2–3, монеты.
+      magic: {f: 'magic', v: .55}, freeze: {f: 'freeze', v: .45},
+      growl: {f: 'growl', v: .5, jit: .08}, squeak: {f: 'squeak', v: .45, jit: .12}, hiss: {f: 'hiss', v: .45, jit: .08}, roar: {f: 'roar', v: .6, jit: .05},
+      mine: {f: 'mine', v: .7}, bubble: {f: 'bubble', v: .4, jit: .1}, web: {f: 'web', v: .5, jit: .12}, root: {f: 'root', v: .55, jit: .1}, heart: {f: 'heart', v: .6},
+      coin: {f: 'coin', v: .5}, coinflip: {f: 'coinflip', v: .5}, confetti: {f: 'confetti', v: .5}
     },
     rules: {
       // Жизни: проигрыш или выход из начатого боя стоит 1 жизнь; 1 жизнь восстанавливается за 30 минут.

@@ -1,0 +1,3 @@
+Sounds magic, relic2, icecrack, icebreak, freeze, growl, squeak, hiss, roar, mine, bubble, web, root, heart, chime, coin, coinflip, confetti
+are trimmed from the Sonniss.com GDC 2026 Game Audio Bundle (royalty-free, commercial use allowed, no attribution required).
+Source packs: Epic Stock Media, CB_Sounddesign, Alexander Kopeikin, 344 Audio, SoundBits, InMotionAudio, Cinematic Sound Design.
