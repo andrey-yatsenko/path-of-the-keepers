@@ -1,0 +1,2 @@
+{"image": "Bg/map_forest", "note": "Centers of the 13 stone circles painted on map_forest.jpg, x from left and y from bottom, 0..1. First = start (village), then levels 1-12. Checked by eye, may need a few pixels of nudging.",
+ "nodes": [[0.325,0.107],[0.643,0.174],[0.833,0.274],[0.675,0.378],[0.410,0.430],[0.217,0.531],[0.429,0.603],[0.807,0.690],[0.714,0.749],[0.548,0.768],[0.376,0.800],[0.455,0.842],[0.595,0.866]]}
