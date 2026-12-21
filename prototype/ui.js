@@ -30,6 +30,28 @@ if (META.spBase !== 13) { META.spMode = 'cc'; META.spBase = 13; }
 // v29: жёсткая валюта (золото) и навыки героев за медь.
 if (META.gems == null) META.gems = D.economy.startGems;
 if (!Array.isArray(META.skills)) META.skills = [0, 0, 0, 0, 0];
+/* Баланс, изменённый в редакторе (Настройки → Редактор баланса), хранится в META.bal и накладывается на таблицы data.js.
+   BAL_BASE — исходные значения из data.js, чтобы редактор показывал, что изменено, и мог всё сбросить. */
+const BAL_TRACKS = Object.keys(D).filter(k => /^chapter\d+$/.test(k));
+const BAL_FIELDS = ['target', 'hp', 'moves', 'dmg', 'every', 'embers'];
+const balSnap = () => JSON.parse(JSON.stringify({
+  levels: Object.fromEntries(BAL_TRACKS.map(t => [t, D[t].map(L => Object.fromEntries(BAL_FIELDS.map(f => [f, L[f]])))])),
+  economy: D.economy, skillCost: D.skillCost, lives: {livesMax: D.rules.livesMax, lifeRefillMin: D.rules.lifeRefillMin}}));
+const BAL_BASE = balSnap();
+function applyBal(b) {
+  if (!b) return;
+  Object.entries(b.levels || {}).forEach(([t, arr]) => (arr || []).forEach((v, i) => { if (D[t] && D[t][i] && v) BAL_FIELDS.forEach(f => { if (typeof v[f] === 'number') D[t][i][f] = v[f]; }); }));
+  const e = b.economy, E = D.economy;
+  if (e) {
+    if (typeof e.startGems === 'number') E.startGems = e.startGems;
+    Object.assign(E.price, e.price || {});
+    if (Array.isArray(e.packs)) E.packs.splice(0, E.packs.length, ...e.packs);
+    if (Array.isArray(e.exchange)) E.exchange.splice(0, E.exchange.length, ...e.exchange);
+  }
+  if (Array.isArray(b.skillCost)) D.skillCost.splice(0, D.skillCost.length, ...b.skillCost);
+  if (b.lives) Object.assign(D.rules, b.lives);
+}
+try { applyBal(META.bal); } catch (e) { console.warn('bal', e); }
 const EC = D.economy, CU = '<i class="cn cu"></i>', AU = '<i class="cn au"></i>';
 const saveMeta = () => { try { localStorage.setItem('tropa-meta', JSON.stringify(META)); } catch (e) {} try { walletUI(); } catch (e) {} };
 const upL = id => META.up[id] || 0;
@@ -84,6 +106,26 @@ const GEM = [
   {shape: 'M24 4A20 20 0 1 1 23.99 4Z', mark: 'M11 22q3.25-4 6.5 0t6.5 0 6.5 0 6.5 0M11 29q3.25-4 6.5 0t6.5 0 6.5 0 6.5 0'}, // Вода: жемчужина
   {shape: 'M24 2.5L30.5 17L46 18.5L34.2 29L37.5 44.5L24 36.5L10.5 44.5L13.8 29L2 18.5L17.5 17Z', mark: 'M24 13l3 7 7.5.7-5.6 5 1.6 7.3L24 29.3 17.5 33l1.6-7.3-5.6-5 7.5-.7z'} // Звезда: звезда-топаз
 ];
+/* Иконки вместо слов: умения героев, бустеры, Стихийный след. */
+const ICO = {
+  arrow: 'M4 20L20 4M20 4h-6M20 4v6M7 20l-3 0 0-3',
+  shield: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z',
+  spark: 'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3',
+  heart: 'M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.5-7 10-7 10z',
+  hourglass: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
+  sword: 'M20 4L9 15M20 4v5M20 4h-5M6.5 12.5l5 5M4 20l3.5-3.5',
+  torch: 'M10 21h4l1-9H9zM12 12c-3-2-2-6 0-9 2 3 3 7 0 9',
+  banner: 'M6 21V3M6 4h12l-3 4 3 4H6',
+  elixir: 'M10 3h4M11 3v5l-5 9a3 3 0 003 4h6a3 3 0 003-4l-5-9V3M7.5 15h9',
+  hammer: 'M5 20l8-8M10 6l3-3 7 7-3 3zM13 9l-2 2',
+  staff: 'M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h8',
+  breath: 'M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.5-7 10-7 10zM12 9v6M9 12h6',
+  plus: 'M12 5v14M5 12h14',
+  bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  ice: 'M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17',
+  sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'
+};
+const ico = (k, cls) => `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
 function gem(c, dim) {
   const g = GEM[c];
   return `<svg class="gem" viewBox="0 0 48 48" aria-hidden="true"><path d="${g.shape}" fill="url(#gg${c})" stroke="url(#gr${c})" stroke-width="1.6" stroke-linejoin="round"/>`
@@ -308,7 +350,7 @@ async function play(steps) {
       if (big) shake(s.cascade >= 4 || (s.fx || []).some(f => f.sp === 'star') ? 2 : 1);
       if (s.pop.length) comboPop(s.cascade || 0);
       // Стихийный след спецрун: подпись цветом стихии.
-      (s.elemFx || []).forEach((e, k) => setTimeout(() => floatText(`${D.colors[e.c].name}: ${e.t}`, COL[e.c], false), 120 + k * 160));
+      (s.elemFx || []).forEach((e, k) => setTimeout(() => elemFxShow(e), 120 + k * 160));
       // Сильный шаг (спецруна, комбо, длинный каскад) — короткий стоп-кадр.
       if ((s.fx || []).length >= 2 || (s.fx || []).some(f => f.sp === 'star') || s.cascade >= 4) await hitstop(70);
       await sleep(s.fx && s.fx.length ? 260 : 200);
@@ -385,6 +427,18 @@ function hitFoe(d, wk, c) {
   if (B.shownHp <= 0) setTimeout(() => p.classList.add('dead'), 120);
 }
 
+// Стихийный след: значок стихии и эффект летят туда, где он сработал (герои, враг, отряд).
+const ELEM_ICO = [['bolt', `+${D.rules.spElem ? D.rules.spElem.leafCharge : 2}`], ['ice', '×2'], ['sword', `×${D.rules.spElem ? D.rules.spElem.fireMul : 1.25}`], ['heart', `+${D.rules.spElem ? D.rules.spElem.waterHeal : 8}`], ['hourglass', '+1']];
+function elemFxShow(e) {
+  const [k, v] = ELEM_ICO[e.c] || ['spark', ''];
+  const f = document.createElement('div'); f.className = 'float elemf'; f.style.color = COL[e.c];
+  f.innerHTML = `${gem(e.c)}${ico(k)}<b>${v}</b>`; f.title = `${D.colors[e.c].name}: ${e.t}`;
+  f.style.left = (8 + rand.int(22)) + '%'; f.style.top = (28 + rand.int(14)) + '%'; boardEl.appendChild(f); setTimeout(() => f.remove(), 1100);
+  const pulse = el => { if (!el) return; el.classList.remove('epulse'); void el.offsetWidth; el.style.setProperty('--ec', COL[e.c]); el.classList.add('epulse'); setTimeout(() => el.classList.remove('epulse'), 900); };
+  if (e.c === 0) document.querySelectorAll('.hero .ring').forEach(pulse);
+  if (e.c === 2 || e.c === 4) { const fp = $('fport'); if (fp) { fp.style.setProperty('--ec', COL[e.c]); fp.classList.remove('epulsef'); void fp.offsetWidth; fp.classList.add('epulsef'); setTimeout(() => fp.classList.remove('epulsef'), 900); } }
+  if (e.c === 3) pulse($('partyRow'));
+}
 function floatText(txt, color, big) {
   const f = document.createElement('div'); f.className = 'float' + (big ? ' big' : ''); f.textContent = txt; f.style.color = color || '#fff';
   f.style.left = (30 + rand.int(40)) + '%'; f.style.top = '30%';
@@ -613,11 +667,11 @@ function uiCore() {
     const tag = i === B.L.weak ? '<i class="tag weak">×2</i>' : i === B.L.resist ? '<i class="tag res">×½</i>' : '';
     const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
     const lit = ready && B.status === 'play';
-    const short = i === 0 ? `${Math.round(B.jeffN() * B.jeffA() * B.mult(0))} + помехи` : i === 1 ? `щит + ${B.counterDmg()}` : i === 2 ? `${B.semN()} спецруны` : i === 3 ? `+${B.healAmt()} жизни` : B.run.whisper < 4 ? `+${B.stealN()} хода` : h.short;
+    const short = i === 0 ? `${ico('arrow')}${B.jeffN()}×${Math.round(B.jeffA() * B.mult(0))}` : i === 1 ? `${ico('shield')}${B.nickShield()} ${ico('sword')}${B.counterDmg()}` : i === 2 ? `${ico('spark')}${B.semN()}` : i === 3 ? `${ico('heart')}+${B.healAmt()}` : `${ico('hourglass')}+${B.run.whisper < 4 ? B.stealN() : B.run.whisper >= 7 ? 3 : 1}`;
     return `<button class="hero${lit ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
       <span class="ring"><span class="por">${window.ART && ART[h.art] ? ART[h.art] : `<svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</span><i class="src">${gem(i)}</i></span>
       <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
-      ${lit ? '<span class="go">Нажми!</span>' : `<span class="cnt">${have}/${need}</span>`}
+      ${lit ? '<span class="go">Нажми!</span>' : ''}
       <span class="ab">${short}</span>${tag}</button>`;
   }).join('');
   $('relicBar').style.width = B.relic + '%';
@@ -625,12 +679,12 @@ function uiCore() {
   $('relicTxt').textContent = spent ? 'угасла до следующего боя' : Math.floor(B.relic) + '%';
   $('relicBtn').disabled = spent || B.relic < 100 || busy || B.status !== 'play';
   $('relicBtn').title = runCfg.relic === 'health' ? 'Цена: 25 здоровья отряда' : 'Цена: +1 Шёпот Тени';
-  $('relicSub').textContent = `${R.relicDamage} урона и выжигает Тень`;
+  $('relicSub').innerHTML = `${ico('sword')}${R.relicDamage} ${ico('sun')}`; $('relicSub').title = `${R.relicDamage} урона и выжигает Тень`;
   $('whisper').innerHTML = 'Шёпот Тени ' + Array.from({length: 10}, (_, i) => `<i class="${i < run.whisper ? 'on' : ''}"></i>`).join('');
   $('boost').innerHTML = D.boosters.map(b => {
     const n = run.boost[b.id] || 0, ok = !busy && B.canBoost(b.id);
-    return `<button data-b="${b.id}" class="${hammer && b.id === 'hammer' ? 'on' : ''}" ${ok ? '' : 'disabled'} title="${b.desc}">${b.name} <b>${n}</b></button>`;
-  }).join('') + `<button class="buy" id="buyBtn" title="В игре: покупка за золото">+ бустеры</button>`;
+    return `<button data-b="${b.id}" class="bi${hammer && b.id === 'hammer' ? ' on' : ''}" ${ok ? '' : 'disabled'} title="${b.name}: ${b.desc}" aria-label="${b.name}: ${b.desc}, есть ${n}">${ico(b.id)}<b>${n}</b><small>${b.name}</small></button>`;
+  }).join('') + `<button class="buy bi" id="buyBtn" title="Купить бустеры за золото" aria-label="Купить бустеры">${ico('plus')}<small>купить</small></button>`;
   $('boons').innerHTML = run.boons.map(id => { const b = D.boons.find(x => x.id === id); return `<span title="${b.desc}">${b.name}</span>`; }).join('');
   const st = META.stats;
   $('stats').innerHTML = [['Медные монеты', META.embers], ['Походов начато', st.runs], ['Побед в боях', st.levels], ['Лучший Поход, боёв', st.best], ['Бустеров использовано', st.boosters], ['«Покупок» бустеров', st.bought], ['Пробуждений Реликвии', st.relic]].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
@@ -1483,11 +1537,18 @@ on('tAch', 'click', () => achPage());
 // Лавка и навыки на титульном экране (в старом закэшированном index.html кнопок нет — добавляем сами).
 if ($('titleScr') && !$('tShop')) { const r = document.createElement('div'); r.className = 'trow'; r.innerHTML = '<button id="tSkills">🐾 Навыки</button><button id="tShop"><i class="cn au"></i> Лавка</button>'; ($('tAch') && $('tAch').parentNode ? $('tAch').parentNode.after(r) : null); }
 on('tSkills', 'click', () => skills());
+// Редактор баланса живёт в balance.js: подгружаем его при первом открытии (старый закэшированный index.html его не знает).
+window.__bal = {D, get META() { return META; }, saveMeta, applyBal, BAL_BASE, BAL_TRACKS, BAL_FIELDS, balSnap, toast: h => toast(h), $};
+function openBalance() {
+  if (window.BalanceEditor) return window.BalanceEditor.open();
+  const sc = document.createElement('script'); sc.src = 'balance.js?v=' + Date.now(); sc.onload = () => window.BalanceEditor.open(); document.body.appendChild(sc);
+}
 on('tShop', 'click', () => shop());
 on('tSet', 'click', () => {
   modal('Настройки', '', 'Звук, лаборатория механик для плейтеста и журнал боёв.', [
     {html: `<b>Звук: ${META.sound === false ? 'выключен' : 'включён'}</b>нажмите, чтобы переключить`, fn: () => { $('sndBtn').click(); $('tSet').click(); }},
     {html: '<b>Журнал боёв</b>самые скучные уровни по вашим боям', fn: () => { closeModal(); logPage(); }},
+    {html: '<b>Редактор баланса</b>кривая сложности и цены: меняйте, проверяйте ботом', fn: () => { closeModal(); openBalance(); }},
     {html: '<b>Лаборатория механик</b>варианты правил и прогон бота', fn: () => { closeModal(); closeTitle(); if (!B) startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1)); setTab(true); }}
   ], {label: 'Готово', fn: closeModal});
 });
