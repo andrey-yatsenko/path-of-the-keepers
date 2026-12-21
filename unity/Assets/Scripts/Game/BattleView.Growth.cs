@@ -66,10 +66,10 @@ namespace Keepers.Game
         /// <summary>Кнопка «Герои» в углу карты: ведёт в навыки отряда.</summary>
         void HeroesButton(RectTransform c)
         {
-            var im = Ui.Kit("Heroes", c, "btn_wood", 110); im.rectTransform.Place(0.02f, 0.855f, 0.34f, 0.91f); // под строкой ресурсов: внизу карты — табличка главы
+            var im = Ui.Kit("Heroes", c, "btn_wood", 96); im.rectTransform.Place(0.02f, 0.858f, 0.27f, 0.906f); // под строкой ресурсов: внизу карты — табличка главы
             Clickable(im, () => { sfx.Play("click"); Skills(() => MapScreen()); });
-            var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, "Icons/paw", Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.17f, 0.5f, 64);
-            var l = Ui.Label("T", im.transform, Loc.T("ui.heroes"), 40, Cream, TextAnchor.MiddleLeft).Shade(3); l.fontStyle = FontStyle.Bold; l.rectTransform.Place(0.3f, 0.12f, 0.92f, 0.88f);
+            var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, "Icons/paw", Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.2f, 0.5f, 56);
+            var l = Ui.Label("T", im.transform, Loc.T("ui.heroes"), 40, Cream, TextAnchor.MiddleLeft).Shade(3); l.fontStyle = FontStyle.Bold; l.rectTransform.Place(0.37f, 0.12f, 0.94f, 0.88f);
             SkillBadge(im);
         }
 
