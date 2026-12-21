@@ -57,7 +57,7 @@ namespace Keepers.Game
             }
         }
 
-        sealed class BoostBtn { public Button button; public Image icon, frame; public Text count, name; }
+        sealed class BoostBtn { public Button button; public Image icon, frame; public Text count, name; public RectTransform rt; }
 
         Canvas canvas; RectTransform safe, root, topCol, botCol, boardFrame, heroRow, foeBody, foeChips, noteLayer; Rect lastSafe;
         Image bg, foeFace, foeRing, foeWhite, foeDanger, relicIcon, relicGlow;
@@ -164,6 +164,9 @@ namespace Keepers.Game
             if (edge != botEdge) { botEdge = edge; heroRow.Place(0.03f, bare ? 0.015f : 0.088f, 0.97f, bare ? 0.14f : 0.213f); lastSafe = default; FitSafeArea(); }
             relicBar.Set((float)(b.relic / 100));
             relicText.text = b.RelicSpent() ? Loc.T("ui.relic.spent") : b.relic >= 100 ? Loc.T("ui.relic.ready") : Loc.T("ui.relic", (int)b.relic);
+            // Без реликвии бустеры стоят по центру ряда, а не жмутся вправо.
+            float bx = L.relic != false ? 0.372f : (1 - boosts.Count * 0.12f + 0.006f) / 2; int bi = 0;
+            foreach (var kv in boosts) { float x0 = bx + bi++ * 0.12f; kv.Value.rt.Place(x0, 0.008f, x0 + 0.114f, 0.079f); }
             foreach (var kv in boosts)
             {
                 kv.Value.button.gameObject.SetActive(L.boosters != false);
@@ -299,7 +302,7 @@ namespace Keepers.Game
             {
                 var c = Ui.Rect("Chip" + i, foeChips); var le = c.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 66;
                 var im = Ui.Img("I", c, Color.white); im.preserveAspect = true; var ir = im.rectTransform; ir.anchorMin = ir.anchorMax = new Vector2(0, 0.5f); ir.pivot = new Vector2(0, 0.5f); ir.sizeDelta = Vector2.one * 66; ir.anchoredPosition = Vector2.zero;
-                var t = Ui.Label("T", c, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); t.fontStyle = FontStyle.Bold; t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(76, 0);
+                var t = Ui.Label("T", c, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); t.fontStyle = FontStyle.Bold; t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(76, 0);
                 chips.Add((c, im, t));
             }
             foeBar = new Bar("Hp", foe.transform, new Color(0.8f, 0.24f, 0.15f), new Color(1, 0.85f, 0.6f), 55); foeBar.root.rectTransform.Place(0.25f, 0.12f, 0.965f, 0.37f);
@@ -378,7 +381,7 @@ namespace Keepers.Game
             {
                 string id = ids[i]; var def = Db.D.Boosters.FirstOrDefault(x => x.id == id); if (def == null) continue;
                 var p = Ui.Kit("Boost_" + id, botCol, "btn_wood", 100); p.rectTransform.Place(0.372f + i * 0.12f, 0.008f, 0.372f + i * 0.12f + 0.114f, 0.079f);
-                var x = new BoostBtn { button = Clickable(p, () => UseBooster(id)), frame = p.Frame(Line) };
+                var x = new BoostBtn { button = Clickable(p, () => UseBooster(id)), frame = p.Frame(Line), rt = p.rectTransform };
                 x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.46f, 0.5f, 96);
                 // Название не влезало крупным шрифтом: остался только значок, имя видно в окне бустера.
                 x.name = Ui.Label("Name", p.transform, def.name, 23, Cream); x.name.gameObject.SetActive(false);
