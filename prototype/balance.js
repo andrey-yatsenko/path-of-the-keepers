@@ -90,15 +90,15 @@
     const cls = (i) => r[i] == null ? '' : Math.abs(r[i] - L[i].target) <= 5 ? 'ok' : r[i] < L[i].target ? 'lo' : 'hi';
     const inp = (i, f) => `<input type="number" inputmode="numeric" data-i="${i}" data-f="${f}" value="${L[i][f]}" class="${L[i][f] !== base(track, i, f) ? 'chg' : ''}" aria-label="${f} уровня ${i + 1}">`;
     return `<div class="row">${BAL_TRACKS.map(t => `<button data-tr="${t}" class="${t === track ? 'on' : ''}">${((D.chapters || []).find(c => c.id === t) || {title: t}).title.split(':')[0]}</button>`).join('')}</div>
-      <p class="hint">Жёлтая линия — цель: сколько % боёв выигрывает новичок. Тяните точки вверх (легче) или вниз (труднее). Столбики — результат бота-новичка: зелёный попал в цель (±5), красный труднее цели, синий легче.</p>
+      <p class="hint">Жёлтая линия — цель: сколько % боёв выигрывает новичок с навыками, на которые ему к этому уровню хватило меди. Тяните точки вверх (легче) или вниз (труднее). Столбики — результат бота-новичка: зелёный попал в цель (±5), красный труднее цели, синий легче.</p>
       ${chart()}
       <div class="mult">Вся глава: <button data-a="all-" ${busy ? 'disabled' : ''}>труднее −5%</button><button data-a="all+" ${busy ? 'disabled' : ''}>легче +5%</button></div>
       <div class="row"><button data-a="check" ${busy ? 'disabled' : ''}>Проверить ботом</button><button data-a="tune" class="on" ${busy ? 'disabled' : ''}>Подогнать под цель</button><button data-a="reset-ch" ${busy ? 'disabled' : ''}>Сбросить главу</button></div>
       <div class="prog" id="balProg"></div>
       <div class="tw"><table><thead><tr><th>#</th><th>Враг</th><th>Цель %</th><th>Бот %</th><th>Здоровье</th><th>Ходы</th><th>Урон</th><th>Удар, ходов</th><th>Медь</th></tr></thead><tbody>
-      ${L.map((l, i) => `<tr><td title="${l.name}">${l.goal === 'flies' ? '✦' : ''}${i + 1}</td><td class="nm" title="${l.name}">${l.goal === 'flies' ? '✦ ' : ''}${l.name}</td><td>${inp(i, 'target')}</td><td class="bot ${cls(i)}">${r[i] != null ? r[i] : '—'}</td><td>${inp(i, 'hp')}</td><td>${inp(i, 'moves')}</td><td>${inp(i, 'dmg')}</td><td>${inp(i, 'every')}</td><td>${inp(i, 'embers')}</td></tr>`).join('')}
+      ${L.map((l, i) => `<tr><td title="${l.name}">${l.goal ? '✦' : ''}${i + 1}</td><td class="nm" title="${l.name}">${l.goal ? '✦ ' : ''}${l.name}</td><td>${inp(i, 'target')}</td><td class="bot ${cls(i)}">${r[i] != null ? r[i] : '—'}</td><td>${inp(i, 'hp')}</td><td>${inp(i, 'moves')}</td><td>${inp(i, 'dmg')}</td><td>${inp(i, 'every')}</td><td>${inp(i, 'embers')}</td></tr>`).join('')}
       </tbody></table></div>
-      <p class="hint">✦ — уровень со светлячками: там подгонка меняет число ходов, а не здоровье. Изменения сразу действуют в игре и хранятся в этом браузере.</p>`;
+      <p class="hint">✦ — уровень с целью на доске (светлячки, лёд, Тень): там подгонка меняет число ходов, а не здоровье. Изменения сразу действуют в игре и хранятся в этом браузере.</p>`;
   }
 
   // Перетаскивание точек цели на графике: двигаем точку и линию прямо в SVG, таблицу обновляем, когда палец отпущен.
@@ -120,7 +120,7 @@
   const prog = t => { const p = el.querySelector('#balProg'); if (p) p.textContent = t; };
   // Один уровень ботом-новичком: % побед.
   async function simLevel(i, n, seed) {
-    const res = C.simulateChapter(track, n, seed, {novice: true, only: [i]});
+    const res = C.simulateChapter(track, n, seed, {novice: true, power: true, only: [i]});
     await tick(); return Math.round(res[i].rate * 100);
   }
   async function check() {
@@ -128,7 +128,7 @@
     for (let i = 0; i < lv().length; i++) { prog(`Бот играет уровень ${i + 1} из ${lv().length}…`); bot[track][i] = await simLevel(i, N_CHECK, 11); render(); }
     busy = false; prog(`Готово: по ${N_CHECK} боёв на уровень. Разброс ±7%, для точности нажмите ещё раз.`); render(true);
   }
-  // Подгонка: как /tmp/tune.js — здоровье (или ходы у светлячков) двигаем пропорционально промаху.
+  // Подгонка: как /tmp/tune.js — здоровье (или ходы у уровней с целью) двигаем пропорционально промаху.
   async function tune() {
     busy = true; render(); bot[track] = bot[track] || [];
     for (let it = 0; it < TUNE_IT; it++) {
@@ -137,7 +137,7 @@
         const r = await simLevel(i, N_TUNE, 11 + it * 7); bot[track][i] = r;
         const d = (r - L.target) / 100;
         if (Math.abs(d) < 0.04 || (track === 'chapter1' && i < 2)) continue;
-        if (L.goal === 'flies') L.moves = Math.max(8, L.moves + (d > 0 ? -1 : 1));
+        if (L.goal) L.moves = Math.max(8, L.moves + (d > 0 ? -1 : 1));
         else { const f = Math.max(0.86, Math.min(1.14, 1 + d * 0.9)); L.hp = Math.max(10, Math.round(L.hp * f / 5) * 5); }
       }
       render();
@@ -153,7 +153,7 @@
     return `<p class="hint">Цены сразу действуют в игре. Медь — мягкая валюта (за игру), золото — жёсткая (достижения и покупки).</p>
       <div class="grp"><h3>Золото: что сколько стоит</h3>
         ${f('Пополнить жизни', 'price.lives', E.price.lives, B.price.lives)}${f('+5 ходов (почти победа)', 'price.moves', E.price.moves, B.price.moves)}
-        ${f('Второе дыхание', 'price.breath', E.price.breath, B.price.breath)}${f('Бустер', 'price.booster', E.price.booster, B.price.booster)}
+        ${f('Второе дыхание', 'price.breath', E.price.breath, B.price.breath)}${f('+1 жизнь', 'price.life', E.price.life, B.price.life)}${f('Бустер (в меди)', 'price.boosterCu', E.price.boosterCu, B.price.boosterCu)}
         ${f('Золото на старте', 'startGems', E.startGems, B.startGems)}</div>
       <div class="grp"><h3>Навыки отряда (медь)</h3>${D.skillCost.map((c, i) => f(`Навык ${i + 1}`, 'skill.' + i, c, BAL_BASE.skillCost[i])).join('')}</div>
       <div class="grp"><h3>Обмен золота на медь</h3>${E.exchange.map((x, i) => f(`Вариант ${i + 1}: золото`, `ex.${i}.gems`, x.gems, B.exchange[i] && B.exchange[i].gems) + f(`Вариант ${i + 1}: даёт меди`, `ex.${i}.embers`, x.embers, B.exchange[i] && B.exchange[i].embers)).join('')}</div>

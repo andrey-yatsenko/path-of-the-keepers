@@ -55,7 +55,7 @@
       this.cnt = {row: 0, bomb: 0, falcon: 0, star: 0, ice: 0, weak: 0, heroes: [], relic: 0}; this.free = false; this.fresh = true;
       this.spreadT = 0; this.touched = false; this.status = 'play'; this.reason = '';
       // Глава 2: броня врага (ходов осталось), светлячки (сколько спасено и сколько уже вышло на доску).
-      this.armorT = 0; this.fliesGot = 0; this.fliesOut = 0; this.heal = 0; this.booms = [];
+      this.armorT = 0; this.tele = null; this.vulnT = 0; this.strikes = 0; this.fliesGot = 0; this.fliesOut = 0; this.heal = 0; this.booms = [];
       this.charge = DATA.heroes.map((h, i) => this.has('songs') ? Math.ceil(this.need(i) * 0.4) : i === 2 && this.sk(2) >= 3 ? Math.ceil(this.need(i) * 0.5) : 0);
       this.fill();
     }
@@ -68,21 +68,28 @@
     jeffA() { return this.sk(0) >= 2 ? 8 : 6; }
     nickShield() { return this.sk(1) >= 2 ? 3 : 2; }
     semN() { return R.semSpecials + (this.sk(2) >= 1 ? 1 : 0) + (this.sk(2) >= 2 ? 1 : 0); }
+    // На уровне «выжечь Тень» навык «Очищение» не решает уровень одним нажатием.
+    burnN() { return this.sk(3) >= 3 ? (this.L.goal === 'shadow' ? 6 : 99) : 4; }
     healAmt() { return this.sk(3) >= 1 ? 40 : 30; }
     stealN() { return this.sk(4) >= 1 ? 3 : 2; }
     need(i) { return Math.round(DATA.heroes[i].need * (1 - 0.1 * (this.up.train || 0))); }
     tile(c, sp) { return {id: this.nextId++, c, sp: sp || null}; }
-    inside(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H; }
+    inGrid(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H; }
+    // Дыра в доске (L.map, символ '#'): клетки там нет, руны проваливаются сквозь неё, луч Стрелы пролетает над ней.
+    isHole(x, y) { return !!this.L.map && this.L.map[y][x] === '#'; }
+    inside(x, y) { return this.inGrid(x, y) && !this.isHole(x, y); }
 
     fill() {
       const {W, H} = this;
       this.board = []; this.shadow = []; this.web = [];
       for (let y = 0; y < H; y++) { this.board.push(Array(W).fill(null)); this.shadow.push(Array(W).fill(false)); this.web.push(Array(W).fill(0)); }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (this.isHole(x, y)) continue;
         let c;
-        do { c = this.rand.int(5); } while ((x > 1 && this.board[y][x - 1].c === c && this.board[y][x - 2].c === c) || (y > 1 && this.board[y - 1][x].c === c && this.board[y - 2][x].c === c) || (x > 0 && y > 0 && this.board[y][x - 1].c === c && this.board[y - 1][x].c === c && this.board[y - 1][x - 1].c === c));
+        do { c = this.rand.int(5); } while ((x > 1 && this.board[y][x - 1]?.c === c && this.board[y][x - 2]?.c === c) || (y > 1 && this.board[y - 1][x]?.c === c && this.board[y - 2][x]?.c === c) || (x > 0 && y > 0 && this.board[y][x - 1]?.c === c && this.board[y - 1][x]?.c === c && this.board[y - 1][x - 1]?.c === c));
         this.board[y][x] = this.tile(c);
       }
+      this.placeMap();
       for (let i = 0; i < this.L.shadow + this.run.whisper; i++) this.addShadow();
       for (let i = 0; i < (this.L.ice || 0); i++) this.freeze(this.L.iceLayers || 1);
       const L = this.L;
@@ -97,6 +104,26 @@
       (this.L.preset || []).forEach(sp => this.placeSpecial(sp));
       if (this.has('dust')) this.placeSpecial('star');
       if (!this.hasMove()) this.shuffle();
+      this.goalMax = this.goalLeft();
+    }
+
+    // Помехи, расставленные на карте уровня руками: i и I — лёд в 1 и 2 слоя, s — Тень, r — валун, w — паутина.
+    placeMap() {
+      if (!this.L.map) return;
+      this.eachTile((t, x, y) => {
+        const m = this.L.map[y][x];
+        if (m === 'i') t.ice = 1;
+        if (m === 'I') t.ice = 2;
+        if (m === 's') this.shadow[y][x] = true;
+        if (m === 'w') this.web[y][x] = 1;
+        if (m === 'r') this.board[y][x] = {id: this.nextId++, c: -1, sp: null, rock: this.L.rockHp || 2};
+      });
+    }
+
+    /* ----- Цели уровня: flies — светлячки, ice — разбить весь лёд, shadow — выжечь всю Тень. Без goal — победить врага. ----- */
+    goalLeft() {
+      const g = this.L.goal;
+      return g === 'flies' ? this.L.flies - this.fliesGot : g === 'ice' ? this.iceCount() : g === 'shadow' ? this.shadowCount() : Math.max(0, this.foeHp);
     }
 
     snapshot(spawn) {
@@ -106,7 +133,7 @@
     /* ----- Тень ----- */
     addShadow() {
       const free = [];
-      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (!this.shadow[y][x] && this.board[y][x].sp !== 'star') free.push([x, y]);
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.board[y][x] && !this.shadow[y][x] && this.board[y][x].sp !== 'star') free.push([x, y]);
       if (!free.length) return;
       const [x, y] = this.rand.pick(free); this.shadow[y][x] = true;
     }
@@ -177,16 +204,17 @@
       let n = Math.min((L.fliesAt || 2) - this.count('fly'), L.flies - this.fliesOut);
       while (n-- > 0) { if (!this.placeObj({fly: true}, start ? [0, 1] : [0])) break; this.fliesOut++; }
     }
+    isBottom(x, y) { for (let k = y + 1; k < this.H; k++) if (this.inside(x, k)) return false; return true; }
     // Светлячок спасён, когда опустился в нижний ряд или сел на валун или котёл.
     collectFlies() {
       let got = 0;
       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
         const t = this.board[y][x];
-        if (t && t.fly && (y === this.H - 1 || this.board[y + 1][x]?.rock || this.board[y + 1][x]?.pot)) { this.board[y][x] = null; got++; }
+        if (t && t.fly && (this.isBottom(x, y) || this.board[y + 1][x]?.rock || this.board[y + 1][x]?.pot)) { this.board[y][x] = null; got++; }
       }
       this.fliesGot += got; return got;
     }
-    done() { return this.L.goal === 'flies' ? this.fliesGot >= this.L.flies : this.foeHp <= 0; }
+    done() { return this.goalLeft() <= 0; }
 
     shadowCount() { return this.shadow.flat().filter(Boolean).length; }
 
@@ -277,7 +305,7 @@
           // Луч летит в обе стороны и застревает в первой паутине (она рвётся).
           const [ux, uy] = t.sp === 'row' ? [1, 0] : [0, 1];
           const ext = [0, 0];
-          for (const s of [1, -1]) for (let k = 1; ; k++) { const nx = x + ux * k * s, ny = y + uy * k * s; if (!this.inside(nx, ny)) break; q.push([nx, ny]); ext[s > 0 ? 1 : 0] = k; if (this.web[ny][nx]) break; }
+          for (const s of [1, -1]) for (let k = 1; ; k++) { const nx = x + ux * k * s, ny = y + uy * k * s; if (!this.inGrid(nx, ny)) break; q.push([nx, ny]); ext[s > 0 ? 1 : 0] = k; if (this.web[ny][nx]) break; }
           // Для анимации: докуда долетел луч (a — назад, b — вперёд по оси).
           Object.assign(this.fx.at(-1), {a: (t.sp === 'row' ? x : y) - ext[0], b: (t.sp === 'row' ? x : y) + ext[1]});
         }
@@ -301,7 +329,9 @@
       const far = ([a, b]) => Math.abs(a - x) + Math.abs(b - y) > 1 && !(taken && taken.has(a + ',' + b));
       const all = []; this.eachTile((t, a, b) => all.push([a, b]));
       const pick = arr => arr.length ? this.rand.pick(arr) : null;
-      return pick(all.filter(c => far(c) && (this.board[c[1]][c[0]].pot || this.board[c[1]][c[0]].heart || this.board[c[1]][c[0]].mine)))
+      return (this.L.goal === 'ice' && pick(all.filter(c => far(c) && this.frozen(c[0], c[1]))))
+        || (this.L.goal === 'shadow' && pick(all.filter(c => far(c) && this.shadow[c[1]][c[0]])))
+        || pick(all.filter(c => far(c) && (this.board[c[1]][c[0]].pot || this.board[c[1]][c[0]].heart || this.board[c[1]][c[0]].mine)))
         || pick(all.filter(c => far(c) && this.hard(c[0], c[1])))
         || pick(all.filter(c => far(c) && this.shadow[c[1]][c[0]]))
         || pick(all.filter(c => far(c) && this.L.weak != null && this.board[c[1]][c[0]].c === this.L.weak && !this.board[c[1]][c[0]].sp))
@@ -313,7 +343,7 @@
       const out = [];
       for (let k = 0; ; k++) {
         const cx = x + dx * k, cy = y + dy * k;
-        if (!this.inside(cx, cy)) break;
+        if (!this.inGrid(cx, cy)) break;
         for (let p = -1; p <= 1; p++) out.push(dy ? [cx + p, cy] : [cx, cy + p]);
       }
       return out.filter(([a, b]) => this.inside(a, b));
@@ -325,15 +355,16 @@
       const spawn = {};
       for (let x = 0; x < this.W; x++) {
         // Столбец режется льдом на отрезки. Вмёрзшая руна стоит на месте,
-        // под ней новые руны выходят из льда, над ней ложатся на лёд.
-        let bottom = this.H - 1;
+        // под ней новые руны выходят из льда, над ней ложатся на лёд. Дыры доски в столбец не входят (ys — его клетки сверху вниз).
+        const ys = []; for (let y = 0; y < this.H; y++) if (!this.isHole(x, y)) ys.push(y);
+        let bottom = ys.length - 1;
         while (bottom >= 0) {
           let top = bottom;
-          while (top > 0 && !this.fixed(x, top - 1)) top--;
+          while (top > 0 && !this.fixed(x, ys[top - 1])) top--;
           let write = bottom;
-          for (let y = bottom; y >= top; y--) if (this.board[y][x]) { const t = this.board[y][x]; this.board[y][x] = null; this.board[write][x] = t; write--; }
-          let k = 1; const from = top === 0 ? 0 : top - 1;
-          for (let y = write; y >= top; y--) { const t = this.tile(this.rand.int(5)); this.board[y][x] = t; spawn[t.id] = top === 0 ? -k : from; k++; }
+          for (let i = bottom; i >= top; i--) if (this.board[ys[i]][x]) { const t = this.board[ys[i]][x]; this.board[ys[i]][x] = null; this.board[ys[write]][x] = t; write--; }
+          let k = 1;
+          for (let i = write; i >= top; i--) { const t = this.tile(this.rand.int(5)); this.board[ys[i]][x] = t; spawn[t.id] = top === 0 ? ys[0] - k : ys[top - 1]; k++; }
           bottom = top - 2;   // перепрыгиваем вмёрзшую руну
         }
       }
@@ -344,7 +375,7 @@
 
     hasMove() {
       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
-        if (this.shadow[y][x] || this.fixed(x, y)) continue;
+        if (!this.board[y][x] || this.shadow[y][x] || this.fixed(x, y)) continue;
         if (this.board[y][x].sp && this.board[y][x].sp !== 'used' && (this.spMode !== 'cc' || this.board[y][x].sp === 'star')) return true;
         for (const [dx, dy] of [[1, 0], [0, 1]]) {
           const nx = x + dx, ny = y + dy;
@@ -379,10 +410,12 @@
       const steps = [];
       let cascade = 0;
       for (;;) {
-        let base, specials = [], matched = [];
+        let base, specials = [], matched = [], combo = false;
         if (first) {
           // Совпадения, собранные тем же свайпом, исчезают вместе со спецруной, как в Candy Crush.
           base = first; first = null;
+          // Звёздный Свет и пары спецрун к этому шагу уже помечены 'used': они тоже считаются ударом спецруны.
+          combo = base.some(([x, y]) => this.board[y][x]?.sp === 'used');
           if (extra) { specials = extra.specials; matched = extra.matched; }
         }
         else {
@@ -399,6 +432,8 @@
         const elems = R.spElem ? [...new Set((this.fx || []).filter(f => f.sp !== 'star' && f.sp !== 'jeff' && f.c >= 0).map(f => f.c))] : [];
         const stone = elems.includes(1);
         const pop = cells.map(([x, y]) => this.board[y][x].id);
+        // Спецруна задела отмеченный ряд: замах босса сбит, он оглушён.
+        const broke = this.tele && (fired || combo) && cells.some(([x, y]) => this.tele.some(([a, b]) => a === x && b === y));
         const keep = new Set(specials.map(s => s.x + ',' + s.y));
         let dmg = 0, wk = 0, burned = 0;
         const cracked = [], inCells = new Set(cells.map(([x, y]) => x + ',' + y));
@@ -451,6 +486,8 @@
           if (c === 3) { const h = Math.min(E.waterHeal, this.maxP - this.party); this.party += h; elemFx.push({c, t: `+${E.waterHeal} здоровья`}); }
           if (c === 4 && this.L.dmg) { this.timer += E.starTimer; elemFx.push({c, t: `враг теряет ход`}); }
         });
+        if (this.vulnT > 0) { dmg *= R.vulnMul; wk *= R.vulnMul; }
+        if (broke) this.breakTele(msgs);
         this.cnt.weak += wk;
         if (!this.relicSpent()) this.relic = Math.min(100, this.relic + ((cascade > 1 ? R.relicPerCascade : 0) + specials.length * R.relicPerSpecialMade + fired * R.relicPerSpecialFired) * (this.has('bond') ? 1.5 : 1));
         cells.forEach(([x, y]) => { if (!keep.has(x + ',' + y)) this.board[y][x] = null; });
@@ -598,7 +635,8 @@
 
     endTurn(msgs) {
       const L = this.L;
-      this.strike = null; this.heal = 0; this.booms = [];
+      this.strike = null; this.heal = 0; this.booms = []; this.turns = (this.turns || 0) + 1;
+      if (this.woundedN()) this.woundTurns = (this.woundTurns || 0) + 1;
       if (this.checkEnd()) return;
       // Крысиные мины: каждый ход таймер −1, на нуле взрыв бьёт отряд.
       let boom = 0;
@@ -608,29 +646,34 @@
       const pots = this.count('pot');
       if (pots && this.foeHp < this.foeMax) { const h = Math.min(this.foeMax - this.foeHp, pots * (L.potHeal || 6)); this.foeHp += h; this.heal = h; msgs.push(`Котёл булькает: враг <em>лечится на ${h}</em>.`); }
       if (this.armorT > 0) this.armorT--;
+      if (this.vulnT > 0) this.vulnT--;
       // Корни растут каждые rootEvery ходов, пока цело Сердце древня.
       if (this.count('heart') && L.rootEvery && (this.rootT = (this.rootT || 0) + 1) >= L.rootEvery) { this.rootT = 0; if (this.growRoot()) msgs.push('Корни ползут дальше.'); }
       if (this.checkEnd()) return;
       this.timer--;
       if (this.timer <= 0) {
-        this.timer = L.every;
+        this.timer = L.every; this.strikes++;
+        const big = !!this.tele;
         // Для анимации: что сделал враг этим ударом.
         const prev = this.strike;
-        this.strike = {dmg: prev ? prev.dmg : 0, blocked: false};
+        this.strike = {dmg: prev ? prev.dmg : 0, blocked: false, big};
         if (this.shield) {
           this.shield--; this.strike.blocked = !prev;
           const c = this.counterDmg(); this.foeHp -= c; this.strike.counter = c;
           msgs.push(`${L.name} бьёт, но <em>щит Ника</em> держит удар, и Ник бьёт в ответ: <em>${c} урона</em>.`);
         }
-        else if (L.dmg) { const d = Math.round(L.dmg * (this.has('skin') ? 0.75 : 1)); this.party -= d; this.strike.dmg += d; msgs.push(`${L.name} наносит ${d} урона.`); }
-        if (L.armor) { this.armorT = L.armor; msgs.push(`${L.name} <em>закрывается бронёй</em>: ${L.armor} хода её пробивает только слабость.`); }
+        else if (L.dmg) { const d = Math.round(L.dmg * (big ? R.bigDmg : 1) * (this.has('skin') ? 0.75 : 1)); this.party -= d; this.strike.dmg += d; msgs.push(`${L.name} наносит ${d} урона.`); }
+        if (big) this.landBig(msgs);
+        else if (L.armor) { this.armorT = L.armor; msgs.push(`${L.name} <em>закрывается бронёй</em>: ${L.armor} хода её пробивает только слабость.`); }
         for (let i = 0; i < (L.mineOnStrike || 0); i++) if (this.placeMine() && i === 0) msgs.push('Крыса-сапёр <em>подкладывает мину</em>.');
         for (let i = 0; i < (L.webOnStrike || 0); i++) if (this.addWeb() && i === 0) msgs.push(`${L.name} <em>плетёт паутину</em>.`);
         for (let i = 0; i < (L.bones || 0); i++) if (this.placeObj({bone: 1}) && i === 0) msgs.push(`${L.name} <em>поднимает кости</em>: руны мертвеют.`);
         if (L.boss) this.addShadow();
+        for (let i = 0; i < (L.shadowOnStrike || 0); i++) { this.addShadow(); if (i === 0) msgs.push(`${L.name} <em>напускает Тень</em>.`); }
         for (let i = 0; i < (L.freeze || 0); i++) { const c = this.freeze(1); if (c && i === 0) msgs.push(`${L.name} <em>сковывает руну льдом.</em>`); }
       }
       this.phaseCheck(msgs);
+      this.aimBig(msgs);
       if (this.L.spread === false) { /* Тень на этом уровне не растёт */ }
       else if (this.touched) this.spreadT = 0;
       else if (++this.spreadT >= this.cfg.spread) {
@@ -639,6 +682,36 @@
       }
       if (this.checkEnd()) return;
       if (!this.hasMove()) { this.shuffle(); msgs.push('Руны перемешались: ходов не осталось.'); }
+    }
+
+    /* ----- Большой удар босса (L.big): за 2 хода отмечает ряд или столбец. Спецруна, задевшая отметку, сбивает замах:
+       удара нет, босс оглушён на R.vulnBreak хода и получает урон ×R.vulnMul. Если удар прошёл, окно короче: R.vulnHit. ----- */
+    bigNext() { return !!this.L.big && this.foeHp <= this.foeMax * R.bigAt && !this.vulnT && this.strikes % (this.foeHp <= this.foeMax * R.rageAt ? 1 : 2) === 0; }
+    aimBig(msgs) {
+      if (this.tele || this.timer > 2 || !this.bigNext()) return;
+      const lines = [];
+      for (let y = 0; y < this.H; y++) lines.push([...Array(this.W).keys()].map(x => [x, y]));
+      for (let x = 0; x < this.W; x++) lines.push([...Array(this.H).keys()].map(y => [x, y]));
+      const ok = lines.map(l => l.filter(([x, y]) => this.inside(x, y))).filter(l => l.filter(([x, y]) => this.plain(this.board[y][x])).length >= 5);
+      if (!ok.length) return;
+      this.tele = this.rand.pick(ok);
+      if (msgs) msgs.push(`${this.L.name} замахивается: <em>заденьте отмеченную линию спецруной</em>, чтобы сбить удар.`);
+    }
+    breakTele(msgs) {
+      this.tele = null; this.broken = (this.broken || 0) + 1; this.strikes++;
+      this.vulnT = R.vulnBreak + 1; this.armorT = 0; this.timer = this.L.every + 1;
+      if (msgs) msgs.push(`Замах сбит! ${this.L.name} <em>оглушён: урон ×${R.vulnMul}</em> на ${R.vulnBreak} хода.`);
+    }
+    landBig(msgs) {
+      const kind = this.L.big.kind;
+      this.tele.forEach(([x, y]) => {
+        const t = this.board[y][x]; if (!this.plain(t) || this.shadow[y][x]) return;
+        if (kind === 'ice') t.ice = 1;
+        if (kind === 'web') this.web[y][x] = 1;
+        if (kind === 'bone' && this.rand() < .6) this.board[y][x] = {id: this.nextId++, c: -1, sp: null, bone: 1};
+      });
+      this.tele = null; this.vulnT = R.vulnHit;
+      msgs.push(`<em>Большой удар!</em> ${this.L.name} открылся: урон ×${R.vulnMul} на ${R.vulnHit} ход.`);
     }
 
     // Поворот босса: на заданной доле жизней он меняет слабость и правила.
@@ -654,7 +727,7 @@
     checkEnd() {
       if (this.done()) { this.status = 'win'; return true; }
       if (this.party <= 0) { this.status = 'lose'; this.reason = 'Отряд выбился из сил.'; return true; }
-      if (this.moves <= 0) { this.status = 'lose'; this.reason = this.L.goal === 'flies' ? 'Ходы закончились, не все светлячки спасены.' : 'Ходы закончились, враг ещё стоит.'; return true; }
+      if (this.moves <= 0) { this.status = 'lose'; this.reason = {flies: 'Ходы закончились, не все светлячки спасены.', ice: 'Ходы закончились, лёд ещё держится.', shadow: 'Ходы закончились, Тень ещё на доске.'}[this.L.goal] || 'Ходы закончились, враг ещё стоит.'; return true; }
       return false;
     }
 
@@ -680,7 +753,15 @@
       return DATA.heroes[i].desc;
     }
 
+    // Раны: каждые 20% потерянного здоровья выводят из строя одного героя, сильных раньше (R.woundOrder).
+    // Джессики в списке нет: лечить можно всегда, и лечение возвращает остальных.
+    woundedN() { return R.woundOrder ? Math.min(R.woundOrder.length, Math.floor((1 - Math.max(0, this.party) / this.maxP) * 5 + 1e-9)) : 0; }
+    wounded(i) { return this.L.heroes !== false && !!R.woundOrder && R.woundOrder.slice(0, this.woundedN()).includes(i); }
+    // Здоровье, при котором герой вернётся в строй.
+    woundHeal(i) { return Math.floor(this.maxP * (1 - (R.woundOrder.indexOf(i) + 1) * 0.2)) + 1; }
+
     useHero(i) {
+      if (this.wounded(i)) return null;
       if (this.status !== 'play' || this.charge[i] < this.need(i) || this.L.heroes === false) return null;
       this.charge[i] = 0;
       if (!this.cnt.heroes.includes(i)) this.cnt.heroes.push(i);
@@ -688,7 +769,7 @@
       if (i === 0) {
         // Джеф — меткий стрелок: каждая стрела бьёт врага и сносит одну помеху на доске
         // (котёл, сердце, мину, лёд, валун, паутину, корни, Тень).
-        const n = this.jeffN(); const a = this.jeffA() * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); }
+        const n = this.jeffN(); const a = this.jeffA() * this.mult(0) * (this.vulnT > 0 ? R.vulnMul : 1); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); }
         const targets = this.jeffTargets(n);
         msgs.push(`Джеф: «${n} стрел — ни одной мимо.» <em>${n * a} урона${this.L.weak === 0 ? ', бьёт по слабости' : ''}${targets.length ? ', стрелы сносят помехи' : ''}.</em>`);
         if (targets.length) { this.fx = targets.map(([x, y]) => ({sp: 'jeff', x, y, c: 0})); steps.push(...this.resolve(targets, null, msgs), ...this.resolve(null, null, msgs)); }
@@ -702,7 +783,7 @@
       }
       if (i === 3) {
         this.party = Math.min(this.maxP, this.party + this.healAmt());
-        let n = 0; const nMax = this.sk(3) >= 3 ? 99 : 4;
+        let n = 0; const nMax = this.burnN();
         for (let y = 0; y < this.H && n < nMax; y++) for (let x = 0; x < this.W && n < nMax; x++) if (this.shadow[y][x]) { this.shadow[y][x] = false; n++; }
         steps.push({pop: [], ...this.snapshot()});
         msgs.push(`Джессика лечит отряд и выжигает ${n} клетки Тени.`);
@@ -779,7 +860,7 @@
       const [x, y] = c;
       this.run.boost.hammer--;
       const msgs = [];
-      if (this.shadow[y][x]) { this.shadow[y][x] = false; msgs.push('Молот гнома раскалывает Тень.'); return {steps: [{pop: [], ...this.snapshot()}], msgs}; }
+      if (this.shadow[y][x]) { this.shadow[y][x] = false; msgs.push('Молот гнома раскалывает Тень.'); this.checkEnd(); return {steps: [{pop: [], ...this.snapshot()}], msgs}; }
       const steps = [...this.resolve([c], null, msgs), ...this.resolve(null, null, msgs)];
       this.checkEnd();
       return {steps, msgs};
@@ -788,7 +869,7 @@
     // Честные «+5 ходов»: только когда ходы кончились, отряд жив и до победы рукой подать. Один раз за бой.
     nearWin() {
       if (this.status !== 'lose' || this.moves > 0 || this.party <= 0 || this.extraUsed) return false;
-      return this.L.goal === 'flies' ? this.L.flies - this.fliesGot <= 1 : this.foeHp <= this.foeMax * R.nearWinPct;
+      return this.L.goal === 'flies' ? this.goalLeft() <= 1 : this.L.goal ? this.goalLeft() <= 2 : this.foeHp <= this.foeMax * R.nearWinPct;
     }
     extraMoves() {
       if (!this.nearWin()) return false;
@@ -835,12 +916,14 @@
           const [x, y] = k.split(',').map(Number);
           const t = b.board[y][x];
           if (t.sp) s += 8;
+          if (b.L.goal === 'ice' && t.ice) s += 4;
           if (t.mine) s += 6 + Math.max(0, 4 - t.mine) * 4;
           if (b.web[y][x]) s += 1;
           s += b.mult(t.c) - 1;
           for (const [dx, dy] of DIRS) if (b.inside(x + dx, y + dy)) {
             const u = b.board[y + dy][x + dx];
             if (b.shadow[y + dy][x + dx] || b.hard(x + dx, y + dy)) s += u && (u.pot || u.heart) ? 5 : 2;
+            if ((b.L.goal === 'shadow' && b.shadow[y + dy][x + dx]) || (b.L.goal === 'ice' && u && u.ice)) s += 4;
           }
           // Светлячки: выгодно расчищать под ними столбец.
           if (b.L.goal === 'flies') for (let yy = 0; yy < y; yy++) if (b.board[yy][x] && b.board[yy][x].fly) s += 5;
@@ -887,7 +970,8 @@
       while (b.status === 'play' && guard++ < 200) {
         for (let i = 0; i < 5; i++) {
           if (b.charge[i] < b.need(i)) continue;
-          if (!novice && i === 3 && b.party > b.maxP * 0.7 && b.shadowCount() < 4) continue;
+          // Лечение приберегают, пока отряд цел (кроме уровней, где Джессика нужна против Тени).
+          if (i === 3 && b.party > b.maxP * (novice ? 0.8 : 0.7) && b.shadowCount() < (b.L.goal === 'shadow' ? 1 : 4)) continue;
           b.useHero(i);
         }
         if (b.status !== 'play') break;
@@ -934,23 +1018,47 @@
     return {n, reached, full: reached[DATA.levels.length] / n, avgWhisper: whisper / n};
   }
 
+  // Ожидаемая сила игрока к уровню: сколько меди он заработал раньше (награды + в среднем R.avgFinale за финал)
+  // и какие навыки на неё купил. Покупает самый дешёвый навык, герои по кругу.
+  function expectedPower(track, level) {
+    let copper = 0;
+    for (const c of DATA.chapters) {
+      const end = c.id === track ? level : DATA[c.id].length;
+      for (let i = 0; i < end; i++) copper += DATA[c.id][i].embers + R.avgFinale;
+      if (c.id === track) break;
+    }
+    const sk = [0, 0, 0, 0, 0], earned = copper;
+    for (;;) {
+      const i = sk.indexOf(Math.min(...sk)), cost = DATA.skillCost[sk[i]];
+      if (cost == null || cost > copper) break;
+      copper -= cost; sk[i]++;
+    }
+    return {earned, sk};
+  }
+
   // Глава: каждый уровень отдельно, без Даров и улучшений.
-  // opt.novice — играет «бот-новичок»; opt.only — список уровней (индексы), остальные пропускаем.
+  // opt.novice — играет «бот-новичок»; opt.only — список уровней (индексы), остальные пропускаем;
+  // opt.power — с навыками, которые игрок скорее всего уже купил, и со здоровьем, с которым он приходит с прошлого уровня;
+  // opt.sk — навыки задать прямо.
   function simulateChapter(track, n, seed, opt = {}) {
     return DATA[track].map((L, level) => {
       if (opt.only && !opt.only.includes(level)) return null;
-      let wins = 0, left = 0;
+      let wins = 0, left = 0, dead = 0, hp = 0, wounds = 0;
+      const sk = opt.sk || (opt.power ? expectedPower(track, level).sk : null);
       for (let k = 0; k < n; k++) {
         const run = newRun({}); run.track = track; run.level = level;
-        const b = new Battle({cfg: {}, run, up: {}, rand: Rng(seed + level * 1000 + k)});
+        if (opt.power && level > 0) run.partyHp = R.avgStartHp;
+        const b = new Battle({cfg: {}, run, up: sk ? {sk} : {}, rand: Rng(seed + level * 1000 + k)});
         if (opt.help) b.giveHelp();
-        if (Bot.playBattle(b, {novice: opt.novice})) { wins++; left += b.moves; }
+        if (Bot.playBattle(b, {novice: opt.novice})) { wins++; left += b.moves; hp += b.party; }
+        else if (b.party <= 0) dead++;
+        wounds += (b.woundTurns || 0) / Math.max(1, b.turns);
       }
-      return {level: level + 1, name: L.name, rate: wins / n, left: wins ? left / wins : 0};
+      return {level: level + 1, name: L.name, rate: wins / n, left: wins ? left / wins : 0, dead: dead / n, hp: wins ? hp / wins : 0, wounds: wounds / n, sk};
     });
   }
 
-  const Core = {Rng, Battle, Bot, newRun, boonChoices, simulateLevel, simulateRuns, simulateChapter, DEFAULT_CFG};
+  const Core = {Rng, Battle, Bot, newRun, boonChoices, simulateLevel, simulateRuns, simulateChapter, expectedPower, DEFAULT_CFG};
   root.Core = Core;
   if (typeof module !== 'undefined') module.exports = Core;
 })(typeof window !== 'undefined' ? window : globalThis);

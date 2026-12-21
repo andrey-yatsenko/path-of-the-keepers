@@ -15,7 +15,8 @@ if (!document.getElementById('webs') || !document.getElementById('titleScr')) {
 const $ = id => document.getElementById(id);
 const COL = D.colors.map(c => c.color);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+const SPEED = 0.85; // все паузы и полёты на 15% короче (в index.html длительности CSS уже умножены)
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms * SPEED));
 const rand = Rng(Date.now());
 const QUIPS = {
   combo: ['Чарльз: «Мур-р, вот это да!»', 'Ник: «Неплохо. Для йорков.»', 'Сем: «Ах, какие искры!»', 'Джеф: «Тяв! Держим строй.»'],
@@ -51,6 +52,10 @@ function applyBal(b) {
   if (Array.isArray(b.skillCost)) D.skillCost.splice(0, D.skillCost.length, ...b.skillCost);
   if (b.lives) Object.assign(D.rules, b.lives);
 }
+// v32: поменялись карты и цели уровней — старые правки уровней из редактора и отметки «карточку уже видел» не подходят.
+if (META.v !== 32) { META.v = 32; META.seen = {}; if (META.bal) delete META.bal.levels; }
+// Бустеры отряда лежат в запасе между уровнями главы; новые покупают за медь.
+if (!META.boost) META.boost = {...D.startBoosters};
 try { applyBal(META.bal); } catch (e) { console.warn('bal', e); }
 const EC = D.economy, CU = '<i class="cn cu"></i>', AU = '<i class="cn au"></i>';
 const saveMeta = () => { try { localStorage.setItem('tropa-meta', JSON.stringify(META)); } catch (e) {} try { walletUI(); } catch (e) {} };
@@ -189,7 +194,7 @@ function render(snap) {
     }
     const fromY = e.dataset.y != null ? +e.dataset.y : (snap.spawn[t.id] ?? y);
     // Чем дальше падает руна, тем дольше летит: так каскад читается глазом.
-    e.style.setProperty('--fall', (0.16 + 0.055 * Math.max(0, y - fromY)).toFixed(3) + 's');
+    e.style.setProperty('--fall', ((0.16 + 0.055 * Math.max(0, y - fromY)) * SPEED).toFixed(3) + 's');
     e.dataset.y = y; e.dataset.x = x; e.dataset.c = t.sp === 'star' ? -1 : t.c;
     e.style.left = (x * 100 / W) + '%';
     e.style.top = (y * 100 / H) + '%';
@@ -336,7 +341,7 @@ async function play(steps) {
       if (s.cracked && s.cracked.length) { const kinds = new Set(s.cracked.map(c => c.kind)); if (kinds.has('web')) sfx('web', {gap: 0}); if (kinds.has('root')) sfx('root', {gap: 0}); if (s.cracked.some(c => c.kind === 'heart' && !c.left)) sfx('heart', {gap: 0}); if (kinds.has('pot')) sfx('bubble', {gap: 0}); }
       if (s.cracked && s.cracked.some(c => c.kind === 'ice' || c.kind === 'rock' || c.kind === 'pot' || c.kind === 'bone' || c.kind === 'heart')) { const k = s.cracked.some(c => c.kind !== 'ice' && c.kind !== 'web' && c.kind !== 'root') ? 'rock' : ''; sfx(k ? (s.cracked.some(c => !c.left) ? 'rockbreak' : 'rockhit') : s.cracked.some(c => !c.left) ? 'ice' : 'icehit'); }
       if (s.flown) { sfx('fly'); toastFly(s.flown); }
-      if (s.dmg > 0 && B.L.goal !== 'flies') strike(s);
+      if (s.dmg > 0 && !B.L.goal) strike(s);
       let orbs = 0;
       s.pop.forEach(id => {
         const e = els.get(id); if (!e) return;
@@ -373,7 +378,7 @@ async function play(steps) {
 }
 
 // Удар по врагу (Swink: снаряд, вспышка, отдача, цифра, полоска HP с «хвостом»).
-const SHOT_MS = 340;
+const SHOT_MS = Math.round(340 * SPEED);
 function strike(s) {
   const counts = {}, tiles = [];
   s.pop.forEach(id => { const e = els.get(id); if (!e) return; const c = +e.dataset.k.split(':')[0]; if (c >= 0 && c < 5) { counts[c] = (counts[c] || 0) + 1; tiles.push([e, c]); } });
@@ -400,7 +405,7 @@ function shot(a, c, big, delay) {
     {duration: SHOT_MS - delay, delay, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'both'}).onfinish = () => o.remove();
 }
 function hitFoe(d, wk, c) {
-  if (d <= 0 || B.L.goal === 'flies') return;
+  if (d <= 0 || B.L.goal) return;
   const weak = wk >= 1, big = weak || d >= 40;
   sfx(big ? 'hitbig' : 'hit', {gap: 60});
   const col = c != null && ELEM[c] ? ELEM[c].colors[0] : weak ? COL[B.L.weak] : '#ffd2a8';
@@ -446,6 +451,36 @@ function floatText(txt, color, big) {
   boardEl.appendChild(f); setTimeout(() => f.remove(), 900);
 }
 
+/* ---------- раны отряда и большой удар босса ---------- */
+// Рана считается по показанному здоровью: герой выбывает в момент, когда до отряда долетел удар.
+let woundSeen = 0;
+function woundedShown(i) { const p = B.party; B.party = B.shownParty ?? p; const w = B.wounded(i); B.party = p; return w; }
+// Мини-портреты на полоске здоровья: у чьей метки полоска кончилась, тот герой ранен.
+function woundMarks() {
+  const bar = $('pbar'); if (!bar || !R.woundOrder) return;
+  let m = $('wmarks'); if (!m) { m = document.createElement('div'); m.id = 'wmarks'; m.className = 'wmarks'; bar.appendChild(m); }
+  m.innerHTML = B.L.heroes === false ? '' : R.woundOrder.map((h, k) => `<i class="${woundedShown(h) ? 'off' : ''}" style="left:${80 - k * 20}%;--c:${COL[h]}" title="${D.heroes[h].name}">${(window.ART && ART[D.heroes[h].art]) || ''}</i>`).join('');
+}
+function woundNews() {
+  if (!B || B.L.heroes === false) return;
+  const n = B.woundedN(), was = woundSeen; woundSeen = n;
+  if (n > was && B.status === 'play') {
+    const i = R.woundOrder[n - 1], h = D.heroes[i];
+    bark(i, 'Я ранен…', 1500);
+    say(`<em>${h.name} ранен</em> и не может помочь. Лечите отряд Джессикой: от ${B.woundHeal(i)} здоровья он вернётся.`);
+    if (!META.seenWound) { META.seenWound = 1; saveMeta(); toast('Каждые 20% потерянного здоровья выводят из боя одного героя. <b>Джессика лечит всегда.</b>'); }
+  } else if (n < was) sfx('ready');
+}
+let brokenSeen = 0;
+function teleUI(reset) {
+  let t = $('tele'); if (!t) { t = document.createElement('div'); t.id = 'tele'; t.className = 'tele'; $('webs').after(t); }
+  if (reset) brokenSeen = 0;
+  t.innerHTML = (B.tele && B.status === 'play' ? B.tele : []).map(([x, y]) => `<div style="left:${x * 100 / B.W}%;top:${y * 100 / B.H}%"></div>`).join('');
+  t.classList.remove('land');
+  if ((B.broken || 0) > brokenSeen) { brokenSeen = B.broken; floatText('Замах сбит!', '#ffe9a0', true); sfx('hitbig', {gap: 0}); shake(1); }
+  $('fport').classList.toggle('stunned', B.vulnT > 0 && B.status === 'play');
+}
+
 /* ---------- карточка героя ---------- */
 let infoHero = null, hoverHero = null;
 function heroInfo(i) { infoHero = i; if (i != null) infoRelic = false; ui(); }
@@ -460,7 +495,7 @@ function drawInfo() {
       <p><span class="lb">Умение:</span> ${B.heroDesc(i)}.</p>
       ${B.sk(i) ? `<p><span class="lb">Навыки:</span> ${D.heroSkills[i].slice(0, B.sk(i)).map(t => t.desc).join('; ')}.</p>` : ''}
       <p><span class="lb">Заряд:</span> собирайте руны <i class="gm">${gem(i)}</i> ${D.colors[i].name}, сейчас <b>${have} из ${need}</b>.</p>
-      <p class="how">${ready ? 'Готов! Нажмите на героя ещё раз, чтобы применить. Ход не тратится.' : 'Когда кольцо заполнится, нажмите на героя. Ход не тратится. Руны героя подсвечены на доске.'}</p></div>
+      <p class="how">${woundedShown(i) ? `<b>Ранен.</b> Вернётся, когда у отряда будет ${B.woundHeal(i)} здоровья. Заряд копится и сейчас.` : ready ? 'Готов! Нажмите на героя ещё раз, чтобы применить. Ход не тратится.' : 'Когда кольцо заполнится, нажмите на героя. Ход не тратится. Руны героя подсвечены на доске.'}</p></div>
     <button class="x" aria-label="Закрыть">✕</button>`;
   box.hidden = false; syncFocus();
 }
@@ -521,7 +556,10 @@ function bark(who, text, ms = 2200) {
   const r = el.getBoundingClientRect(), b = document.createElement('div');
   b.className = 'bark' + (who === 'foe' ? ' foe' : ''); b.textContent = text;
   b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (who === 'foe' ? r.bottom + 6 : r.top - 6) + 'px';
-  document.body.appendChild(b); setTimeout(() => b.classList.add('out'), ms - 250); setTimeout(() => b.remove(), ms);
+  document.body.appendChild(b);
+  // Не даём пузырю вылезти за край экрана.
+  const hw = b.offsetWidth / 2 + 6, cx = r.left + r.width / 2, nx = Math.max(hw, Math.min(innerWidth - hw, cx)); b.style.left = nx + 'px'; b.style.setProperty('--tail', (cx - nx) + 'px');
+  setTimeout(() => b.classList.add('out'), ms - 250); setTimeout(() => b.remove(), ms);
 }
 function foeBark(kind) { if (kind === 'start' && B.L.boss) sfx('roar'); const set = (D.barks.foe[B.L.art] || {})[kind]; if (set) bark('foe', pick(set)); }
 function heroBark(kind) {
@@ -535,9 +573,9 @@ function dangerUI() {
   document.body.classList.toggle('lowhp', low);
   $('moves').parentElement.classList.toggle('last', B.status === 'play' && B.moves <= 3);
   $('fport').classList.toggle('windup', B.status === 'play' && !!B.L.dmg && B.timer <= 1);
-  $('fport').classList.toggle('wounded', B.status === 'play' && B.L.goal !== 'flies' && B.foeHp < B.foeMax * 0.25);
+  $('fport').classList.toggle('wounded', B.status === 'play' && !B.L.goal && B.foeHp < B.foeMax * 0.25);
   if (low && !B.lowBarked) { B.lowBarked = true; setTimeout(() => heroBark('low'), 500); }
-  if (!B.halfBarked && B.L.goal !== 'flies' && B.foeHp > 0 && B.foeHp <= B.foeMax / 2) { B.halfBarked = true; setTimeout(() => { foeBark('half'); setTimeout(() => heroBark('half'), 1300); }, 300); }
+  if (!B.halfBarked && !B.L.goal && B.foeHp > 0 && B.foeHp <= B.foeMax / 2) { B.halfBarked = true; setTimeout(() => { foeBark('half'); setTimeout(() => heroBark('half'), 1300); }, 300); }
 }
 // Победа: стоп-кадр на последнем ударе, вспышка и салют из всех стихий.
 async function victoryFx() {
@@ -545,7 +583,7 @@ async function victoryFx() {
   await hitstop(160);
   foeBark('die');
   if (!reduce) for (let k = 0; k < 18; k++) setTimeout(() => elemBurst(rand.int(B.W), rand.int(B.H), rand.int(5), 6, {power: 1.4}), k * 40);
-  const v = document.createElement('div'); v.className = 'vict'; v.textContent = B.L.goal === 'flies' ? 'Светлячки спасены!' : 'Победа!';
+  const v = document.createElement('div'); v.className = 'vict'; v.textContent = B.L.goal ? GOALS[B.L.goal].vict : 'Победа!';
   fxEl().appendChild(v); setTimeout(() => v.remove(), 1300);
   setTimeout(() => heroBark('win'), 300);
   await finale();
@@ -592,6 +630,7 @@ async function enemyStrike(st) {
     B.booms.forEach(([x, y]) => { elemBurst(x, y, 2, 14, {power: 1.5}); const b = document.createElement('div'); b.className = 'boom'; const c = cellPos(x, y); b.style.cssText = `left:${c.l}%;top:${c.t}%;width:${200 / B.W}%`; fxEl().appendChild(b); setTimeout(() => b.remove(), 600); });
     sfx('mine'); shake(2); await sleep(260);
   }
+  if (st.big) { const t = $('tele'); if (t) t.classList.add('land'); shake(2); }
   const p = $('fport');
   if (!st.mine || B.timer === B.L.every) { p.classList.remove('lunge'); p.offsetWidth; p.classList.add('lunge'); }
   await sleep(230);
@@ -643,22 +682,26 @@ function sayAll(msgs, fallback) { if (msgs && msgs.length) say(msgs.join(' ')); 
 function ui() { uiCore(); drawInfo(); drawRelicInfo(); checkReady(); dangerUI(); }
 function uiCore() {
   const L = B.L;
-  $('foeGoal').innerHTML = goalLine(L) + (B.armorT > 0 ? ` <span class="armor">🛡 Броня ${B.armorT}: бьёт только ${rune(L.weak)}</span>` : '');
-  if (L.goal === 'flies') {
-    // Цель — светлячки: полоска показывает, сколько ещё спасти.
-    const w = Math.max(0, 1 - B.fliesGot / L.flies) * 100 + '%';
+  // Во время замаха и оглушения строка под именем говорит только о них: высота карточки не меняется, доска не прыгает.
+  $('foeGoal').innerHTML = B.tele ? '<span class="armor tl">Заденьте линию спецруной: удар сорвётся</span>'
+    : B.vulnT > 0 ? `<span class="armor stun">✷ Открыт: урон ×${R.vulnMul}, ходов: ${B.vulnT}</span>`
+    : goalLine(L) + (B.armorT > 0 ? ` <span class="armor">🛡 Броня ${B.armorT}: бьёт только ${rune(L.weak)}</span>` : '');
+  if (L.goal) {
+    // Цель на доске: полоска показывает, сколько ещё осталось.
+    const w = Math.min(1, B.goalLeft() / Math.max(1, B.goalMax)) * 100 + '%';
     $('foeHp').style.width = w; $('foeHpLag').style.width = w;
-    $('foeHpTxt').textContent = `Светлячки: ${B.fliesGot} / ${L.flies} спасено`;
+    $('foeHpTxt').textContent = GOALS[L.goal].left(B);
   } else {
     const shown = Math.max(0, B.shownHp ?? B.foeHp), w = shown / B.foeMax * 100 + '%';
     $('foeHp').style.width = w; $('foeHpLag').style.width = w;
     countHp(shown);
   }
-  $('foe').classList.toggle('flies', L.goal === 'flies');
-  $('foeTimer').textContent = !L.dmg ? 'не бьёт' : B.timer <= 1 ? '⚔ ударит после хода' : `удар через ${B.timer}`;
-  $('foeTimer').classList.toggle('warn', !!L.dmg && B.timer <= 1 && B.status === 'play');
+  $('foe').classList.toggle('flies', L.goal === 'flies'); $('foe').dataset.goal = L.goal || '';
+  $('foeTimer').textContent = !L.dmg ? 'не бьёт' : B.tele ? `⚠ большой удар: ${B.timer} ${plural(B.timer, 'ход', 'хода', 'ходов')}` : B.timer <= 1 ? '⚔ ударит после хода' : `удар через ${B.timer}`;
+  $('foeTimer').classList.toggle('warn', !!L.dmg && (B.timer <= 1 || !!B.tele) && B.status === 'play');
   const pw = Math.max(0, (B.shownParty ?? B.party) / B.maxP * 100) + '%';
   $('partyHp').style.width = pw; $('partyLag').style.width = pw;
+  woundMarks();
   $('partyTxt').innerHTML = `<b>${Math.max(0, Math.round(B.shownParty ?? B.party))}</b>`;
   $('shieldTxt').textContent = B.shield ? `Щит ×${B.shield}` : '';
   $('moves').textContent = B.moves;
@@ -667,13 +710,14 @@ function uiCore() {
   $('heroes').innerHTML = D.heroes.map((h, i) => {
     const need = B.need(i), have = Math.min(need, B.charge[i]), p = have / need * 100, ready = have >= need;
     const tag = i === B.L.weak ? '<i class="tag weak">×2</i>' : i === B.L.resist ? '<i class="tag res">×½</i>' : '';
-    const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
-    const lit = ready && B.status === 'play';
+    const hurt = woundedShown(i);
+    const ok = ready && !hurt && !busy && B.status === 'play' && L.heroes !== false;
+    const lit = ready && !hurt && B.status === 'play';
     const short = i === 0 ? `${ico('arrow')}${B.jeffN()}×${Math.round(B.jeffA() * B.mult(0))}` : i === 1 ? `${ico('shield')}${B.nickShield()} ${ico('sword')}${B.counterDmg()}` : i === 2 ? `${ico('spark')}${B.semN()}` : i === 3 ? `${ico('heart')}+${B.healAmt()}` : `${ico('hourglass')}+${B.run.whisper < 4 ? B.stealN() : B.run.whisper >= 7 ? 3 : 1}`;
-    return `<button class="hero${lit ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
+    return `<button class="hero${lit ? ' ready' : ''}${hurt ? ' hurt5' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}${hurt ? ', ранен' : ''}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
       <span class="ring"><span class="por">${window.ART && ART[h.art] ? ART[h.art] : `<svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</span><i class="src">${gem(i)}</i></span>
       <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
-      ${lit ? '<span class="go">Нажми!</span>' : ''}
+      ${lit ? '<span class="go">Нажми!</span>' : hurt ? `<span class="wnd">ранен · ❤${B.woundHeal(i)}</span>` : ''}
       <span class="ab">${short}</span>${tag}</button>`;
   }).join('');
   $('relicBar').style.width = B.relic + '%';
@@ -683,10 +727,10 @@ function uiCore() {
   $('relicBtn').title = runCfg.relic === 'health' ? 'Цена: 25 здоровья отряда' : 'Цена: +1 Шёпот Тени';
   $('relicSub').innerHTML = `${ico('sword')}${R.relicDamage} ${ico('sun')}`; $('relicSub').title = `${R.relicDamage} урона и выжигает Тень`;
   $('whisper').innerHTML = 'Шёпот Тени ' + Array.from({length: 10}, (_, i) => `<i class="${i < run.whisper ? 'on' : ''}"></i>`).join('');
-  $('boost').innerHTML = D.boosters.map(b => {
+  $('boost').innerHTML = D.boosters.filter(b => b.id !== 'breath' || run.boost.breath > 0).map(b => {
     const n = run.boost[b.id] || 0, ok = !busy && B.canBoost(b.id);
     return `<button data-b="${b.id}" class="bi${hammer && b.id === 'hammer' ? ' on' : ''}" ${ok ? '' : 'disabled'} title="${b.name}: ${b.desc}" aria-label="${b.name}: ${b.desc}, есть ${n}">${ico(b.id)}<b>${n}</b><small>${b.name}</small></button>`;
-  }).join('') + `<button class="buy bi" id="buyBtn" title="Купить бустеры за золото" aria-label="Купить бустеры">${ico('plus')}<small>купить</small></button>`;
+  }).join('') + `<button class="buy bi" id="buyBtn" title="Купить бустеры за медь" aria-label="Купить бустеры">${ico('plus')}<small>купить</small></button>`;
   $('boons').innerHTML = run.boons.map(id => { const b = D.boons.find(x => x.id === id); return `<span title="${b.desc}">${b.name}</span>`; }).join('');
   const st = META.stats;
   $('stats').innerHTML = [['Медные монеты', META.embers], ['Походов начато', st.runs], ['Побед в боях', st.levels], ['Лучший Поход, боёв', st.best], ['Бустеров использовано', st.boosters], ['«Покупок» бустеров', st.bought], ['Пробуждений Реликвии', st.relic]].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
@@ -702,7 +746,7 @@ function logFight(res) {
   const sp = B.cnt.row + B.cnt.bomb + B.cnt.falcon + B.cnt.star;
   const e = {k: fightKey(), n: B.L.name, r: res, mv: B.L.moves - B.moves + (B.extraUsed ? R.nearWinMoves : 0), ml: Math.max(0, B.moves), m0: B.L.moves,
     s: Math.round((Date.now() - B.t0) / 1000), st: res === 'win' ? starsFor(B) : 0, cas: B.cnt.maxCas || 0, sp,
-    hp: B.L.goal === 'flies' ? Math.round((1 - B.fliesGot / B.L.flies) * 100) : Math.round(Math.max(0, B.foeHp) / B.foeMax * 100),
+    hp: B.L.goal ? Math.round(Math.min(1, B.goalLeft() / Math.max(1, B.goalMax)) * 100) : Math.round(Math.max(0, B.foeHp) / B.foeMax * 100),
     h: B.helped ? 1 : 0, x: B.extraUsed ? 1 : 0, t: Date.now()};
   META.log = (META.log || []).concat(e).slice(-R.logMax); B.logged = e; saveMeta();
 }
@@ -752,7 +796,8 @@ function startBattle() {
   B.shownHp = B.foeHp; hpAnim.v = null; $('fport').classList.remove('dead', 'struck', 'struck2');
   { const lag = $('foeHpLag'); lag.style.transition = 'none'; lag.style.width = '100%'; lag.offsetWidth; lag.style.transition = ''; }
   boardEl.style.setProperty('--w', B.W); boardEl.style.setProperty('--h', B.H);
-  $('cellbg').innerHTML = '<div></div>'.repeat(B.W * B.H);
+  $('cellbg').innerHTML = Array.from({length: B.W * B.H}, (_, k) => `<div${B.isHole(k % B.W, Math.floor(k / B.W)) ? ' class="hole"' : ''}></div>`).join('');
+  boardEl.classList.toggle('shaped', !!(B.L.map && B.L.map.some(l => l.includes('#')))); teleUI(true); woundSeen = B.woundedN();
   sel = null; hammer = false; $('preview').innerHTML = '';
   const L = B.L;
   $('foeName').textContent = L.name;
@@ -776,9 +821,16 @@ function startBattle() {
 }
 
 /* ---------- цель боя ---------- */
+// Цели на доске (L.goal). Без goal цель одна: победить врага.
+const cells = n => plural(n, 'клетка', 'клетки', 'клеток');
+const GOALS = {
+  flies: {icon: () => OBJ_SVG.fly(), todo: L => `опустить ${L.flies} светлячков в нижний ряд.`, left: b => `Светлячки: ${b.fliesGot} / ${b.L.flies} спасено`, near: b => `не хватило ${b.goalLeft()} светлячка`, vict: 'Светлячки спасены!', done: 'светлячки спасены'},
+  ice: {icon: () => '<span class="gi ice"></span>', todo: () => 'расколоть весь лёд на доске.', left: b => `Лёд: осталось ${b.goalLeft()} ${cells(b.goalLeft())}`, near: b => `осталось льда: ${b.goalLeft()} ${cells(b.goalLeft())}`, vict: 'Лёд расколот!', done: 'весь лёд расколот'},
+  shadow: {icon: () => '<span class="gi shd"></span>', todo: () => 'выжечь всю Тень на доске.', left: b => `Тень: осталось ${b.goalLeft()} ${cells(b.goalLeft())}`, near: b => `осталось Тени: ${b.goalLeft()} ${cells(b.goalLeft())}`, vict: 'Тень рассеяна!', done: 'вся Тень выжжена'}
+};
 const rune = c => `<b style="color:${COL[c]}">${D.colors[c].name}</b>`;
 function goalLine(L) {
-  if (L.goal === 'flies') return `Цель: опустить ${L.flies} светлячков в нижний ряд.`;
+  if (L.goal) return `Цель: ${GOALS[L.goal].todo(L)}`;
   if (L.weak == null) return 'Слабостей нет: бейте любыми рунами.';
   return `Слабость: ${rune(L.weak)} ×2 · ${D.heroes[L.weak].name}` + (L.resist != null ? ` <span class="rs">Устойчив: ${rune(L.resist)} ×½</span>` : '');
 }
@@ -805,7 +857,7 @@ function showGoal() {
 }
 function levelBanner() {
   const L = B.L, d = document.createElement('div');
-  const chip = L.goal === 'flies' ? `<i class="chip">${OBJ_SVG.fly || ''}<b>×${L.flies}</b></i>` : L.weak != null ? `<i class="chip">${gem(L.weak)}<b>×2</b></i>` : '';
+  const chip = L.goal ? `<i class="chip">${GOALS[L.goal].icon()}<b>×${B.goalMax}</b></i>` : L.weak != null ? `<i class="chip">${gem(L.weak)}<b>×2</b></i>` : '';
   d.className = 'lvban'; d.innerHTML = `<small>${run.track ? `Уровень ${run.level + 1}` : `Бой ${run.level + 1}`}</small><b>${L.name}</b>${chip}`;
   boardEl.appendChild(d); setTimeout(() => d.remove(), reduce ? 900 : 1900);
   if (B.fresh && !B.startBarked) { B.startBarked = true; setTimeout(() => foeBark('start'), 900); }
@@ -902,6 +954,7 @@ function noLives(go) {
   const next = mmss(META.lifeTs + LIFE_MS - Date.now());
   modal('Жизни кончились', '♡♡♡♡♡', `Новая жизнь через ${next}, все ${R.livesMax} восстановятся за ${Math.round((R.livesMax - META.lives) * R.lifeRefillMin / 60 * 10) / 10} ч. Можно подождать или пополнить жизни.`,
     [{html: `<b>Пополнить до ${R.livesMax} ♥ · ${EC.price.lives} ${AU}</b>у вас ${META.gems} ${AU}`, fn: () => pay(EC.price.lives, () => { META.lives = R.livesMax; META.lifeTs = 0; META.stats.livesBought = (META.stats.livesBought || 0) + 1; saveMeta(); livesUI(); }, () => noLives(go))},
+     {html: `<b>+1 ♥ · ${EC.price.life} ${AU}</b>сыграть ещё одну попытку`, fn: () => pay(EC.price.life, () => { META.lives = 1; saveMeta(); livesUI(); }, () => noLives(go))},
      {html: '<b>Попросить жизнь у друзей</b>будет в игре; здесь даёт 1 ♥', fn: () => { META.lives = 1; saveMeta(); livesUI(); }}],
     {label: 'Подождать', ghost: true, fn: () => { closeModal(); say(`Отряд отдыхает. <em>Новая жизнь через ${mmss(META.lifeTs + LIFE_MS - Date.now())}</em>, бой начнётся сам.`); }});
 }
@@ -912,16 +965,18 @@ setInterval(livesUI, 1000);
 function starsFor(b) { return b.moves >= b.L.moves * R.starMoves[1] ? 3 : b.moves >= b.L.moves * R.starMoves[0] ? 2 : 1; }
 // Звёзды главы; withoutBoss — только уровни до босса.
 // Главы: прогресс глав хранится в META.ch1/ch1stars, META.ch2/ch2stars и т.д.
+// ТЕСТ (убрать перед релизом): все уровни открыты, кнопка «Пройти на ★★★». Вся логика — в блоке «ТЕСТ» в конце файла.
+const testOn = () => META.test !== false;
 const chN = t => D.chapters.findIndex(c => c.id === t) + 1;
 const chKey = t => 'ch' + chN(t);
 const chInfo = t => D.chapters.find(c => c.id === t);
 const chAt = t => META[chKey(t)] || 0;
 const chArr = t => META[chKey(t) + 'stars'] || (META[chKey(t) + 'stars'] = []);
 // Следующая глава открывается победой над боссом предыдущей.
-const chOpen = t => chN(t) <= 1 || chAt(D.chapters[chN(t) - 2].id) >= D[D.chapters[chN(t) - 2].id].length;
+const chOpen = t => testOn() || chN(t) <= 1 || chAt(D.chapters[chN(t) - 2].id) >= D[D.chapters[chN(t) - 2].id].length;
 let curCh = META.track && D[META.track] ? META.track : 'chapter1';
 function chStars(withoutBoss, t = curCh) { return D[t].slice(0, withoutBoss ? -1 : undefined).reduce((a, _, k) => a + (chArr(t)[k] || 0), 0); }
-function bossOpen(t = curCh) { return chStars(true, t) >= chInfo(t).bossStars; }
+function bossOpen(t = curCh) { return testOn() || chStars(true, t) >= chInfo(t).bossStars; }
 function startChapterLevel(i, t = curCh) {
   const C = D[t];
   if (i === C.length - 1 && !bossOpen(t)) {
@@ -933,7 +988,7 @@ function startChapterLevel(i, t = curCh) {
     curCh = t; META.track = t;
     META.mode = 'chapter'; saveMeta();
     runCfg = {...DEFAULT_CFG};
-    run = newRun(META.up); run.track = t; run.level = i;
+    run = newRun(META.up); run.track = t; run.level = i; run.boost = META.boost;
     // Здоровье отряда переходит между уровнями главы: только на новом уровне (переигровка старых — с полным).
     const hp = (META.party || {})[t];
     if (i === chAt(t) && i > 0 && hp != null) run.partyHp = Math.max(R.minStartHp, hp);
@@ -949,7 +1004,7 @@ function renderMap() {
   const tabs = `<div class="chtabs">${D.chapters.map(c => `<button data-ch="${c.id}" class="${c.id === curCh ? 'on' : ''}" ${chOpen(c.id) ? '' : 'disabled'} title="${c.title}">${c.title.split(':')[0]}${chOpen(c.id) ? '' : ' 🔒'}</button>`).join('')}<span>${info.title.split(': ')[1] || ''}</span></div>`;
   box.innerHTML = tabs + C.map((L, i) => {
     const gate = L.boss && !bossOpen();
-    const open = i <= at && !gate, st = arr[i] || 0, cur = i === run.level && run.track === curCh;
+    const open = (testOn() || i <= at) && !gate, st = arr[i] || 0, cur = i === run.level && run.track === curCh;
     if (gate && i <= at) return `<button class="node boss gate" data-l="${i}" title="Нужно ${info.bossStars}★ на уровнях 1–${C.length - 1}"><b>${i + 1}</b><small>${chStars(true)}/${info.bossStars}★</small></button>`;
     return `<button class="node${cur ? ' cur' : ''}${L.boss ? ' boss' : ''}" data-l="${i}" ${open ? '' : 'disabled'} title="${L.name}${L.teach ? ' · новое: ' + L.teach.title : ''}${L.boss ? ` · нужно ${info.bossStars}★` : ''}"><b>${i + 1}</b><small>${st ? '★'.repeat(st) : open ? '' : (L.boss ? info.bossStars + '★' : '🔒')}</small></button>`;
   }).join('') + `<div class="chstars">★ ${chStars()} / ${C.length * 3}<span>Босс: ${info.bossStars}★ · Все звёзды: +${info.allStarsEmbers} меди и трофей</span></div>`;
@@ -1004,7 +1059,7 @@ async function doSwap(a, b) {
 }
 
 function after() {
-  B.shownParty = B.party;
+  B.shownParty = B.party; teleUI(); woundNews();
   render(); setTimeout(armHint, 0);
   if (B.status === 'win') return win();
   if (B.status === 'lose') return lose();
@@ -1051,7 +1106,7 @@ function win() {
   const fin = B.finaleEmbers(), L = B.L, e = L.embers + fin;
   const stars = starsFor(B);
   logFight('win'); if (META.streak) delete META.streak[fightKey()];
-  const beat = L.goal === 'flies' ? `${L.name}: светлячки спасены.` : `${L.name} повержен.`;
+  const beat = L.goal ? `${L.name}: ${GOALS[L.goal].done}.` : `${L.name} повержен.`;
   // Привал: здоровье отряда после победы на новом уровне переходит на следующий (+campHeal), после босса — полное.
   let hpTxt = '';
   if (run.track && B.front) {
@@ -1106,7 +1161,7 @@ function lose() {
   const key = fightKey(); META.streak = META.streak || {}; META.streak[key] = (META.streak[key] || 0) + 1;
   logFight('lose');
   // Честные «+5 ходов»: только если врагу осталось ≤10% жизней (или не хватило одного светлячка), один раз за бой.
-  const near = B.nearWin(), left = B.L.goal === 'flies' ? `не хватило ${B.L.flies - B.fliesGot} светлячка` : `врагу осталось ${Math.ceil(B.foeHp)} из ${B.foeMax} жизней`;
+  const near = B.nearWin(), left = B.L.goal ? GOALS[B.L.goal].near(B) : `врагу осталось ${Math.ceil(B.foeHp)} из ${B.foeMax} жизней`;
   const extra = near ? [{html: `<b>+${R.nearWinMoves} ходов · ${EC.price.moves} ${AU}</b>${left}; один раз за бой`, fn: () => pay(EC.price.moves, () => {
     unlogFight(); META.streak[key]--; META.stats.extra = (META.stats.extra || 0) + 1; saveMeta();
     B.extraMoves(); say(`Ещё ${R.nearWinMoves} ходов. <em>${left[0].toUpperCase() + left.slice(1)}</em>, добейте!`); closeModal(); busy = false; ui(); }, relose)}] : [];
@@ -1142,9 +1197,11 @@ function shelter() {
 
 function buyMenu() {
   if (busy) return;
-  modal('Лавка бустеров', '', {html: `Бустер стоит ${EC.price.booster} ${AU}. У вас ${META.gems} ${AU}.`},
-    D.boosters.map(b => ({html: `<b>+1 ${b.name} · ${EC.price.booster} ${AU}</b>${b.desc} (сейчас ${run.boost[b.id] || 0})`,
-      fn: () => pay(EC.price.booster, () => { run.boost[b.id] = (run.boost[b.id] || 0) + 1; META.stats.bought++; saveMeta(); buyMenu(); ui(); }, buyMenu)})),
+  // Бустеры — только за медь, которую дают за бои. Золото тратится на жизни и продолжение боя.
+  const c = EC.price.boosterCu;
+  modal('Лавка бустеров', '', {html: `Бустер стоит ${c} ${CU}. У вас ${META.embers} ${CU}.`},
+    D.boosters.filter(b => b.id !== 'breath').map(b => ({html: `<b>${ico(b.id)} ${b.name} · ${c} ${CU}</b>${b.desc} (сейчас ${run.boost[b.id] || 0})`, disabled: META.embers < c,
+      fn: () => { META.embers -= c; run.boost[b.id] = (run.boost[b.id] || 0) + 1; META.stats.bought++; saveMeta(); sfx('coin', {gap: 0}); buyMenu(); ui(); }})),
     {label: 'Готово', fn: () => { closeModal(); ui(); }});
 }
 
@@ -1163,7 +1220,7 @@ function pay(cost, fn, back) {
 function shop(note, back) {
   const close = back ? {label: '← Назад', fn: back} : {label: 'Готово', fn: () => { closeModal(); if (B && B.status === 'play') busy = false; ui && B && ui(); }, ghost: true};
   const again = () => shop('', back);
-  modal('Лавка', '', {html: `${note ? `<b class="warn">${note}</b><br>` : ''}<span class="wal">${CU} Медные монеты: <b>${META.embers}</b> — за игру, тратятся на навыки отряда.<br>${AU} Золотые монеты: <b>${META.gems}</b> — за достижения и покупки, тратятся на жизни, ходы и бустеры.</span>`},
+  modal('Лавка', '', {html: `${note ? `<b class="warn">${note}</b><br>` : ''}<span class="wal">${CU} Медные монеты: <b>${META.embers}</b> — за игру, тратятся на навыки отряда и бустеры.<br>${AU} Золотые монеты: <b>${META.gems}</b> — за достижения и покупки, тратятся на жизни и продолжение боя.</span>`},
     [...EC.packs.map(p => ({html: `<b>${AU} ${p.gems}${p.tag ? ` <i class="tag">${p.tag}</i>` : ''} · ${p.usd}</b>за деньги; в прототипе — бесплатно (тест)`,
        fn: () => { META.gems += p.gems; META.stats.packs = (META.stats.packs || 0) + 1; saveMeta(); walletUI(); sfx('confetti'); toast(`+${p.gems} ${AU}`); again(); }})),
      ...EC.exchange.map(x => ({html: `<b>Обмен: ${x.gems} ${AU} → ${x.embers} ${CU}</b>Медь можно потратить на навыки отряда`, disabled: META.gems < x.gems,
@@ -1472,7 +1529,7 @@ function mapScreen(opts = {}) {
   }).join('');
   const nodes = m.pts.map(p => {
     const st = (arr(p.t)[p.i] || 0), L = p.L, boss = !!L.boss, cur = !p.locked && p.i === Math.min(at(p.t), D[p.t].length - 1) && at(p.t) < D[p.t].length;
-    const open = !p.locked && p.i <= at(p.t), gate = boss && open && !bossOpen(p.t);
+    const open = !p.locked && (testOn() || p.i <= at(p.t)), gate = boss && open && !bossOpen(p.t);
     const cls = ['mnode', boss ? 'boss' : '', p.locked ? 'locked' : open ? (st ? 'done' : 'open') : 'shut', cur ? 'cur' : '', gate ? 'gate' : ''].join(' ');
     const face = boss && window.ART && ART[L.art] && !p.locked ? `<span class="bart">${ART[L.art]}</span>` : `<b>${p.locked ? '?' : p.i + 1}</b>`;
     const sub = p.locked ? '' : open ? (st ? '★'.repeat(st) + '☆'.repeat(3 - st) : gate ? `${chStars(true, p.t)}/${chInfo(p.t).bossStars}★` : '') : '🔒';
@@ -1508,10 +1565,37 @@ function closeMap() { if (!HAS_SCR) return; $('mapScr').classList.remove('on'); 
 on('mapBody', 'click', e => {
   const b = e.target.closest('.mnode'); if (!b || b.disabled) return;
   const t = b.dataset.t, i = +b.dataset.i;
+  if (testOn()) return testMenu(t, i);
   closeMap(); closeModal(); startChapterLevel(i, t);
 });
 on('mapBack', 'click', () => { if (B && B.status === 'play' && !B.fresh) closeMap(); else { closeMap(); titleScreen(); } });
 on('mapHome', 'click', () => { closeMap(); titleScreen(); });
+
+/* ---------- ТЕСТ: пропуск уровней (убрать перед релизом) ----------
+   Удалить: этот блок, testOn() и его вызовы, строку «Тестовый режим» в Настройках. */
+function testUI() {
+  let b = $('skipBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'skipBtn'; b.className = 'skipbtn'; b.textContent = '⏭ ТЕСТ: пройти на ★★★'; $('partyRow').after(b); b.addEventListener('click', skipLevel); }
+  b.hidden = !testOn();
+}
+// Обычная победа со всеми наградами, но без боя. В журнал боёв не пишется, чтобы не портить статистику.
+function skipLevel() {
+  if (busy || !B || B.status !== 'play' || $('modal').classList.contains('on')) return;
+  B.logged = {skip: 1}; B.fresh = false; B.moves = Math.max(B.moves, Math.ceil(B.L.moves * R.starMoves[1]));
+  if (!B.L.goal) B.foeHp = B.shownHp = 0;
+  B.status = 'win'; win();
+}
+function testMenu(t, i) {
+  const L = D[t][i], play = () => { META.lives = Math.max(1, META.lives); closeMap(); closeModal(); startChapterLevel(i, t); };
+  modal(`Глава ${chN(t)} · уровень ${i + 1}`, '', L.name, [
+    {html: '<b>Играть</b>обычный бой', fn: play},
+    {html: '<b>ТЕСТ: пройти на ★★★</b>сразу победа и награды', fn: () => { play(); closeModal(); skipLevel(); }},
+    ...(i || chN(t) > 1 ? [{html: '<b>ТЕСТ: пройти всё до этого уровня</b>по ★★★ за каждый, без меди', fn: () => {
+      D.chapters.slice(0, chN(t)).forEach(c => { const n = c.id === t ? i : D[c.id].length, arr = chArr(c.id); for (let k = 0; k < n; k++) arr[k] = 3; META[chKey(c.id)] = Math.max(chAt(c.id), n); });
+      saveMeta(); closeModal(); mapScreen(); }}] : [])
+  ], {label: 'Закрыть', ghost: true, fn: closeModal});
+}
+testUI();
 
 /* ---------- титульный экран ---------- */
 function anyProgress() { return D.chapters.some(c => chAt(c.id) > 0) || (META.stats && META.stats.levels > 0); }
@@ -1551,7 +1635,8 @@ on('tSet', 'click', () => {
     {html: `<b>Звук: ${META.sound === false ? 'выключен' : 'включён'}</b>нажмите, чтобы переключить`, fn: () => { $('sndBtn').click(); $('tSet').click(); }},
     {html: '<b>Журнал боёв</b>самые скучные уровни по вашим боям', fn: () => { closeModal(); logPage(); }},
     {html: '<b>Редактор баланса</b>кривая сложности и цены: меняйте, проверяйте ботом', fn: () => { closeModal(); openBalance(); }},
-    {html: '<b>Лаборатория механик</b>варианты правил и прогон бота', fn: () => { closeModal(); closeTitle(); if (!B) startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1)); setTab(true); }}
+    {html: '<b>Лаборатория механик</b>варианты правил и прогон бота', fn: () => { closeModal(); closeTitle(); if (!B) startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1)); setTab(true); }},
+    {html: `<b>Тестовый режим: ${testOn() ? 'включён' : 'выключен'}</b>все уровни открыты, кнопка «Пройти на ★★★»`, fn: () => { META.test = !testOn(); saveMeta(); testUI(); $('tSet').click(); }}
   ], {label: 'Готово', fn: closeModal});
 });
 on('homeBtn', 'click', () => { closeModal(); titleScreen(); });
