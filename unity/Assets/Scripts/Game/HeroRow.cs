@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using Keepers.Core;
+using UnityEngine;
+using UnityEngine.UI;
+using static Keepers.Game.Palette;
+using static Keepers.Game.Widgets;
+
+namespace Keepers.Game
+{
+    /// <summary>Карточка героя: портрет с кольцом заряда, сила умения, «Нажми!» или «Ранен».</summary>
+    sealed class HeroCard
+    {
+        public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, info, pillText, tag; public Image icon, tagBg;
+        public Image por, panel; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
+
+        public void Pulse() => pulse = 0;
+
+        public void Tick(float dt, float now)
+        {
+            shown = Mathf.MoveTowards(shown, charge, dt * 1.6f); ring.fillAmount = shown;
+            ring.color = Color.Lerp(color, hurt ? new Color(0.2f, 0.18f, 0.18f) : Color.white, hurt ? 0.7f : 0.15f);
+            pulse = Mathf.Min(1, pulse + dt / 0.25f);
+            hint &= ready;
+            float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * (hint ? 9 : 5)) : 0;
+            // Подсказка: карточка мигает заметно сильнее обычной готовности.
+            ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + (hint ? 0.12f : 0.03f) * beat);
+            glow.color = Vfx.Fade(hint ? Color.Lerp(color, Color.white, 0.35f) : color, hint ? 0.55f + 0.45f * beat : ready ? 0.45f + 0.35f * beat : 0.35f * (1 - pulse));
+            frame.color = new Color(1, 1, 1, ready ? 0.8f + 0.2f * beat : 0); info.color = Ink;
+            pill.rectTransform.localScale = Vector3.one * (1 + 0.05f * beat);
+        }
+    }
+
+    /// <summary>Ряд из пяти героев внизу экрана боя: строит карточки и показывает заряд, раны и слабость врага.</summary>
+    sealed class HeroRow
+    {
+        static readonly string[] Icons = { "arrow", "shield", "spark", "heart", "hourglass" };
+        static readonly Color HurtPill = new Color(0.5f, 0.16f, 0.12f), PillInk = new Color(0.13f, 0.09f, 0.02f);
+
+        public readonly List<HeroCard> Cards = new List<HeroCard>();
+        public readonly RectTransform Root;
+
+        public HeroRow(Transform parent, Action<int> use)
+        {
+            Root = Ui.Rect("Heroes", parent);
+            for (int i = 0; i < Hero.Count; i++) Cards.Add(Card(i, use));
+        }
+
+        HeroCard Card(int i, Action<int> use)
+        {
+            var h = new HeroCard { color = Elem.Bright(i) }; var def = Db.D.Heroes[i];
+            var slot = Ui.Rect("Hero" + i, Root); slot.Place(i * 0.2f + 0.004f, 0, i * 0.2f + 0.196f, 1); h.card = slot;
+            h.glow = Ui.Img("Glow", slot, Color.clear, Ui.Glow); h.glow.rectTransform.Place(-0.3f, -0.15f, 1.3f, 1.25f);
+            var p = Ui.Kit("Panel", slot, "card_wood"); p.rectTransform.Place(0, 0, 1, 1); h.button = Clickable(p, () => use(i));
+            h.frame = Ui.Kit("Ready", p.transform, "card_gold"); h.frame.rectTransform.Place(-0.05f, -0.035f, 1.05f, 1.035f); h.frame.color = Color.clear;
+            h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.72f, 168); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
+            h.panel = p; h.por = h.face; h.face = Wrap(holder);
+            var track = Ui.Img("Track", holder, new Color(0.03f, 0.06f, 0.05f), Ui.Ring); track.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
+            h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
+            h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
+            var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, def.color); Square(gem.rectTransform, 0.95f, 0.84f, 52);
+            h.name = Ui.Label("Name", p.transform, def.name, 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.04f, 0.265f, 0.96f, 0.405f);
+            h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
+            h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.27f, 0.16f, 44);
+            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.fontStyle = FontStyle.Bold; h.info.rectTransform.Place(0.42f, 0.05f, 0.96f, 0.265f);
+            h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.06f, 0.9f, 0.25f);
+            h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, PillInk); h.pillText.fontStyle = FontStyle.Bold; h.pillText.rectTransform.Place(0, 0, 1, 1);
+            h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.87f, 0.3f, 1.02f);
+            h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.fontStyle = FontStyle.Bold; h.tag.rectTransform.Place(0, 0, 1, 1);
+            return h;
+        }
+
+        /// <summary>Показывает заряд, раны и метки ×2 / ×½. ready — вызывается для героя, который только что зарядился.</summary>
+        public void Refresh(Battle b, int shownParty, Action ready)
+        {
+            var L = b.L;
+            for (int i = 0; i < Hero.Count; i++)
+            {
+                var h = Cards[i]; int need = b.Need(i);
+                h.card.gameObject.SetActive(L.heroes);
+                bool hurt = b.Wounded(i, shownParty), was = h.ready; h.ready = !hurt && L.heroes && b.charge[i] >= need && b.status == "play";
+                if (h.ready && !was) ready();
+                h.charge = Mathf.Clamp01((float)b.charge[i] / need);
+                h.pill.gameObject.SetActive(h.ready || hurt); h.info.gameObject.SetActive(!h.ready && !hurt); h.icon.gameObject.SetActive(!h.ready && !hurt);
+                h.pill.color = hurt ? HurtPill : Gold; h.pillText.text = Loc.T(hurt ? "ui.wounded" : "ui.tap"); h.pillText.color = hurt ? Cream : PillInk;
+                h.hurt = hurt; h.panel.color = hurt ? new Color(0.6f, 0.58f, 0.6f) : Color.white; h.por.color = hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
+                h.info.text = Power(b, i);
+                bool weak = L.weak == i, res = L.resist == i;
+                h.tagBg.gameObject.SetActive(weak || res); h.tag.text = weak ? "×2" : "×½"; h.tagBg.color = weak ? new Color(0.2f, 0.5f, 0.2f) : new Color(0.4f, 0.32f, 0.25f);
+            }
+        }
+
+        /// <summary>Сила умения строкой: стрелы×урон, щит, спецруны, лечение, ходы.</summary>
+        static string Power(Battle b, int i) => i switch
+        {
+            Hero.Jeff => $"{b.JeffN()}×{Mathf.RoundToInt((float)(b.JeffA() * b.Mult(Hero.Jeff)))}",
+            Hero.Nick => b.NickShield().ToString(),
+            Hero.Sem => b.SemN().ToString(),
+            Hero.Jessica => "+" + b.HealAmt(),
+            _ => "+" + b.StealN(),
+        };
+
+        public void Interactable(bool on) { foreach (var h in Cards) h.button.interactable = on; }
+
+        public void Tick(float dt, float now) { foreach (var h in Cards) h.Tick(dt, now); }
+    }
+}

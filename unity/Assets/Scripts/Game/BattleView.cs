@@ -4,6 +4,8 @@ using System.Linq;
 using Keepers.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using static Keepers.Game.Palette;
+using static Keepers.Game.Widgets;
 
 namespace Keepers.Game
 {
@@ -37,13 +39,10 @@ namespace Keepers.Game
             var L = b.L;
             Art.Set(bg, "Bg/" + (run.track ?? "chapter" + (run.level % Db.D.Chapters.Count + 1)) + "_art", null, new Color(0.07f, 0.12f, 0.09f)); // фоны глав: Bg/chapterN_art
             title.text = $"{run.level + 1}/{Meta.Count(run.track)}"; // глава видна на карте, здесь только номер уровня
-            Art.Set(foeFace, "Portraits/" + L.art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
-            foeFace.rectTransform.localScale = Vector3.one; foeFace.color = Color.white;
-            foeRing.color = L.boss == true ? new Color(1, 0.55f, 0.42f) : Color.white;
+            foe.Show(L);
             shownHp = b.foeHp; shownParty = b.party;
-            foeBar.Reset(); partyBar.Reset(); relicBar.Reset();
+            partyBar.Reset(); boostRow.RelicBar.Reset();
             board.Clear(); board.Shape(b); board.Mark(b.tele); broken = b.broken; wounds = b.WoundedN();
-            foeBody.localRotation = Quaternion.identity;
             var s = b.TakeSnapshot();
             // Вступление: руны ссыпаются на доску.
             if (mode == BoardView.Move.Fall) for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
@@ -53,7 +52,6 @@ namespace Keepers.Game
 
         IEnumerator Intro(float wait) { busy = true; yield return new WaitForSeconds(wait); busy = false; Hud(); }
 
-        static string ColorName(int c) => (string)Db.D.Raw["colors"][c]["name"];
 
         void Deselect() { selected = null; board.Select(null); Touch(); }
         void Touch() { idle = 0; if (hinted) { hinted = false; board.Hint(null, null); } }
@@ -141,7 +139,7 @@ namespace Keepers.Game
             if (!b.CanBoost(id)) { sfx.Play("bad"); Say(Loc.T("ui.boost.early")); return; }
             if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? Loc.T("ui.hammer") : ""); Hud(); return; }
             Clean(); var r = b.UseBooster(id); if (r == null) return; meta.Add("boosters");
-            sfx.Play("made"); vfx.Shock(vfx.At(boosts[id].button), Gold, 260);
+            sfx.Play("made"); vfx.Shock(vfx.At(boostRow.Boosts[id].button), Gold, 260);
             PlayTurn(PlayResult(r, null, false));
         }
 
@@ -179,7 +177,7 @@ namespace Keepers.Game
             if (b.bite > 0)
             {
                 // Тень кусает отряд.
-                vfx.Number(vfx.At(partyBar.root), "−" + b.bite, new Color(0.8f, 0.55f, 1), 60); vfx.Shake(heroRow, 6); sfx.Play("magic");
+                vfx.Number(vfx.At(partyBar.root), "−" + b.bite, new Color(0.8f, 0.55f, 1), 60); vfx.Shake(heroRow.Root, 6); sfx.Play("magic");
                 shownParty = Mathf.Max(0, shownParty - b.bite); Hud(); yield return new WaitForSeconds(0.25f);
             }
             if (b.strike != null) yield return FoeStrike(b.strike);
@@ -380,7 +378,7 @@ namespace Keepers.Game
             vfx.Burst(at, elem, dmg >= 40 ? 18 : 9, 1.3f); vfx.Shock(at, Elem.Bright(elem), dmg >= 40 ? 340 : 230);
             vfx.Number(at + new Vector2(Random.Range(-60f, 60f), 20), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
             vfx.Shake(foeBody, dmg >= 40 ? 20 : 11, 0.26f);
-            foeFlash = 1;
+            foe.Flash = 1;
         }
 
         IEnumerator FoeStrike(Strike s)
@@ -414,7 +412,7 @@ namespace Keepers.Game
             {
                 vfx.Claws(target, 300); vfx.Flash(Ui.Vignette, new Color(0.85f, 0.08f, 0.04f, 0.85f), 0.55f);
                 vfx.Number(target + Vector2.up * 20, "−" + Mathf.RoundToInt((float)s.dmg), new Color(1, 0.4f, 0.3f), 76);
-                vfx.Shake(boardFrame, 15); vfx.Shake(heroRow, 13);
+                vfx.Shake(boardFrame, 15); vfx.Shake(heroRow.Root, 13);
                 shownParty = Mathf.Min(shownParty, b.party); Hud();
             }
             yield return new WaitForSeconds(0.3f);
@@ -450,20 +448,9 @@ namespace Keepers.Game
             FitSafeArea(); TickScreens();
             if (b == null || screen != "") return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time;
-            foeBar.Tick(dt); partyBar.Tick(dt); relicBar.Tick(dt);
-            foeHpText.text = b.L.goal != null ? GoalLeftText() : $"{Mathf.Max(0, Mathf.CeilToInt(foeBar.v * (float)b.foeMax))} / {b.foeMax}";
-            // Враг дышит, при ударе вспыхивает.
-            foeFlash = Mathf.MoveTowards(foeFlash, 0, dt * 5); foeWhite.color = new Color(1, 1, 1, 0.75f * foeFlash);
-            if (b.status == "play") foeFace.rectTransform.localScale = Vector3.one * (1.03f + 0.02f * Mathf.Sin(now * 1.8f));
-            // Оглушённый босс качается в золотом свете: самое время бить.
-            bool stun = b.status == "play" && b.vulnT > 0, danger = stun || b.status == "play" && b.L.dmg > 0 && (b.timer <= 1 || b.tele != null);
-            foeBody.localRotation = Quaternion.Slerp(foeBody.localRotation, Quaternion.Euler(0, 0, stun ? 9 * Mathf.Sin(now * 3.2f) : 0), dt * 8);
-            foeDanger.rectTransform.localScale = Vector3.one * (stun ? 1.5f + 0.08f * Mathf.Sin(now * 6) : 1);
-            foeRing.color = stun ? Color.Lerp(new Color(1, 0.82f, 0.3f), Color.white, 0.3f + 0.3f * Mathf.Sin(now * 6)) : b.L.boss == true ? new Color(1, 0.55f, 0.42f) : Color.white;
-            foeDanger.color = new Color(1, stun ? 0.8f : 0.25f, stun ? 0.3f : 0.1f, Mathf.MoveTowards(foeDanger.color.a, danger ? (stun ? 0.75f : 0.55f) + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
-            foreach (var h in heroes) h.Tick(dt, now);
-            bool relicReady = b.relic >= 100 && b.L.relic != false && !b.RelicSpent();
-            relicGlow.color = Vfx.Fade(Gold, relicReady ? 0.45f + 0.25f * Mathf.Sin(now * 5) : 0);
+            foe.Tick(b, dt, now); partyBar.Tick(dt); boostRow.RelicBar.Tick(dt);
+            heroRow.Tick(dt, now);
+            boostRow.Tick(b, now);
             if (!busy && !Overlay && b.status == "play" && !hinted && selected == null && !hammerMode && (idle += dt) > HintAfter)
             {
                 hinted = true;

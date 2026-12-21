@@ -4,6 +4,8 @@ using System.Linq;
 using Keepers.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using static Keepers.Game.Palette;
+using static Keepers.Game.Widgets;
 
 namespace Keepers.Game
 {
