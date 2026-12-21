@@ -13,6 +13,9 @@ namespace Keepers.Game
     {
         public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, info, pillText, tag; public Image icon, tagBg;
         public Image por, panel; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
+        /// <summary>Звёзды открытых навыков под портретом; skill — сколько их горит сейчас.</summary>
+        public readonly Image[] stars = new Image[SkillStars]; public int skill = -1;
+        public const int SkillStars = 3;
 
         public void Pulse() => pulse = 0;
 
@@ -59,6 +62,7 @@ namespace Keepers.Game
             h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
             h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
             var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, def.color); Square(gem.rectTransform, 0.95f, 0.84f, 52);
+            for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, holder, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.24f, k == 1 ? 0.01f : 0.04f, 42); }
             h.name = Ui.Label("Name", p.transform, def.name, 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.04f, 0.265f, 0.96f, 0.405f);
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
             h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.27f, 0.16f, 44);
@@ -85,6 +89,7 @@ namespace Keepers.Game
                 h.pill.color = hurt ? HurtPill : Gold; h.pillText.text = Loc.T(hurt ? "ui.wounded" : "ui.tap"); h.pillText.color = hurt ? Cream : PillInk;
                 h.hurt = hurt; h.panel.color = hurt ? new Color(0.6f, 0.58f, 0.6f) : Color.white; h.por.color = hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
                 h.info.text = Power(b, i);
+                Stars(h, b.Sk(i));
                 bool weak = L.weak == i, res = L.resist == i;
                 h.tagBg.gameObject.SetActive(weak || res); h.tag.text = weak ? "×2" : "×½"; h.tagBg.color = weak ? new Color(0.2f, 0.5f, 0.2f) : new Color(0.4f, 0.32f, 0.25f);
             }
@@ -99,6 +104,13 @@ namespace Keepers.Game
             Hero.Jessica => "+" + b.HealAmt(),
             _ => "+" + b.StealN(),
         };
+
+        static void Stars(HeroCard h, int skill)
+        {
+            if (skill == h.skill) return;
+            h.skill = skill;
+            for (int k = 0; k < HeroCard.SkillStars; k++) Art.Set(h.stars[k], k < skill ? "Kit/star_on2" : "Kit/star_off2", Ui.Star, Gold);
+        }
 
         public void Interactable(bool on) { foreach (var h in Cards) h.button.interactable = on; }
 

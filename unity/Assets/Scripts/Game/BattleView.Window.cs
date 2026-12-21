@@ -30,7 +30,7 @@ namespace Keepers.Game
             modalDim.gameObject.SetActive(false);
         }
 
-        void CloseModal() { modalLive = null; modalDim.gameObject.SetActive(false); Touch(); }
+        void CloseModal() { modalLive = null; modalDim.gameObject.SetActive(false); Touch(); if (screen == "" && b != null && b.status == "play" && !busy) AnnounceSkills(); }
 
         static RectTransform Column(Transform parent, float gap, int pad = 0)
         {
@@ -91,7 +91,7 @@ namespace Keepers.Game
             float max = ((RectTransform)canvas.transform).rect.height - 160;
             modalCard.sizeDelta = new Vector2(1000, Mathf.Min(max, body.rect.height + foot + top + 14));
             body.anchoredPosition = new Vector2(0, scroll);
-            if (keep) return;
+            if (keep) { for (int i = 0; i < stars; i++) starIm[i].enabled = true; return; }
             var c = modalCard; vfx.Tween(c, 0.3f, t => c.localScale = Vector3.one * Mathf.LerpUnclamped(0.75f, 1, Ease.Back(t)));
             for (int i = 0; i < stars; i++)
             {

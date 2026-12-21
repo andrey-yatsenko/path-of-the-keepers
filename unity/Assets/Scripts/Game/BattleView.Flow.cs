@@ -175,16 +175,7 @@ namespace Keepers.Game
 
         void Skills(Action back = null, bool keep = false)
         {
-            var items = Db.D.Heroes.Select((h, i) =>
-            {
-                int l = meta.skills[i]; var tree = Db.D.HeroSkills[i]; var next = l < tree.Count ? tree[l] : null;
-                return new Item
-                {
-                    icon = "Portraits/" + h.art, title = h.name, dots = l, dotsMax = tree.Count, desc = next == null ? Loc.T("ui.skills.all") : $"<b>{next.name}</b>: {next.desc}",
-                    right = next != null ? Db.D.SkillCost[l].ToString() : null, rightIcon = next != null ? "copper" : null, off = next != null && meta.embers < Db.D.SkillCost[l],
-                    fn = next == null ? null : () => { if (!meta.BuySkill(i)) return; SaveMeta(); sfx.Play("magic"); Toast($"{h.name}: {next.name}"); Skills(back, true); },
-                };
-            }).ToList();
+            var items = Enumerable.Range(0, Hero.Count).Select(i => SkillItem(i, () => Skills(back, true))).ToList();
             bool poor = items.All(x => x.fn == null || x.off) && items.Any(x => x.off);
             Window(Loc.T("ui.skills"), Loc.T("ui.skills.text", meta.embers) + (poor ? "\n" + Loc.T("ui.skills.poor") : ""), items, Loc.T(back != null ? "ui.back" : "ui.ok"), back ?? CloseModal, tapOut: true, keep: keep);
         }
@@ -332,25 +323,40 @@ namespace Keepers.Game
                 items.AddRange(Meta.BoonChoices(r, meta, Rng.FromTime()).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc, fn = () => { r.boons.Add(x.id); r.level++; Begin(r); } }));
                 Window(Loc.T("ui.win"), s + "\n<b>" + Loc.T("ui.run.pick") + "</b>", items, null, null, w.stars); return;
             }
-            string t = r.track; int i = r.level; var next = Meta.NextChapter(t); Item best = null;
+            if (w.gift > 0) s.Append("\n" + Loc.T("ui.win.gift", w.gift));
+            string t = r.track; int i = r.level, gap = Meta.Info(t).bossStars - meta.Stars(t, true); var next = Meta.NextChapter(t);
+            bool gate = !w.last && i + 1 == Meta.Count(t) - 1 && !meta.BossOpen(t);
+            if (w.last) s.Append("\n" + (next != null ? Loc.T("ui.win.chapter", Meta.Info(next).title) : Loc.T("ui.win.end")));
+            if (gate) s.Append("\n" + Loc.T("ui.win.gate", Meta.Info(t).bossStars, gap));
+            // Навык предлагается один раз; окно навыков возвращает сюда же, кнопка следующего уровня остаётся.
+            int? offer = meta.TakeSkillOffer(); SaveMeta();
+            WinWindow(w, s.ToString(), t, i, next, gate, offer, false);
+        }
+
+        /// <summary>Окно победы главы. Строится заново после окна навыков (again — без повторной анимации).</summary>
+        void WinWindow(Meta.WinInfo w, string text, string t, int i, string next, bool gate, int? offer, bool again)
+        {
+            Hud(); // медь наверху — уже с наградой и после покупок
+            var items = new List<Item>(); Item best = null;
             if (w.last)
             {
-                if (next != null) { s.Append("\n" + Loc.T("ui.win.chapter", Meta.Info(next).title)); best = new Item { icon = "Icons/map", title = Meta.Info(next).title, desc = Db.D.Track(next)[0].name, color = Green, fn = () => GoNext(next, Mathf.Min(meta.Passed(next), Meta.Count(next) - 1)) }; } else s.Append("\n" + Loc.T("ui.win.end"));
+                // Конец главы: сначала экран отряда, оттуда — в новую главу.
+                best = next != null
+                    ? new Item { icon = "Icons/map", title = Meta.Info(next).title, desc = Db.D.Track(next)[0].name, color = Green, fn = () => PartyGrown(Loc.T("ui.party.go", Meta.Number(next)), () => GoNext(next, Mathf.Min(meta.Passed(next), Meta.Count(next) - 1))) }
+                    : new Item { icon = "Icons/paw", title = Loc.T("ui.party.title"), desc = Loc.T("ui.party.look"), color = Green, fn = () => PartyGrown(Loc.T("ui.tomap"), () => MapScreen(true)) };
                 if (meta.Unlocked("run")) items.Add(new Item { icon = "Icons/campfire", title = Loc.T("ui.run"), desc = Loc.T("ui.run.text"), fn = StartRun });
             }
-            else if (i + 1 == Meta.Count(t) - 1 && !meta.BossOpen(t))
-            {
-                s.Append("\n" + Loc.T("ui.win.gate", Meta.Info(t).bossStars, Meta.Info(t).bossStars - meta.Stars(t, true)));
+            else if (gate)
                 items.AddRange(Enumerable.Range(0, Meta.Count(t) - 1).Where(k => meta.StarsAt(t, k) < 3).Take(3).Select(k => new Item { icon = "Icons/star_on", title = Loc.T("ui.level", k + 1) + " · " + Db.D.Track(t)[k].name, desc = Loc.T("ui.stars.of", meta.StarsAt(t, k)), fn = () => StartLevel(t, k) }));
-            }
             else
             {
                 var nl = Db.D.Track(t)[i + 1];
                 best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !Quiet(nl.teach) && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
             }
             if (best != null) items.Insert(0, best);
+            if (GrowthItem(offer, () => WinWindow(w, text, t, i, next, gate, offer, true)) is Item grow) items.Insert(best != null ? 1 : 0, grow);
             if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
-            Window(w.last ? Loc.T("ui.win.chapter.title", Meta.Number(t)) : Loc.T("ui.win"), s.ToString(), items, Loc.T("ui.tomap"), () => MapScreen(true), w.stars);
+            Window(w.last ? Loc.T("ui.win.chapter.title", Meta.Number(t)) : Loc.T("ui.win"), text, items, Loc.T("ui.tomap"), () => MapScreen(true), w.stars, keep: again);
         }
 
         /// <summary>Отряд проходит по карте к следующему бою, и бой начинается сам.</summary>
