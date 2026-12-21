@@ -25,11 +25,11 @@ namespace Keepers.Game
             busy = false; hammerMode = false; flying = 0; Deselect();
             half = low = false;
             var L = b.L;
-            Art.Set(bg, "Bg/" + (run.track ?? "chapter" + (run.level % Db.D.Chapters.Count + 1)), null, new Color(0.07f, 0.12f, 0.09f));
+            Art.Set(bg, "Bg/" + (run.track ?? "chapter" + (run.level % Db.D.Chapters.Count + 1)) + "_art", null, new Color(0.07f, 0.12f, 0.09f)); // фоны глав: Bg/chapterN_art
             title.text = run.track == null ? Loc.T("ui.run.fight", run.level + 1, Meta.Count(null)) : $"{Meta.Info(run.track).title} · {run.level + 1}/{Meta.Count(run.track)}";
             Art.Set(foeFace, "Portraits/" + L.art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
             foeFace.rectTransform.localScale = Vector3.one; foeFace.color = Color.white;
-            foeRing.color = L.boss == true ? new Color(0.95f, 0.35f, 0.2f) : Gold;
+            foeRing.color = L.boss == true ? new Color(1, 0.55f, 0.42f) : Color.white;
             Say(L.teach != null ? (string)L.teach["text"] : Loc.T("ui.hint.default"));
             shownHp = b.foeHp; shownParty = b.party;
             foeBar.Reset(); partyBar.Reset(); relicBar.Reset();
@@ -168,7 +168,7 @@ namespace Keepers.Game
             if (b.status != "play") { busy = true; yield return Finish(); yield break; }
             if (!b.fresh) { meta.Track(run, b, Seconds); SaveMeta(); }
             // Реплики на переломах боя.
-            if (!half && b.L.goal != "flies" && b.foeHp <= b.foeMax / 2) { half = true; FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
+            if (!half && b.L.goal != "flies" && b.foeHp <= b.foeMax / 2) { half = true; if (Art.Get("Portraits/" + b.L.art + "_rage") != null) { Art.Set(foeFace, "Portraits/" + b.L.art + "_rage", Ui.Circle, Color.white); vfx.Shock(vfx.At(foeFace), new Color(1, 0.35f, 0.2f), 300); } FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
             else if (!low && b.party < b.maxP * 0.3f) { low = true; HeroBark("low"); }
             else if (r.steps.Any(st => st.cascade >= 4)) HeroBark("combo");
         }

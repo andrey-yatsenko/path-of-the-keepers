@@ -10,7 +10,7 @@ namespace Keepers.Game
     /// <summary>Одно окно на все случаи (итог боя, магазин, навыки, настройки), всплывающие сообщения и реплики.</summary>
     public sealed partial class BattleView
     {
-        static readonly Color Green = new Color(0.24f, 0.5f, 0.27f), Amber = new Color(0.72f, 0.53f, 0.15f), RowColor = new Color(0.17f, 0.26f, 0.21f), CardColor = new Color(0.1f, 0.18f, 0.135f);
+        static readonly Color Green = new Color(0.24f, 0.5f, 0.27f), Amber = new Color(0.72f, 0.53f, 0.15f);
 
         /// <summary>Строка окна: кнопка (если есть fn) или просто запись списка.</summary>
         sealed class Item
@@ -42,6 +42,8 @@ namespace Keepers.Game
         {
             var t = Ui.Label("Text", parent, s, size, c, a); t.resizeTextForBestFit = false; t.verticalOverflow = VerticalWrapMode.Overflow; t.supportRichText = true; return t;
         }
+        /// <summary>Цвета в тексте подобраны для тёмного дерева; на пергаменте берём их тёмные пары.</summary>
+        static string OnPaper(string s) => Rich(s).Replace("#8fe08a", "#2f6b22").Replace("#ff9a70", "#a8321a");
         static string Rich(string s) => (s ?? "").Replace("<em>", "<b>").Replace("</em>", "</b>");
 
         /// <param name="btn">Кнопка внизу; null — без неё.</param>
@@ -55,10 +57,10 @@ namespace Keepers.Game
             if (modalCard != null) { modalCard.gameObject.SetActive(false); Destroy(modalCard.gameObject); }
             modalLive = null; modalOut = tapOut ? fn : null;
             modalDim.gameObject.SetActive(true);
-            var card = Ui.Img("Card", modalDim.transform, CardColor, Ui.Rounded); card.raycastTarget = true; card.Frame(Gold); modalCard = card.rectTransform;
-            modalCard.anchorMin = modalCard.anchorMax = new Vector2(0.5f, 0.5f); modalCard.sizeDelta = new Vector2(920, 1000);
-            float foot = btn != null ? 156 : 24;
-            var view = Ui.Img("View", modalCard, Color.clear); view.raycastTarget = true; view.rectTransform.Place(0, 0, 1, 1); view.rectTransform.offsetMin = new Vector2(44, foot); view.rectTransform.offsetMax = new Vector2(-44, -34);
+            var card = Ui.Kit("Card", modalDim.transform, "panel_parchment"); card.pixelsPerUnitMultiplier = 1 / 1.65f; card.raycastTarget = true; modalCard = card.rectTransform;
+            modalCard.anchorMin = modalCard.anchorMax = new Vector2(0.5f, 0.5f); modalCard.sizeDelta = new Vector2(1000, 1000);
+            const float top = 122, side = 78; float foot = btn != null ? 190 : 78;
+            var view = Ui.Img("View", modalCard, Color.clear); view.raycastTarget = true; view.rectTransform.Place(0, 0, 1, 1); view.rectTransform.offsetMin = new Vector2(side, foot); view.rectTransform.offsetMax = new Vector2(-side, -top);
             view.gameObject.AddComponent<RectMask2D>();
             var body = Column(view.transform, 18); body.anchorMin = new Vector2(0, 1); body.anchorMax = Vector2.one; body.pivot = new Vector2(0.5f, 1); body.sizeDelta = Vector2.zero;
             body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -70,22 +72,23 @@ namespace Keepers.Game
                 var row = Sized(Ui.Rect("Stars", body), 0, 180);
                 for (int i = 0; i < 3; i++)
                 {
-                    var off = Ui.Img("Star", row, Color.white); Art.Set(off, "Icons/star_off", Ui.Star, Pit); Square(off.rectTransform, 0.5f + (i - 1) * 0.23f, i == 1 ? 0.54f : 0.44f, i == 1 ? 184 : 150);
-                    starIm[i] = Ui.Img("On", off.transform, Color.white); Art.Set(starIm[i], "Icons/star_on", Ui.Star, Gold); starIm[i].rectTransform.Place(0, 0, 1, 1); starIm[i].enabled = false;
+                    var off = Ui.Img("Star", row, Color.white); Art.Set(off, "Kit/star_off", Ui.Star, Pit); Square(off.rectTransform, 0.5f + (i - 1) * 0.23f, i == 1 ? 0.54f : 0.44f, i == 1 ? 184 : 150);
+                    starIm[i] = Ui.Img("On", off.transform, Color.white); Art.Set(starIm[i], "Kit/star_on", Ui.Star, Gold); starIm[i].rectTransform.Place(-0.04f, -0.06f, 1.04f, 1.06f); starIm[i].enabled = false;
                 }
             }
-            var head = Para(body, title, 60, Gold, TextAnchor.MiddleCenter).Shade(3); head.fontStyle = FontStyle.Bold;
+            // Заголовок — на ленте панели; длинный сам уменьшается.
+            var head = Ui.Label("Title", modalCard, title, 46, Ink); head.fontStyle = FontStyle.Bold; var hr = head.rectTransform; hr.anchorMin = new Vector2(0.22f, 1); hr.anchorMax = new Vector2(0.78f, 1); hr.offsetMin = new Vector2(0, -70); hr.offsetMax = new Vector2(0, -2);
             if (pic != null) pic(Sized(Ui.Rect("Pic", body), 0, 170));
-            modalText = Para(body, Rich(text), 36, Cream, TextAnchor.MiddleCenter); modalText.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            modalText = Para(body, OnPaper(text), 36, Ink, TextAnchor.MiddleCenter); modalText.gameObject.SetActive(!string.IsNullOrEmpty(text));
             if (items != null) foreach (var it in items) Row(body, it);
             if (btn != null)
             {
-                var b2 = Ui.Btn("Main", modalCard, btn, Amber, () => { sfx.Play("click"); fn(); }, 42); var r = (RectTransform)b2.transform;
-                r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(1, 0); r.offsetMin = new Vector2(130, 30); r.offsetMax = new Vector2(-130, 134);
+                var b2 = Ui.Btn("Main", modalCard, btn, "btn_gold", 110, () => { sfx.Play("click"); fn(); }, 42); var r = (RectTransform)b2.transform;
+                r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(1, 0); r.offsetMin = new Vector2(190, 66); r.offsetMax = new Vector2(-190, 176);
             }
             Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(body);
             float max = ((RectTransform)canvas.transform).rect.height - 160;
-            modalCard.sizeDelta = new Vector2(920, Mathf.Min(max, body.rect.height + foot + 54));
+            modalCard.sizeDelta = new Vector2(1000, Mathf.Min(max, body.rect.height + foot + top + 14));
             body.anchoredPosition = new Vector2(0, scroll);
             if (keep) return;
             var c = modalCard; vfx.Tween(c, 0.3f, t => c.localScale = Vector3.one * Mathf.LerpUnclamped(0.75f, 1, Ease.Back(t)));
@@ -98,8 +101,8 @@ namespace Keepers.Game
 
         void Row(Transform body, Item it)
         {
-            var bg2 = Ui.Img("Row", body, it.color ?? (it.fn != null ? RowColor : new Color(0.07f, 0.13f, 0.1f)), Ui.Rounded); if (it.on) bg2.Frame(Gold);
-            var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(26, 26, 20, 20); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
+            var bg2 = Ui.Kit("Row", body, it.color == Green ? "btn_green" : it.color == Amber ? "btn_gold" : it.color != null ? "btn_red" : it.fn != null ? "btn_wood" : "btn_wood_dark"); bg2.pixelsPerUnitMultiplier = 0.85f; if (it.on) bg2.Frame(Gold);
+            var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(32, 32, 24, 24); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
             g.childControlWidth = g.childControlHeight = true; g.childForceExpandWidth = g.childForceExpandHeight = false;
             if (it.on) bg2.transform.Find("Frame").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             if (it.icon != null)
@@ -131,7 +134,7 @@ namespace Keepers.Game
         }
 
         // Белые значки боя: в списках красим их в золото, цветные картинки не трогаем.
-        static readonly HashSet<string> White = new HashSet<string> { "Icons/torch", "Icons/banner", "Icons/elixir", "Icons/hammer", "Icons/staff", "Icons/breath", "Icons/hourglass", "Icons/sound", "Icons/plus", "Icons/back", "Icons/sun", "Icons/sword" };
+        static readonly HashSet<string> White = new HashSet<string> { "Icons/gear", "Icons/hourglass", "Icons/sound", "Icons/plus", "Icons/back", "Icons/sun", "Icons/sword" };
 
         /* ---------- Всплывающие сообщения ---------- */
         RectTransform toastLayer; readonly Queue<string> toasts = new Queue<string>(); bool toasting;
@@ -139,9 +142,9 @@ namespace Keepers.Game
         void NextToast()
         {
             toasting = toasts.Count > 0; if (!toasting) return;
-            var im = Ui.Img("Toast", toastLayer, new Color(0.16f, 0.11f, 0.05f, 0.97f), Ui.Rounded); im.Frame(Gold); var r = im.rectTransform;
+            var im = Ui.Kit("Toast", toastLayer, "btn_wood", 110); var r = im.rectTransform;
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(880, 130);
-            var t = Ui.Label("T", r, toasts.Dequeue(), 34, Cream); t.supportRichText = true; t.rectTransform.Place(0.04f, 0.08f, 0.96f, 0.92f);
+            var t = Ui.Label("T", r, toasts.Dequeue(), 34, Cream); t.supportRichText = true; t.rectTransform.Place(0.06f, 0.14f, 0.94f, 0.86f);
             vfx.Tween(im, 2.6f, k => r.anchoredPosition = new Vector2(0, Mathf.Lerp(160, -130, Ease.Out(Mathf.Clamp01(k * 9))) + (k > 0.92f ? (k - 0.92f) / 0.08f * 290 : 0)), () => { Destroy(im.gameObject); NextToast(); });
         }
 
@@ -150,7 +153,9 @@ namespace Keepers.Game
         void Bark(int who, string text)
         {
             if (string.IsNullOrEmpty(text) || Overlay || (who >= 0 && b.L.heroes == false)) return;
-            var im = Ui.Img("Bark", root, Cream, Ui.Rounded); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+            var im = Ui.Img("Bark", root, Color.clear); var bub = Ui.Kit("Bubble", im.transform, "speech_bubble"); bub.rectTransform.Place(0, 0, 1, 1); bub.rectTransform.offsetMin = new Vector2(-6, -26); bub.rectTransform.offsetMax = new Vector2(6, 6);
+            if (who < 0) { bub.rectTransform.offsetMin = new Vector2(-6, -6); bub.rectTransform.offsetMax = new Vector2(6, 26); bub.rectTransform.localScale = new Vector3(1, -1, 1); } // враг сверху: хвостик вверх
+            var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
             var t = Para(r, text, 32, new Color(0.13f, 0.1f, 0.05f), TextAnchor.MiddleCenter); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(20, 10); t.rectTransform.offsetMax = new Vector2(-20, -10);
             float w = Mathf.Min(480, t.preferredWidth + 48); r.sizeDelta = new Vector2(w, 100); r.sizeDelta = new Vector2(w, t.preferredHeight + 30);
             var src = who < 0 ? foeBody : heroes[who].card; Vector2 at = root.InverseTransformPoint(src.TransformPoint(src.rect.center)); float half = src.rect.height / 2 + r.sizeDelta.y / 2 + 12, lim = root.rect.width / 2 - w / 2 - 14;

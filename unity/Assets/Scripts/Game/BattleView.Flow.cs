@@ -124,8 +124,8 @@ namespace Keepers.Game
             bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || (string)t["sp"] == "star"; int gem = obj == "mine" ? 2 : (bool?)t["ice"] == true ? 3 : (bool?)t["web"] == true ? 1 : 0;
             return r =>
             {
-                if (!alone) { var g = Ui.Img("Gem", r, Color.white); Art.Gem(g, gem); Square(g.rectTransform, 0.5f, 0.5f, 160); }
-                var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 165);
+                if (!alone) { var g = Ui.Img("Gem", r, Color.white); g.preserveAspect = true; Art.Gem(g, gem); Square(g.rectTransform, 0.5f, 0.5f, 160); }
+                var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); im.preserveAspect = true; if ((bool?)t["ice"] == true) im.color = new Color(1, 1, 1, 0.72f); Square(im.rectTransform, 0.5f, 0.5f, 165);
             };
         }
 
@@ -158,8 +158,9 @@ namespace Keepers.Game
         void Shop(string note = null, Action back = null, bool keep = false)
         {
             void Again() => Shop(null, back, true);
-            var items = Eco.packs.Select(p => new Item { icon = "Icons/gold", title = Loc.T("ui.shop.pack", p.gems) + (string.IsNullOrEmpty(p.tag) ? "" : $"  <size=28><color=#8fe08a>{p.tag}</color></size>"), desc = Loc.T("ui.shop.free"), right = p.usd, fn = () => { meta.gems += p.gems; meta.Add("packs"); SaveMeta(); sfx.Play("confetti"); Toast($"+{p.gems} {Loc.T("ui.gold")}"); Again(); } }).ToList();
-            items.AddRange(Eco.exchange.Select(x => new Item { icon = "Icons/copper", title = Loc.T("ui.shop.swap", x.embers), desc = Loc.T("ui.shop.swap.text"), right = x.gems.ToString(), rightIcon = "gold", off = meta.gems < x.gems, fn = () => Pay(x.gems, () => { meta.embers += x.embers; SaveMeta(); sfx.Play("coinflip"); Toast($"+{x.embers} {Loc.T("ui.copper")}"); Again(); }, back) }));
+            string[] bags = { "gold_bag_small", "gold_bag", "chest_mid", "chest_big" };
+            var items = Eco.packs.Select((p, n) => new Item { icon = "Kit/Currency/" + bags[Mathf.Min(n, 3)], title = Loc.T("ui.shop.pack", p.gems) + (string.IsNullOrEmpty(p.tag) ? "" : $"  <size=28><color=#8fe08a>{p.tag}</color></size>"), desc = Loc.T("ui.shop.free"), right = p.usd, fn = () => { meta.gems += p.gems; meta.Add("packs"); SaveMeta(); sfx.Play("confetti"); Toast($"+{p.gems} {Loc.T("ui.gold")}"); Again(); } }).ToList();
+            items.AddRange(Eco.exchange.Select(x => new Item { icon = "Kit/Currency/copper_pile", title = Loc.T("ui.shop.swap", x.embers), desc = Loc.T("ui.shop.swap.text"), right = x.gems.ToString(), rightIcon = "gold", off = meta.gems < x.gems, fn = () => Pay(x.gems, () => { meta.embers += x.embers; SaveMeta(); sfx.Play("coinflip"); Toast($"+{x.embers} {Loc.T("ui.copper")}"); Again(); }, back) }));
             items.Add(new Item { icon = "Icons/paw", title = Loc.T("ui.skills"), desc = Loc.T("ui.shop.skills"), fn = () => Skills(() => Shop(null, back)) });
             Window(Loc.T("ui.shop"), (note != null ? $"<color=#ff9a70><b>{note}</b></color>\n" : "") + Loc.T("ui.shop.text", meta.embers, meta.gems), items, Loc.T(back != null ? "ui.back" : "ui.ok"), back ?? CloseModal, tapOut: true, keep: keep);
         }
@@ -202,8 +203,8 @@ namespace Keepers.Game
         /* ---------- Настройки и журнал ---------- */
         void Settings()
         {
-            var items = new List<Item> { new Item { title = Loc.T(sfx.muted ? "ui.sound.off" : "ui.sound.on"), color = sfx.muted ? RowColor : Green, fn = () => { sfx.SetMuted(!sfx.muted); sfx.Play("click"); Settings(); } } };
-            foreach (var code in Loc.Langs) { var c = code; bool cur = c == Loc.Lang; items.Add(new Item { title = Loc.LangName(c), color = cur ? Green : RowColor, on = cur, fn = () => { if (cur) CloseModal(); else GameBoot.SetLanguage(c); } }); }
+            var items = new List<Item> { new Item { title = Loc.T(sfx.muted ? "ui.sound.off" : "ui.sound.on"), color = sfx.muted ? (Color?)null : Green, fn = () => { sfx.SetMuted(!sfx.muted); sfx.Play("click"); Settings(); } } };
+            foreach (var code in Loc.Langs) { var c = code; bool cur = c == Loc.Lang; items.Add(new Item { title = Loc.LangName(c), color = cur ? Green : (Color?)null, on = cur, fn = () => { if (cur) CloseModal(); else GameBoot.SetLanguage(c); } }); }
             items.Add(new Item { icon = "Icons/gear", title = Loc.T("ui.log"), desc = Loc.T("ui.log.hint"), fn = FightLog });
             if (screen == "") items.Add(new Item { icon = "Icons/map", title = Loc.T("ui.tomap"), desc = b.fresh || b.status != "play" ? null : Loc.T("ui.tomap.hint"), fn = () => MapScreen() });
             Window(Loc.T("ui.settings"), null, items, Loc.T("ui.close"), CloseModal, tapOut: true);
@@ -246,7 +247,7 @@ namespace Keepers.Game
         {
             var h = Db.D.Heroes[i]; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.HeroDesc(i));
             if (b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
-            Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select(x => new Item { title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", ColorName(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
+            Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", ColorName(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
                 pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + h.art, Ui.Circle, Gold); });
         }
 
@@ -261,7 +262,7 @@ namespace Keepers.Game
             var L = b.L; var items = new List<Item>();
             if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", ColorName(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
             if (L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", ColorName(rs)) });
-            if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = "Icons/boon", title = x.name, desc = x.desc })); }
+            if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc })); }
             Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal == "flies" ? Loc.T("ui.goal.flies", L.flies) : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); });
         }
 
@@ -292,7 +293,7 @@ namespace Keepers.Game
             if (r.track == null)
             {
                 if (w.last) { Window(Loc.T("ui.run.won"), s + "\n" + Loc.T("ui.run.won.text", r.runEmbers), null, Loc.T("ui.shelter"), () => Shelter(), w.stars); return; }
-                items.AddRange(Meta.BoonChoices(r, meta, Rng.FromTime()).Select(x => new Item { icon = "Icons/boon", title = x.name, desc = x.desc, fn = () => { r.boons.Add(x.id); r.level++; Begin(r); } }));
+                items.AddRange(Meta.BoonChoices(r, meta, Rng.FromTime()).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc, fn = () => { r.boons.Add(x.id); r.level++; Begin(r); } }));
                 Window(Loc.T("ui.win"), s + "\n<b>" + Loc.T("ui.run.pick") + "</b>", items, null, null, w.stars); return;
             }
             string t = r.track; int i = r.level; var next = Meta.NextChapter(t); Item best = null;
@@ -324,7 +325,7 @@ namespace Keepers.Game
             var r = run; bool near = b.NearWin(); var items = new List<Item>();
             string left = b.L.goal == "flies" ? Loc.T("ui.lose.flies", b.L.flies - b.fliesGot) : Loc.T("ui.lose.hp", Mathf.CeilToInt((float)b.foeHp), b.foeMax);
             void Resume(string say) { meta.Unlose(r); SaveMeta(); CloseModal(); shownParty = b.party; busy = false; Touch(); Banner(Loc.T("ui.movesgain", "+5"), Gold); Say(say); Hud(); }
-            if (near) items.Add(new Item { icon = "Icons/hourglass", title = Loc.T("ui.extra", Db.R.nearWinMoves), desc = left, right = Eco.price.moves.ToString(), rightIcon = "gold", color = Green, fn = () => Pay(Eco.price.moves, () => { b.ExtraMoves(); Resume(Loc.T("ui.almost", Db.R.nearWinMoves)); }, ShowLose) });
+            if (near) items.Add(new Item { icon = "Icons/moves5", title = Loc.T("ui.extra", Db.R.nearWinMoves), desc = left, right = Eco.price.moves.ToString(), rightIcon = "gold", color = Green, fn = () => Pay(Eco.price.moves, () => { b.ExtraMoves(); Resume(Loc.T("ui.almost", Db.R.nearWinMoves)); }, ShowLose) });
             if (b.L.boosters != false)
             {
                 int n = r.Boost("breath"); void Breath() { r.boost["breath"] = r.Boost("breath") - 1; meta.Add("boosters"); b.SecondWind(); Resume(Loc.T("ui.breath.done")); }
@@ -352,7 +353,7 @@ namespace Keepers.Game
             Window(Loc.T("ui.shelter"), Loc.T("ui.shelter.text", meta.embers), Db.D.Upgrades.Select(u =>
             {
                 int l = meta.Up(u.id); bool max = l >= u.max;
-                return new Item { icon = "Icons/campfire", title = u.name, dots = l, dotsMax = u.max, desc = u.desc, right = max ? null : Db.D.UpgradeCost[l].ToString(), rightIcon = max ? null : "copper", off = !max && meta.embers < Db.D.UpgradeCost[l], fn = max ? null : () => { if (meta.BuyUpgrade(u.id)) { SaveMeta(); sfx.Play("magic"); Shelter(true); } } };
+                return new Item { icon = Art.Badge("up:" + u.id), title = u.name, dots = l, dotsMax = u.max, desc = u.desc, right = max ? null : Db.D.UpgradeCost[l].ToString(), rightIcon = max ? null : "copper", off = !max && meta.embers < Db.D.UpgradeCost[l], fn = max ? null : () => { if (meta.BuyUpgrade(u.id)) { SaveMeta(); sfx.Play("magic"); Shelter(true); } } };
             }).Append(new Item { title = Loc.T("ui.run.again"), color = Green, fn = StartRun }).ToList(), Loc.T("ui.tomap"), CloseModal, keep: keep);
         }
     }

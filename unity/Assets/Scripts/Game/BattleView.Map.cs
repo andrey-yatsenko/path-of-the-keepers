@@ -41,14 +41,14 @@ namespace Keepers.Game
             var bar = Ui.Rect("Bar", parent); bar.anchorMin = new Vector2(0, 1); bar.anchorMax = Vector2.one; bar.pivot = new Vector2(0.5f, 1); bar.sizeDelta = new Vector2(0, 92); bar.anchoredPosition = new Vector2(0, -22);
             (Text, Image) Chip(string icon, float x0, float x1, Action fn)
             {
-                var p = Ui.Img("Chip", bar, PanelColor, Ui.Rounded); p.rectTransform.Place(x0, 0, x1, 1); p.Frame(Line); if (fn != null) Clickable(p, () => { sfx.Play("click"); fn(); });
-                var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 54; r.anchoredPosition = new Vector2(40, 0);
-                var t = Ui.Label("T", p.transform, "", 34, Cream); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(70, 8); t.rectTransform.offsetMax = new Vector2(-10, -8); return (t, im);
+                var p = Ui.Kit("Chip", bar, "btn_wood_dark", 92); p.rectTransform.Place(x0, 0, x1, 1); if (fn != null) Clickable(p, () => { sfx.Play("click"); fn(); });
+                var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 50; r.anchoredPosition = new Vector2(44, 0);
+                var t = Ui.Label("T", p.transform, "", 34, Cream); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(70, 8); t.rectTransform.offsetMax = new Vector2(-18, -8); return (t, im);
             }
             void Icon(string icon, float x0, float x1, Action fn)
             {
-                var p = Ui.Img("Btn", bar, PanelColor, Ui.Rounded); p.rectTransform.Place(x0, 0, x1, 1); p.Frame(Line); Clickable(p, () => { sfx.Play("click"); fn(); });
-                var im = Ui.Img("I", p.transform, Cream); Art.Set(im, "Icons/" + icon, Ui.Gear, Cream); Square(im.rectTransform, 0.5f, 0.5f, 54);
+                var p = Ui.Kit("Btn", bar, "btn_wood", 92); p.rectTransform.Place(x0, 0, x1, 1); Clickable(p, () => { sfx.Play("click"); fn(); });
+                var im = Ui.Img("I", p.transform, Cream); Art.Set(im, "Icons/" + icon, Ui.Gear, Cream); Square(im.rectTransform, 0.5f, 0.5f, 46);
             }
             float x = back != null ? 0.12f : 0.02f; if (back != null) Icon("back", 0.02f, 0.11f, back);
             float w = 0.875f - x; float[] cut = { 0, 0.2f, 0.52f, 0.76f, 1 }; float X(int i) => x + w * cut[i];
@@ -71,7 +71,7 @@ namespace Keepers.Game
         void TitleScreen()
         {
             OpenScreen("title"); sfx.Prepare();
-            var bgIm = Ui.Img("Bg", screens, Color.white); bgIm.rectTransform.Place(0, 0, 1, 1); Art.Set(bgIm, "Bg/title", null, new Color(0.07f, 0.12f, 0.09f)); var f = bgIm.gameObject.AddComponent<AspectRatioFitter>(); f.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; f.aspectRatio = 1080f / 1920;
+            var bgIm = Ui.Img("Bg", screens, Color.white); bgIm.rectTransform.Place(0, 0, 1, 1); Art.Set(bgIm, "Bg/title_village", null, new Color(0.07f, 0.12f, 0.09f)); var f = bgIm.gameObject.AddComponent<AspectRatioFitter>(); f.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; f.aspectRatio = 1080f / 1920;
             var c = Center(); StatBar(c, null); bool has = meta.AnyProgress;
             var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Shade(5); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
             var sub = Ui.Label("Sub", c, Loc.T(has ? "ui.title.back" : "ui.title.sub"), 38, Cream).Shade(); sub.rectTransform.Place(0.08f, 0.63f, 0.92f, 0.69f);
@@ -84,10 +84,10 @@ namespace Keepers.Game
             }
             Button Big(string name, string text, string icon, float x0, float y0, float x1, float y1, bool gold, Action fn)
             {
-                var im = Ui.Img(name, c, Color.white); im.sprite = Art.Get(gold ? "UI/button" : "UI/button_dark"); im.type = Image.Type.Sliced; im.pixelsPerUnitMultiplier = 1.5f; im.rectTransform.Place(x0, y0, x1, y1);
+                var im = Ui.Kit(name, c, gold ? "btn_green" : "btn_wood", (y1 - y0) * 1920); im.rectTransform.Place(x0, y0, x1, y1);
                 var bt = Clickable(im, () => { sfx.Play("click"); fn(); });
-                var l = Ui.Label("T", im.transform, text, gold ? 58 : 38, gold ? new Color(0.16f, 0.1f, 0.02f) : Cream, icon == null ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); l.fontStyle = FontStyle.Bold; l.rectTransform.Place(icon == null ? 0.05f : 0.29f, 0.14f, 0.95f, 0.92f);
-                if (icon != null) { var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, icon, Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.16f, 0.54f, 70); }
+                var l = Ui.Label("T", im.transform, text, gold ? 58 : 38, Cream, icon == null ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); l.Shade(3); l.fontStyle = FontStyle.Bold; l.rectTransform.Place(icon == null ? 0.12f : 0.31f, 0.16f, 0.9f, 0.86f);
+                if (icon != null) { var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, icon, Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.19f, 0.51f, 68); }
                 return bt;
             }
             Big("Play", Loc.T(has ? "ui.title.continue" : "ui.title.new"), null, 0.14f, 0.36f, 0.86f, 0.445f, true, () => MapScreen());
@@ -101,14 +101,21 @@ namespace Keepers.Game
         }
 
         /* ---------- Карта пути ---------- */
-        static readonly (string id, string top, string bottom, string[] deco)[] Zones =
+        // Одна картинка на все главы, пока нет своих: главы 2 и 3 отличаются оттенком.
+        static readonly (string id, Color tint)[] Zones =
         {
-            ("chapter1", "#2d5a34", "#1d3d27", new[] { "pine", "pine", "oak", "rock" }),
-            ("chapter2", "#3b4a2a", "#26331f", new[] { "reed", "pond", "reed", "rock" }),
-            ("chapter3", "#3a2c45", "#231b2d", new[] { "web", "shroom", "web", "oak" }),
+            ("chapter1", Color.white), ("chapter2", new Color(0.55f, 0.68f, 0.66f)), ("chapter3", new Color(0.6f, 0.5f, 0.76f)),
         };
-        const float RowH = 250, Bottom = 340, BannerH = 390, Fog = 560;
-        sealed class Node { public string t; public int i; public Vector2 p; public bool locked; public Level L; }
+        /// <summary>Каменные круги на map_forest (доли картинки, y снизу): старт и 12 уровней. Источник — Bg/map_forest_nodes.json.</summary>
+        static readonly Vector2[] Stones =
+        {
+            new Vector2(0.325f, 0.107f), new Vector2(0.643f, 0.174f), new Vector2(0.833f, 0.274f), new Vector2(0.675f, 0.378f), new Vector2(0.410f, 0.430f), new Vector2(0.217f, 0.531f), new Vector2(0.429f, 0.603f),
+            new Vector2(0.807f, 0.690f), new Vector2(0.714f, 0.749f), new Vector2(0.548f, 0.768f), new Vector2(0.376f, 0.800f), new Vector2(0.455f, 0.842f), new Vector2(0.595f, 0.866f),
+        };
+        // Картинка шире экрана: края с деревьями уходят за кадр, а верхние круги расходятся на ширину пальца.
+        const float MapW = 1400, MapH = MapW * 16 / 9, Fog = 560;
+        static Vector2 Stone(int k, float y0) => new Vector2(540 + (Stones[k].x - 0.525f) * MapW, y0 + Stones[k].y * MapH);
+        sealed class Node { public string t; public int i; public Vector2 p; public float size; public bool locked; public Level L; }
 
         /// <param name="go">Начать этот бой, когда отряд дойдёт до него (любое касание отменяет).</param>
         void MapScreen(bool walk = false, Action go = null)
@@ -122,50 +129,55 @@ namespace Keepers.Game
 
             // Главы снизу вверх; закрытую показываем одну, как заманку.
             var shown = Db.D.Chapters.Where(c => meta.ChapterOpen(c.id)).ToList(); if (shown.Count < Db.D.Chapters.Count) shown.Add(Db.D.Chapters[shown.Count]);
-            var nodes = new List<Node>(); float y = Bottom; int j = 0; var rnd = new Rng(7);
+            var nodes = new List<Node>(); float y = 0; var banners = new List<Action>();
             foreach (var ch in shown)
             {
-                bool locked = !meta.ChapterOpen(ch.id); var Z = Zones.FirstOrDefault(z => z.id == ch.id); if (Z.id == null) Z = Zones[0];
-                float y0 = nodes.Count == 0 ? 0 : y, bannerY = y + BannerH / 2; y += BannerH;
-                for (int i = 0; i < Meta.Count(ch.id); i++) { nodes.Add(new Node { t = ch.id, i = i, L = Db.D.Track(ch.id)[i], locked = locked, p = new Vector2(540 + 300 * Mathf.Sin(j++ * 0.9f + 0.6f), y) }); y += RowH; }
-                var zone = Ui.Img("Zone", body, Ui.Hex(Z.top)); var zr = zone.rectTransform; zr.anchorMin = Vector2.zero; zr.anchorMax = new Vector2(1, 0); zr.pivot = new Vector2(0.5f, 0); zr.anchoredPosition = new Vector2(0, y0); zr.sizeDelta = new Vector2(0, y - y0 + (ch == shown[shown.Count - 1] ? Fog : 0)); zone.transform.SetSiblingIndex(shown.IndexOf(ch));
-                var low = Ui.Img("Low", zone.transform, Ui.Hex(Z.bottom), Ui.FadeUp); low.rectTransform.Place(0, 0, 1, 1);
-                if (locked) { var d = Ui.Img("Dark", zone.transform, new Color(0, 0, 0, 0.45f)); d.rectTransform.Place(0, 0, 1, 1); }
-                for (int q = 0; q * 190 < y - y0; q++) { var d = Ui.Img("Deco", col, locked ? new Color(0.45f, 0.45f, 0.45f) : Color.white); d.preserveAspect = true; Art.Set(d, "Map/deco_" + rnd.Pick(Z.deco), null, Color.clear); if (locked) d.color = new Color(0.45f, 0.45f, 0.45f); At(d, new Vector2((q % 2 == 1 ? rnd.Int(14) + 5 : 82 + rnd.Int(13)) * 10.8f, y0 + 80 + q * 190 + rnd.Int(80)), Vector2.one * (130 + rnd.Int(50))); }
-                var ban = At(Ui.Img("Banner", col, new Color(0.13f, 0.09f, 0.05f, 0.94f), Ui.Rounded), new Vector2(540, bannerY), new Vector2(800, 150)); ban.Frame(locked ? Line : Gold);
-                var bt = Ui.Label("T", ban.transform, ch.title, 46, locked ? Soft : Gold); bt.fontStyle = FontStyle.Bold; bt.rectTransform.Place(0.04f, 0.45f, 0.96f, 0.94f);
-                var bs = Ui.Label("S", ban.transform, locked ? Loc.T("ui.map.locked", Meta.Number(ch.id) - 1) : meta.Done(ch.id) ? Loc.T("ui.map.done", meta.Stars(ch.id), Meta.Count(ch.id) * 3) : Loc.T("ui.map.stars", meta.Stars(ch.id), Meta.Count(ch.id) * 3), 32, Soft); bs.rectTransform.Place(0.04f, 0.08f, 0.96f, 0.46f);
+                bool locked = !meta.ChapterOpen(ch.id); float y0 = y; int count = Meta.Count(ch.id); y += MapH;
+                var Z = Zones.FirstOrDefault(z => z.id == ch.id); if (Z.id == null) Z = Zones[0];
+                for (int i = 0; i < count; i++)
+                {
+                    // Уровней не 12 — раскладываем их по кругам равномерно, последний всегда на верхнем.
+                    float k = count == 12 ? i + 1 : 1 + 11f * i / Mathf.Max(1, count - 1); int lo = Mathf.Min(11, (int)k); bool boss = Db.D.Track(ch.id)[i].boss == true;
+                    nodes.Add(new Node { t = ch.id, i = i, L = Db.D.Track(ch.id)[i], locked = locked, p = Vector2.Lerp(Stone(lo, y0), Stone(lo + 1, y0), k - lo), size = boss ? 150 : Mathf.Lerp(156, 116, (Stones[lo].y - 0.17f) / 0.55f) });
+                }
+                var zone = At(Ui.Img("Zone", col, Color.white), new Vector2(540 + (0.5f - 0.525f) * MapW, y0 + MapH / 2), new Vector2(MapW, MapH + 4)); Art.Set(zone, "Bg/map_forest", null, new Color(0.12f, 0.24f, 0.16f));
+                zone.color = locked ? Z.tint * new Color(0.35f, 0.35f, 0.38f, 1) : Z.tint;
+                banners.Add(() =>
+                {
+                    // Стык глав прячется в тумане под табличкой.
+                    var mist = new Color(0.05f, 0.09f, 0.075f);
+                    if (y0 > 0) { var dn = At(Ui.Img("MistDown", col, mist, Ui.FadeUp), new Vector2(540, y0 - 130), new Vector2(MapW, 260)); dn.rectTransform.localRotation = Quaternion.Euler(0, 0, 180); }
+                    At(Ui.Img("MistUp", col, mist, Ui.FadeUp), new Vector2(540, y0 + 130), new Vector2(MapW, 260));
+                    var ban = At(Ui.Kit("Banner", col, locked ? "btn_wood_grey" : "btn_wood", 130), new Vector2(540, y0 > 0 ? y0 : 88), new Vector2(820, 150));
+                    var bt = Ui.Label("T", ban.transform, ch.title, 46, locked ? Soft : Gold).Shade(3); bt.fontStyle = FontStyle.Bold; bt.rectTransform.Place(0.08f, 0.45f, 0.92f, 0.88f);
+                    var bs = Ui.Label("S", ban.transform, locked ? Loc.T("ui.map.locked", Meta.Number(ch.id) - 1) : meta.Done(ch.id) ? Loc.T("ui.map.done", meta.Stars(ch.id), Meta.Count(ch.id) * 3) : Loc.T("ui.map.stars", meta.Stars(ch.id), Meta.Count(ch.id) * 3), 32, Cream).Shade(); bs.rectTransform.Place(0.08f, 0.13f, 0.92f, 0.46f);
+                });
             }
-            float height = y + Fog; body.sizeDelta = new Vector2(0, height);
+            float height = y + 270; body.sizeDelta = new Vector2(0, height);
+            foreach (var f in banners) f();
 
-            // Тропа: точки вдоль плавной кривой от деревни вверх.
             Vector2 Curve(Vector2 a, Vector2 z, float k) { float m = (a.y + z.y) / 2; var p1 = new Vector2(a.x, m); var p2 = new Vector2(z.x, m); float u = 1 - k; return u * u * u * a + 3 * u * u * k * p1 + 3 * u * k * k * p2 + k * k * k * z; }
-            var banners = col.Cast<Transform>().Where(x => x.name == "Banner").ToList();
-            var home = new Vector2(540, 200); var prev = home;
-            foreach (var nd in nodes)
-            {
-                var col2 = nd.locked ? new Color(0, 0, 0, 0.4f) : nd.i <= meta.Passed(nd.t) ? new Color(0.93f, 0.8f, 0.5f) : new Color(1, 1, 1, 0.28f);
-                int n = Mathf.RoundToInt(Vector2.Distance(prev, nd.p) / 42);
-                for (int k = 1; k < n; k++) At(Ui.Img("Dot", col, col2, Ui.Circle), Curve(prev, nd.p, k / (float)n), Vector2.one * 20);
-                prev = nd.p;
-            }
-            foreach (var x in banners) x.SetAsLastSibling(); // таблички глав поверх тропы
-            var vil = At(Ui.Img("Village", col, Color.white), home, Vector2.one * 210); vil.preserveAspect = true; Art.Set(vil, "Map/village", Ui.Circle, Gold);
-            At(Ui.Label("VillageT", col, Loc.T("ui.map.home"), 34, Cream).Shade(), new Vector2(540, 70), new Vector2(700, 50));
+            var home = Stone(0, 0);
+            var vil = At(Ui.Img("Village", col, Color.white), home + Vector2.up * 24, Vector2.one * 200); vil.preserveAspect = true; Art.Set(vil, "Map/village", Ui.Circle, Gold);
 
             var cur = meta.Current(); bool allDone = meta.Done(cur.t); Node here = null, from = null;
             foreach (var nd in nodes)
             {
                 bool boss = nd.L.boss == true, open = !nd.locked && meta.LevelOpen(nd.t, nd.i), gate = boss && open && !meta.BossOpen(nd.t), isCur = nd.t == cur.t && nd.i == cur.i;
-                int st = nd.locked ? 0 : meta.StarsAt(nd.t, nd.i); float size = boss ? 210 : 158;
+                int st = nd.locked ? 0 : meta.StarsAt(nd.t, nd.i); float size = nd.size;
                 if (isCur) here = nd; if (nd.t + ":" + nd.i == mapAt) from = nd;
-                if (isCur && !allDone) { var gl = At(Ui.Img("Glow", col, Gold, Ui.Glow), nd.p, Vector2.one * 330); vfx.Tween(gl, 600, t => gl.color = Vfx.Fade(Gold, 0.45f + 0.25f * Mathf.Sin(Time.time * 4))); }
-                var im = At(Ui.Img("Node", col, Color.white), nd.p, Vector2.one * size); Art.Set(im, "Map/node_" + (nd.locked ? "locked" : !open ? "shut" : st > 0 ? "done" : "open"), Ui.Circle, Gold);
-                if (boss && !nd.locked) { var f = Portrait(im.transform, out var h); h.Place(0.08f, 0.1f, 0.92f, 0.94f); Art.Set(f, "Portraits/" + nd.L.art, Ui.Circle, Gold); if (!open) f.color = new Color(0.45f, 0.45f, 0.45f); }
-                else { var num = Ui.Label("N", im.transform, nd.locked ? "?" : (nd.i + 1).ToString(), 62, open ? Color.white : new Color(1, 1, 1, 0.5f)).Shade(3); num.fontStyle = FontStyle.Bold; num.rectTransform.Place(0.1f, 0.1f, 0.9f, 0.95f); }
-                if (!open && !nd.locked) { var lk = Ui.Img("Lock", im.transform, Color.white); Art.Set(lk, "Map/lock", Ui.Circle, Gold); Square(lk.rectTransform, 0.84f, 0.2f, 58); }
-                if (gate) { var g = At(Ui.Img("Gate", col, new Color(0.13f, 0.09f, 0.05f, 0.94f), Ui.Rounded), nd.p + new Vector2(0, -size / 2 - 22), new Vector2(190, 56)); g.pixelsPerUnitMultiplier = 1.5f; var gt = Ui.Label("T", g.transform, $"{meta.Stars(nd.t, true)}/{Meta.Info(nd.t).bossStars}", 34, Gold); gt.fontStyle = FontStyle.Bold; gt.rectTransform.Place(0.05f, 0, 0.68f, 1); var gs = Ui.Img("S", g.transform, Color.white); Art.Set(gs, "Icons/star_on", Ui.Star, Gold); Square(gs.rectTransform, 0.8f, 0.5f, 42); }
-                else if (st > 0) for (int s = 0; s < 3; s++) { var si = At(Ui.Img("S", col, Color.white), nd.p + new Vector2((s - 1) * 48, -size / 2 - (s == 1 ? 20 : 12)), Vector2.one * 50); Art.Set(si, s < st ? "Icons/star_on" : "Icons/star_off", Ui.Star, Gold); }
+                if (isCur && !allDone) { var gl = At(Ui.Img("Glow", col, Gold, Ui.Glow), nd.p, Vector2.one * size * 2.1f); vfx.Tween(gl, 600, t => gl.color = Vfx.Fade(Gold, 0.45f + 0.25f * Mathf.Sin(Time.time * 4))); }
+                // Невидимый круг ловит касание, картинка внутри может быть шире: флаг, лавры, корона.
+                var im = At(Ui.Img("Node", col, Color.clear), nd.p, Vector2.one * size);
+                string kit = gate ? "boss_gate" : boss ? "boss_node" : !open ? "node_locked" : isCur && !allDone ? "node_current" : st > 0 ? "node_done" : "node_open";
+                var (cx, cy, dia) = kit == "node_current" ? (0.495f, 0.505f, 0.73f) : kit == "node_done" ? (0.443f, 0.436f, 0.775f) : boss && !gate ? (0.5f, 0.465f, 0.64f) : gate ? (0.5f, 0.42f, 0.72f) : (0.5f, 0.5f, 0.97f);
+                var pic = Ui.Kit("Pic", im.transform, kit); var pr = pic.rectTransform; pr.anchorMin = pr.anchorMax = Vector2.one / 2; pr.pivot = new Vector2(cx, cy); pr.anchoredPosition = Vector2.zero;
+                float pw = size / dia; pr.sizeDelta = new Vector2(pw, pic.sprite != null ? pw * pic.sprite.rect.height / pic.sprite.rect.width : pw); if (nd.locked) pic.color = new Color(0.55f, 0.55f, 0.6f);
+                if (boss && !gate && !nd.locked) { var f = Portrait(im.transform, out var h); h.Place(0.13f, 0.13f, 0.87f, 0.87f); Art.Set(f, "Portraits/" + nd.L.art, Ui.Circle, Gold); if (!open) f.color = new Color(0.45f, 0.45f, 0.45f); }
+                else if (!boss && open) { var num = Ui.Label("N", im.transform, (nd.i + 1).ToString(), 62, Color.white).Shade(4); num.gameObject.AddComponent<Outline>().effectColor = new Color(0.2f, 0.1f, 0.02f, 0.9f); num.fontStyle = FontStyle.Bold; num.rectTransform.Place(0.12f, 0.16f, 0.88f, 0.84f); }
+                if (boss && !open && !nd.locked) { var lk = Ui.Img("Lock", im.transform, Color.white); Art.Set(lk, "Map/lock", Ui.Circle, Gold); Square(lk.rectTransform, 0.84f, 0.2f, 58); }
+                if (gate) { var g = At(Ui.Kit("Gate", col, "btn_wood_dark", 62), nd.p + new Vector2(0, -size / 2 - 22), new Vector2(190, 62)); var gt = Ui.Label("T", g.transform, $"{meta.Stars(nd.t, true)}/{Meta.Info(nd.t).bossStars}", 34, Gold); gt.fontStyle = FontStyle.Bold; gt.rectTransform.Place(0.12f, 0.1f, 0.66f, 0.92f); var gs = Ui.Img("S", g.transform, Color.white); Art.Set(gs, "Icons/star_on", Ui.Star, Gold); Square(gs.rectTransform, 0.77f, 0.5f, 38); }
+                else if (st > 0) for (int s = 0; s < 3; s++) { var si = At(Ui.Img("S", col, Color.white), nd.p + new Vector2((s - 1) * size * 0.3f, -size / 2 - (s == 1 ? 12 : 5)), Vector2.one * size * 0.32f); Art.Set(si, s < st ? "Kit/star_on2" : "Kit/star_off2", Ui.Star, Gold); }
                 if (nd.L.teach != null && open && st == 0) { var bg2 = At(Ui.Img("New", col, new Color(0.78f, 0.26f, 0.22f), Ui.Rounded), nd.p + new Vector2(size * 0.52f, size * 0.42f), new Vector2(130, 48)); bg2.pixelsPerUnitMultiplier = 1.6f; var nt = Ui.Label("T", bg2.transform, Loc.T("ui.map.new"), 28, Color.white); nt.fontStyle = FontStyle.Bold; nt.rectTransform.Place(0.05f, 0, 0.95f, 1); }
                 if (!open) continue;
                 var target = nd; Clickable(im, () => { sfx.Play("click"); StartLevel(target.t, target.i); });
@@ -175,9 +187,9 @@ namespace Keepers.Game
             var ft = Ui.Label("T", fog.transform, Loc.T("ui.map.fog"), 38, Cream).Shade(); ft.rectTransform.anchorMin = new Vector2(0.5f, 0.5f); ft.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); ft.rectTransform.sizeDelta = new Vector2(900, 100);
 
             // Отряд стоит у текущего узла; после победы идёт к нему от прошлого.
-            var tok = At(Ui.Img("Token", col, Color.clear), Vector2.zero, Vector2.one * 124); var tf = Portrait(tok.transform, out var th); th.Place(0, 0, 1, 1); Art.Set(tf, "Portraits/" + Db.D.Heroes[0].art, Ui.Circle, Gold);
+            var tok = At(Ui.Img("Token", col, Color.clear), Vector2.zero, Vector2.one * 108); var tf = Portrait(tok.transform, out var th); th.Place(0, 0, 1, 1); Art.Set(tf, "Portraits/" + Db.D.Heroes[0].art, Ui.Circle, Gold);
             var tr = Ui.Img("Ring", th, Gold); Art.Set(tr, "UI/token_ring", Ui.Ring, Gold); tr.color = Gold; tr.rectTransform.Place(-0.04f, -0.04f, 1.04f, 1.04f);
-            var up = new Vector2(0, 128); void Put(Vector2 p) { tok.rectTransform.anchoredPosition = p + up; }
+            var up = new Vector2(0, here.size / 2 + 52); void Put(Vector2 p) { tok.rectTransform.anchoredPosition = p + up; }
             float vh = ((RectTransform)canvas.transform).rect.height; float ScrollOf(Vector2 p) => -Mathf.Clamp(p.y - vh * 0.42f, 0, Mathf.Max(0, height - vh));
             bool move = walk && from != null && from != here; Put(move ? from.p : here.p); body.anchoredPosition = new Vector2(0, ScrollOf(move ? from.p : here.p));
             if (move) { float s0 = body.anchoredPosition.y, s1 = ScrollOf(here.p); vfx.Tween(tok, 1.1f, t => { float k = Ease.InOut(t); Put(Curve(from.p, here.p, k) + Vector2.up * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 4)) * 26); if (autoGo != null || go == null) body.anchoredPosition = new Vector2(0, Mathf.Lerp(s0, s1, k)); }, () => sfx.Play("ready", 0.8f), 0.35f); }
@@ -201,7 +213,7 @@ namespace Keepers.Game
             metaTick = 0;
             if (meta.Refill()) SaveMeta();
             MetaHud();
-            if (modalLive != null) modalText.text = Rich(modalLive());
+            if (modalLive != null) modalText.text = OnPaper(modalLive());
             // Ждали жизнь: как только она появилась, начинаем бой.
             if (waitLife != null && meta.lives > 0 && screen != "title") { var g = waitLife; waitLife = null; CloseModal(); g(); }
         }

@@ -13,3 +13,6 @@ Source sheets: project files art/kit-v1, art/kit-v2. Cut by transparency; low re
 - ../Portraits2/: scarecrow, boar, crow, rat, shaman and *_rage (phase 2 / boss enraged). Other enemies keep old portraits.
 - ../Bg/: title_village, title_night, map_forest (+ map_forest_nodes.json), chapter1_art, chapter2_art, chapter3_art
 - Top level files (node_*, btn_*, panel_*, bar_*, ...) from kit-v1.
+
+Pieces the game does not show yet live in unity/Art-unused (same paths), outside Assets, to keep the download small. After adding or replacing PNGs run: python3 unity/Tools~/pad4.py <folder>
+Names are mapped in Scripts/Game/Art.cs (KitName, Badges).

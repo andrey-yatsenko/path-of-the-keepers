@@ -23,7 +23,7 @@ namespace Keepers.Game
         }
 
         const float PopTime = 0.2f;
-        static readonly Color CellColor = new Color(0.035f, 0.075f, 0.055f, 0.92f), CellAlt = new Color(0.055f, 0.105f, 0.08f, 0.92f);
+        static readonly Color CellColor = new Color(0.62f, 0.58f, 0.55f), CellAlt = new Color(0.44f, 0.41f, 0.39f); // дерево притемнено: руны важнее
 
         int W, H;
         RectTransform rect, tilesRt;
@@ -46,7 +46,7 @@ namespace Keepers.Game
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    var c = Ui.Img($"Cell{x}_{y}", cells, (x + y) % 2 == 0 ? CellColor : CellAlt, Ui.Rounded); Put(c.rectTransform, x, y, 3); c.pixelsPerUnitMultiplier = 1.3f;
+                    var c = Ui.Kit($"Cell{x}_{y}", cells, "tile_dark"); c.color = (x + y) % 2 == 0 ? CellColor : CellAlt; Put(c.rectTransform, x, y, 1);
                     c.raycastTarget = true; cell[y, x] = c;
                     var inp = c.gameObject.AddComponent<CellInput>(); inp.x = x; inp.y = y; inp.view = view;
                     web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
@@ -136,7 +136,7 @@ namespace Keepers.Game
         {
             var v = new TileView { id = id, rt = Ui.Rect("Tile", tilesRt) };
             v.body = Ui.Rect("Body", v.rt); v.body.Place(0.06f, 0.06f, 0.94f, 0.94f);
-            Image Layer(string n, float pad) { var im = Ui.Img(n, v.body, Color.white); im.rectTransform.Place(pad, pad, 1 - pad, 1 - pad); im.enabled = false; return im; }
+            Image Layer(string n, float pad) { var im = Ui.Img(n, v.body, Color.white); im.rectTransform.Place(pad, pad, 1 - pad, 1 - pad); im.preserveAspect = true; im.enabled = false; return im; }
             v.gem = Layer("Gem", 0); v.dim = Layer("Dim", 0); v.sp = Layer("Special", -0.03f); v.mine = Layer("Mine", 0); v.root = Layer("Root", -0.08f); v.ice = Layer("Ice", -0.06f);
             v.mine.rectTransform.Place(0.5f, 0.5f, 1.05f, 1.05f);
             v.num = Ui.Label("Num", v.body, "", 34, Color.white, TextAnchor.LowerRight); v.num.fontStyle = FontStyle.Bold; v.num.rectTransform.Place(0.3f, -0.04f, 1, 0.42f); v.num.Shade();
@@ -150,14 +150,19 @@ namespace Keepers.Game
             v.gem.enabled = true; string obj = Battle.Obj(t); int n = 0;
             if (obj != null)
             {
-                Art.Set(v.gem, "Obj/" + (obj == "rock" && t.rock == 1 && Art.Get("Obj/rock1") != null ? "rock1" : obj), Ui.Rounded, new Color(0.45f, 0.4f, 0.35f));
+                // Чем меньше осталось ударов, тем больше трещин.
+                int hp = obj == "rock" ? t.rock : obj == "pot" ? t.pot : obj == "heart" ? t.heart : 0; string worn = obj + hp;
+                Art.Set(v.gem, "Obj/" + (hp > 0 && hp < 3 && Art.Get("Obj/" + worn) != null ? worn : obj), Ui.Rounded, new Color(0.45f, 0.4f, 0.35f));
                 n = Mathf.Max(t.pot, t.heart);
             }
             else if (t.sp == "star") Art.Set(v.gem, "Specials/star", Ui.Star, new Color(1, 0.92f, 0.6f));
             else Art.Gem(v.gem, t.c);
             Layer(v.dim, t.sp == "falcon", "Gems/gem_dim_any", Ui.Circle, new Color(0, 0, 0, 0.45f));
             Layer(v.sp, t.sp == "row" || t.sp == "col" || t.sp == "bomb" || t.sp == "falcon", "Specials/" + t.sp, Ui.Spark, new Color(1, 0.92f, 0.6f));
-            Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f));
+            // Стрела и Печать — золото поверх руны: руну чуть гасим, стрелу делаем крупнее, чтобы спецруну было видно сразу.
+            bool arrow = t.sp == "row" || t.sp == "col"; float big = arrow ? -0.14f : -0.03f; v.sp.rectTransform.Place(big, big, 1 - big, 1 - big);
+            if (obj == null && (arrow || t.sp == "bomb")) v.gem.color = new Color(0.68f, 0.68f, 0.68f);
+            Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); if (t.ice > 0 && v.ice.sprite != Ui.Rounded) v.ice.color = new Color(1, 1, 1, t.ice > 1 ? 0.72f : 0.55f); // руну под льдом должно быть видно
             Layer(v.root, t.root > 0, "Obj/root", Ui.Shock, new Color(0.4f, 0.25f, 0.1f));
             Layer(v.mine, t.mine > 0, "Obj/mine", Ui.Circle, new Color(0.1f, 0.1f, 0.1f));
             if (t.mine > 0) n = t.mine;

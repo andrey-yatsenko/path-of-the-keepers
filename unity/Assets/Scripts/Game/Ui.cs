@@ -93,6 +93,14 @@ namespace Keepers.Game
             return img;
         }
 
+        /// <summary>Деталь из UI-кита (Art/Kit). Кнопки и панели тянутся по 9-slice; h — высота на экране, чтобы рамка была в масштабе.</summary>
+        public static Image Kit(string name, Transform parent, string kit, float h = 0)
+        {
+            var img = Img(name, parent, Color.white, Art.Get("Kit/" + kit)); if (img.sprite == null) { img.sprite = Rounded; img.type = Image.Type.Sliced; img.color = new Color(0.25f, 0.17f, 0.1f); return img; }
+            if (h > 0 && img.type == Image.Type.Sliced) img.pixelsPerUnitMultiplier = img.sprite.rect.height / h;
+            return img;
+        }
+
         public static Text Label(string name, Transform parent, string text, int size, Color c, TextAnchor a = TextAnchor.MiddleCenter)
         {
             var t = Rect(name, parent).gameObject.AddComponent<Text>();
@@ -116,14 +124,14 @@ namespace Keepers.Game
             var f = Img("Frame", panel.transform, c, Outline); f.rectTransform.Place(0, 0, 1, 1); return f;
         }
 
-        public static Button Btn(string name, Transform parent, string text, Color bg, System.Action onClick, int size = 34)
+        public static Button Btn(string name, Transform parent, string text, string kit, float h, System.Action onClick, int size = 34)
         {
-            var img = Img(name, parent, bg, Rounded);
+            var img = Kit(name, parent, kit, h);
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
             b.onClick.AddListener(() => onClick());
             var l = Label("Text", img.transform, text, size, Color.white);
-            l.rectTransform.Place(0.04f, 0.04f, 0.96f, 0.96f);
+            l.rectTransform.Place(0.1f, 0.16f, 0.9f, 0.86f); l.fontStyle = FontStyle.Bold;
             l.Shade();
             return b;
         }
