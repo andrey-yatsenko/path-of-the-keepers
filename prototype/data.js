@@ -178,7 +178,7 @@
       {id: 'stars', name: 'Знаток тропы', desc: 'Собрать все 36 звёзд Главы 1', stat: 'ch1stars', need: 36, gems: 25, reward: {kind: 'trophy', text: 'Трофей и рамка портрета «Знаток тропы» + 40 меди'}},
       {id: 'pure', name: 'Чистые руки', desc: 'Победить Вожака стаи, ни разу не пробудив Реликвию', stat: 'pureBoss', need: 1, gems: 15, reward: {kind: 'trophy', text: 'Трофей «Чистые руки»'}},
       {id: 'run', name: 'Первый Поход', desc: 'Пройти Поход из четырёх боёв', stat: 'runsWon', need: 1, gems: 15, reward: {kind: 'trophy', text: 'Трофей «Первый Поход»'}},
-      {id: 'shadow', name: 'Тронутый Тенью', desc: 'Пройти Поход с Шёпотом Тени 8 и выше', stat: 'darkRun', need: 1, gems: 30, reward: {kind: 'trophy', text: 'Скин отряда «Тронутые Тенью» (не продаётся)'}}
+      {id: 'shadow', name: 'Тронутый Тенью', desc: 'Пройти Поход с Шёпотом Тени 8 и выше', stat: 'darkRun', need: 1, gems: 60, reward: {kind: 'trophy', text: 'Трофей «Тронутые Тенью»'}}
     ],
 
     boons: [

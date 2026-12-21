@@ -400,7 +400,7 @@ data.achievements.run.desc;Complete a Journey of four battles;Пройти По�
 data.achievements.run.reward.text;Trophy “First Journey”;Трофей «Первый Поход»;Трофей «Перший Похід»;
 data.achievements.shadow.name;Shadow-Touched;Тронутый Тенью;Торкнутий Тінню;
 data.achievements.shadow.desc;Complete a Journey with Shadow Whisper 8 or higher;Пройти Поход с Шёпотом Тени 8 и выше;Пройти Похід із Шепотом Тіні 8 і вище;
-data.achievements.shadow.reward.text;«Shadow-Touched» party skin (not for sale);Скин отряда «Тронутые Тенью» (не продаётся);Скін загону «Торкнуті Тінню» (не продається);
+data.achievements.shadow.reward.text;«Shadow-Touched» trophy;Трофей «Тронутые Тенью»;Трофей «Торкнуті Тінню»;
 data.boons.forge.name;Forge Flame;Пламя Кузни;Полум'я Кузні;
 data.boons.forge.desc;Flame runes hit one and a half times harder;руны Пламени бьют в полтора раза сильнее;руни Полум'я б'ють у півтора раза сильніше;
 data.boons.eye.name;Sharp Eye;Острый глаз;Гостре око;
