@@ -63,6 +63,13 @@
     has(id) { return this.run.boons.includes(id); }
     // Навыки героев, купленные за медь (уровень 0–3 по индексу героя).
     sk(i) { return ((this.up && this.up.sk) || [])[i] || 0; }
+    // Числа умений с учётом Даров и навыков: одно место для боя, карточек и подсказок.
+    jeffN() { return (this.has('aim') ? 5 : 3) + (this.sk(0) >= 1 ? 1 : 0) + (this.sk(0) >= 3 ? 1 : 0); }
+    jeffA() { return this.sk(0) >= 2 ? 8 : 6; }
+    nickShield() { return this.sk(1) >= 2 ? 3 : 2; }
+    semN() { return R.semSpecials + (this.sk(2) >= 1 ? 1 : 0) + (this.sk(2) >= 2 ? 1 : 0); }
+    healAmt() { return this.sk(3) >= 1 ? 40 : 30; }
+    stealN() { return this.sk(4) >= 1 ? 3 : 2; }
     need(i) { return Math.round(DATA.heroes[i].need * (1 - 0.1 * (this.up.train || 0))); }
     tile(c, sp) { return {id: this.nextId++, c, sp: sp || null}; }
     inside(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H; }
@@ -183,11 +190,12 @@
 
     shadowCount() { return this.shadow.flat().filter(Boolean).length; }
 
+    // Спецруна встаёт только на простую руну: не на лёд, валун, котёл, мину, корни, паутину, светлячка или Тень.
     placeSpecial(sp) {
-      for (let t = 0; t < 60; t++) {
-        const x = this.rand.int(this.W), y = this.rand.int(this.H);
-        if (!this.shadow[y][x] && !this.board[y][x].sp) { this.board[y][x] = this.tile(sp === 'star' ? 0 : this.board[y][x].c, sp); return; }
-      }
+      const free = this.freeCells().filter(([x, y]) => !this.web[y][x]);
+      if (!free.length) return null;
+      const [x, y] = this.rand.pick(free);
+      this.board[y][x] = this.tile(sp === 'star' ? 0 : this.board[y][x].c, sp); return [x, y];
     }
 
     /* ----- Совпадения ----- */
@@ -350,11 +358,21 @@
       return false;
     }
 
+    // Перемешивание: простые руны получают новые цвета так, чтобы не было готовых троек (как при заполнении доски),
+    // и пока на доске есть хотя бы один ход. Помехи и спецруны остаются на месте.
     shuffle() {
-      for (let i = 0; i < 60; i++) {
-        this.eachTile(t => { if (!t.sp && t.c >= 0) { t.c = this.rand.int(5); t.id = this.nextId++; } });
-        if (!this.findRuns().length && this.hasMove()) return;
+      for (let i = 0; i < 200; i++) {
+        for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+          const t = this.board[y][x]; if (!t || t.sp || t.c < 0) continue;
+          const bad = new Set();
+          if (x >= 2 && this.colorAt(x - 1, y) >= 0 && this.colorAt(x - 1, y) === this.colorAt(x - 2, y)) bad.add(this.colorAt(x - 1, y));
+          if (y >= 2 && this.colorAt(x, y - 1) >= 0 && this.colorAt(x, y - 1) === this.colorAt(x, y - 2)) bad.add(this.colorAt(x, y - 1));
+          const ok = [0, 1, 2, 3, 4].filter(c => !bad.has(c));
+          t.c = this.rand.pick(ok); t.id = this.nextId++;
+        }
+        if (!this.findRuns().length && this.hasMove()) return true;
       }
+      return false;
     }
 
     /* ----- Каскад: возвращает шаги для анимации ----- */
@@ -648,7 +666,12 @@
     }
 
     heroBase(i) {
-      if (i === 0 && this.has('aim')) return 'пять стрел по врагу, 30 урона';
+      const n = this.jeffN(), sem = this.semN();
+      if (i === 0) return `${n} ${n < 5 ? 'стрелы' : 'стрел'}: ${n * this.jeffA()} урона врагу, и каждая сносит помеху на доске (котёл, лёд, паутину, Тень)`;
+      if (i === 1) return `щит от ${this.nickShield()} ударов врага, на каждый удар Ник бьёт в ответ на ${this.counterDmg()}`;
+      if (i === 2) return `чары: ${sem} ${sem < 5 ? 'руны' : 'рун'} цвета слабости врага становятся спецрунами (${sem - 1} ${sem - 1 < 5 ? 'Стрелы' : 'Стрел'} и Печать)`;
+      if (i === 3) return `лечит ${this.healAmt()} и выжигает ${this.sk(3) >= 3 ? 'всю Тень' : '4 клетки Тени'}`;
+      if (i === 4 && this.run.whisper < 4) return `крадёт ${this.stealN()} хода у врага${this.sk(4) >= 3 ? ', дарит вам +1 ход' : ''} и даёт свободный обмен любых двух рун`;
       if (i === 4 && this.run.whisper >= 7) return 'крадёт 3 хода и даёт свободный обмен, но приносит клетку Тени';
       if (i === 4 && this.run.whisper >= 4) return 'крадёт ход у врага и 20% заряда у Джессики, даёт свободный обмен';
       return DATA.heroes[i].desc;
@@ -662,20 +685,20 @@
       if (i === 0) {
         // Джеф — меткий стрелок: каждая стрела бьёт врага и сносит одну помеху на доске
         // (котёл, сердце, мину, лёд, валун, паутину, корни, Тень).
-        const n = (this.has('aim') ? 5 : 3) + (this.sk(0) >= 1 ? 1 : 0) + (this.sk(0) >= 3 ? 1 : 0); const a = (this.sk(0) >= 2 ? 8 : 6) * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); }
+        const n = this.jeffN(); const a = this.jeffA() * this.mult(0); for (let k = 0; k < n; k++) { this.foeHp -= a; hits.push(a); }
         const targets = this.jeffTargets(n);
         msgs.push(`Джеф: «${n} стрел — ни одной мимо.» <em>${n * a} урона${this.L.weak === 0 ? ', бьёт по слабости' : ''}${targets.length ? ', стрелы сносят помехи' : ''}.</em>`);
         if (targets.length) { this.fx = targets.map(([x, y]) => ({sp: 'jeff', x, y, c: 0})); steps.push(...this.resolve(targets, null, msgs), ...this.resolve(null, null, msgs)); }
       }
-      if (i === 1) { const sh = this.sk(1) >= 2 ? 3 : 2; this.shield += sh; if (this.has('shoulder')) this.charge[4] += Math.ceil(this.need(4) / 2); msgs.push(`Ник поднимает щит: <em>${sh} удара врага отражены, и каждый раз Ник бьёт в ответ на ${this.counterDmg()}.</em>`); }
+      if (i === 1) { const sh = this.nickShield(); this.shield += sh; if (this.has('shoulder')) this.charge[4] += Math.ceil(this.need(4) / 2); msgs.push(`Ник поднимает щит: <em>${sh} удара врага отражены, и каждый раз Ник бьёт в ответ на ${this.counterDmg()}.</em>`); }
       if (i === 2) {
         // Сем — волшебник: зачаровывает руны цвета слабости врага в спецруны (две Стрелы и Печать).
-        const made = this.enchant(R.semSpecials + (this.sk(2) >= 1 ? 1 : 0) + (this.sk(2) >= 2 ? 1 : 0));
+        const made = this.enchant(this.semN());
         steps.push({pop: [], convert: true, ...this.snapshot()});
         msgs.push(`Сем: «Мяу. То есть — чары!» <em>${made} руны ${this.L.weak != null ? 'цвета слабости ' : ''}стали спецрунами.</em> Соберите их в ряд.`);
       }
       if (i === 3) {
-        this.party = Math.min(this.maxP, this.party + (this.sk(3) >= 1 ? 40 : 30));
+        this.party = Math.min(this.maxP, this.party + this.healAmt());
         let n = 0; const nMax = this.sk(3) >= 3 ? 99 : 4;
         for (let y = 0; y < this.H && n < nMax; y++) for (let x = 0; x < this.W && n < nMax; x++) if (this.shadow[y][x]) { this.shadow[y][x] = false; n++; }
         steps.push({pop: [], ...this.snapshot()});
@@ -685,7 +708,7 @@
         this.free = true;
         if (this.run.whisper >= 7) { this.timer += 3; this.addShadow(); steps.push({pop: [], ...this.snapshot()}); msgs.push('Чарльз крадёт 3 хода. Его глаза темнеют, и <em>рядом проступает Тень</em>.'); }
         else if (this.run.whisper >= 4) { this.timer += 1; this.charge[3] = Math.max(0, this.charge[3] - Math.ceil(this.need(3) * 0.2)); msgs.push('Чарльз молча крадёт ход у врага <em>и часть силы у Джессики</em>.'); }
-        else { const st = this.sk(4) >= 1 ? 3 : 2; this.timer += st; if (this.sk(4) >= 3) this.moves += 1; msgs.push(`Чарльз украл у врага ${st} хода${this.sk(4) >= 3 ? ' и подарил вам ещё один' : ''}. <em>Следующий обмен: любые две руны</em>, даже не соседние.`); }
+        else { const st = this.stealN(); this.timer += st; if (this.sk(4) >= 3) this.moves += 1; msgs.push(`Чарльз украл у врага ${st} хода${this.sk(4) >= 3 ? ' и подарил вам ещё один' : ''}. <em>Следующий обмен: любые две руны</em>, даже не соседние.`); }
       }
       this.phaseCheck(msgs);
       if (i === this.L.weak && i !== 0) { this.foeHp -= R.weakHeroHit; hits.push(R.weakHeroHit); msgs.push(`${DATA.heroes[i].name} знает слабость врага: <em>+${R.weakHeroHit} урона.</em>`); }

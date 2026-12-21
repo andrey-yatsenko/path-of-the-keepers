@@ -613,7 +613,7 @@ function uiCore() {
     const tag = i === B.L.weak ? '<i class="tag weak">×2</i>' : i === B.L.resist ? '<i class="tag res">×½</i>' : '';
     const ok = ready && !busy && B.status === 'play' && L.heroes !== false;
     const lit = ready && B.status === 'play';
-    const short = i === 0 ? `${(B.has('aim') ? 5 : 3) * 6 * B.mult(0)} + помехи` : i === 1 ? `щит + ${B.counterDmg()}` : h.short;
+    const short = i === 0 ? `${Math.round(B.jeffN() * B.jeffA() * B.mult(0))} + помехи` : i === 1 ? `щит + ${B.counterDmg()}` : i === 2 ? `${B.semN()} спецруны` : i === 3 ? `+${B.healAmt()} жизни` : B.run.whisper < 4 ? `+${B.stealN()} хода` : h.short;
     return `<button class="hero${lit ? ' ready' : ''}${i === B.L.weak ? ' isweak' : ''}" data-h="${i}" ${L.heroes === false ? 'disabled' : ''} aria-disabled="${!ok}" aria-expanded="${infoHero === i}" style="--c:${COL[i]};--p:${p}" aria-label="${h.name}: заряд от рун ${D.colors[i].name}, ${have} из ${need}. ${B.heroDesc(i)}" title="${h.name}: ${B.heroDesc(i)}">
       <span class="ring"><span class="por">${window.ART && ART[h.art] ? ART[h.art] : `<svg viewBox="0 0 24 24"><path d="${h.icon}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}</span><i class="src">${gem(i)}</i></span>
       <b class="hn">${h.name}<small class="hr">${h.role}</small></b>
