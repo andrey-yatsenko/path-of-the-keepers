@@ -1,0 +1,14 @@
+{
+  "name": "Keepers.Game",
+  "rootNamespace": "Keepers.Game",
+  "references": ["Keepers.Core", "UnityEngine.UI"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["Newtonsoft.Json.dll"],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
