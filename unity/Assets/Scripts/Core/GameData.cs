@@ -97,6 +97,7 @@ namespace Keepers.Core
     {
         public string name, art, goal, eye, body;
         public int target, hp, moves, every, dmg, shadow, embers;
+        public int gift;               // медь за первую победу сверх обычной: на неё игрок открывает первый навык
         public bool spread = true, heroes = true, relic = true, boosters = true, boss;
         public int? weak, resist;
         public int ice, iceLayers = 1, freeze, relicStart;

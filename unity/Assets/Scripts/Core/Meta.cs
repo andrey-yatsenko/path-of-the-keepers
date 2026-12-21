@@ -27,6 +27,8 @@ namespace Keepers.Core
         public string mode = "chapter", track = "chapter1";
         public Dictionary<string, int> up = new Dictionary<string, int>();
         public int[] skills = new int[5];
+        /// <summary>Для какого по счёту навыка уже показали предложение прокачки: каждый предлагаем один раз.</summary>
+        public int skillOffered;
         public Dictionary<string, int> stats = new Dictionary<string, int>();
         public Dictionary<string, int> passed = new Dictionary<string, int>();         // сколько уровней главы пройдено
         public Dictionary<string, List<int>> stars = new Dictionary<string, List<int>>();
@@ -133,7 +135,7 @@ namespace Keepers.Core
             rand.Shuffle(D.Boons.Where(b => !r.boons.Contains(b.id)).ToList()).Take(3 + Get(m.up, "lib")).ToList();
 
         /* ---------- Итог боя ---------- */
-        public sealed class WinInfo { public int stars, embers, finale, bonus, partyHp = -1, partyMax, camp; public bool last; }
+        public sealed class WinInfo { public int stars, embers, finale, gift, bonus, partyHp = -1, partyMax, camp; public bool last; }
 
         /// <summary>Счётчики боя переносятся один раз за бой.</summary>
         public void Bank(Battle b)
@@ -160,6 +162,7 @@ namespace Keepers.Core
             // Привал: здоровье переходит на следующий новый уровень, после босса — полное.
             if (i == Passed(t))
             {
+                w.gift = b.L.gift; embers += w.gift;
                 if (w.last) party.Remove(t);
                 else { w.camp = R.campHeal + (skills[3] >= 2 ? 10 : 0); w.partyMax = b.maxP; w.partyHp = party[t] = Math.Min(b.maxP, Math.Max(0, b.party) + w.camp); }
             }
@@ -207,8 +210,31 @@ namespace Keepers.Core
         }
         public bool BuySkill(int hero)
         {
-            int l = skills[hero]; if (l >= D.HeroSkills[hero].Count || embers < D.SkillCost[l]) return false;
-            embers -= D.SkillCost[l]; skills[hero]++; return true;
+            if (!(SkillPrice(hero) is int price) || embers < price) return false;
+            embers -= price; skills[hero]++; return true;
+        }
+
+        /// <summary>Цена следующего навыка героя. null — все открыты.</summary>
+        public int? SkillPrice(int hero) => skills[hero] < D.HeroSkills[hero].Count ? D.SkillCost[skills[hero]] : (int?)null;
+
+        /// <summary>Герой, чей следующий навык дешевле всех: до него и копит игрок. null — открыты все навыки.</summary>
+        public int? NextSkillHero()
+        {
+            int? best = null;
+            for (int hero = 0; hero < skills.Length; hero++)
+                if (SkillPrice(hero) is int price && (best == null || price < SkillPrice(best.Value))) best = hero;
+            return best;
+        }
+
+        public bool CanLearn => NextSkillHero() is int hero && embers >= SkillPrice(hero);
+
+        /// <summary>Кого предложить прокачать после победы. Возвращает героя один раз на каждый навык, дальше напоминает только значок.</summary>
+        public int? TakeSkillOffer()
+        {
+            int next = skills.Sum() + 1;
+            if (!CanLearn || skillOffered >= next) return null;
+            skillOffered = next;
+            return NextSkillHero();
         }
         public bool BuyUpgrade(string id)
         {

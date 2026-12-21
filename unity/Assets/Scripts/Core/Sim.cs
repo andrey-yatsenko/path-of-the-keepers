@@ -44,7 +44,7 @@ namespace Keepers.Core
             foreach (var c in Db.D.Chapters.TakeWhile(c => c.id != track))
             {
                 meta.PassUntil(c.id, Meta.Count(c.id));
-                meta.embers += Db.D.Track(c.id).Sum(l => l.embers + Db.R.avgFinale);
+                meta.embers += Db.D.Track(c.id).Sum(l => l.embers + l.gift + Db.R.avgFinale);
             }
             return meta;
         }

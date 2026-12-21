@@ -57,6 +57,20 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void FirstSkillAfterThirdLevelIsOfferedOnce()
+        {
+            for (int i = 0; i < 3; i++) { Assert.IsNull(m.TakeSkillOffer()); Pass("chapter1", i, 0); }
+            Assert.IsTrue(m.CanLearn); int copper = m.embers;
+            Assert.AreEqual(Hero.Jeff, m.TakeSkillOffer()); Assert.IsNull(m.TakeSkillOffer());
+            Assert.AreEqual(0, Pass("chapter1", 2, 0).gift, "подарок только за первую победу");
+            Assert.AreEqual(copper + Db.D.Track("chapter1")[2].embers, m.embers);
+            Assert.IsNull(Meta.Load(m.Save()).TakeSkillOffer(), "после перезапуска не повторяется");
+            Assert.IsTrue(m.BuySkill(Hero.Jeff)); Assert.IsNull(m.TakeSkillOffer());
+            m.embers = 1000; Assert.AreEqual(Hero.Nick, m.TakeSkillOffer());
+            m.skills = new[] { 3, 3, 3, 3, 3 }; Assert.IsNull(m.NextSkillHero()); Assert.IsFalse(m.CanLearn);
+        }
+
+        [Test]
         public void MoneyAndSkills()
         {
             Assert.IsFalse(m.BuySkill(0)); m.embers = 1000; for (int i = 0; i < 3; i++) Assert.IsTrue(m.BuySkill(1)); Assert.IsFalse(m.BuySkill(1));
