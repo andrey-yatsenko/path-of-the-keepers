@@ -485,7 +485,7 @@
       };
       let extra = null;
       const cc = this.spMode === 'cc';
-      if ((t1.sp === 'falcon' || t2.sp === 'falcon') && (!cc || (t1.sp && t2.sp && t1.sp !== 'used' && t2.sp !== 'used'))) {
+      if ((t1.sp === 'falcon' || t2.sp === 'falcon') && t1.sp !== 'star' && t2.sp !== 'star' && (!cc || (t1.sp && t2.sp && t1.sp !== 'used' && t2.sp !== 'used'))) {
         // Сокол летит в сторону свайпа из клетки, куда его передвинули.
         const f1 = t1.sp === 'falcon', sx = Math.sign(x2 - x1), sy = Math.sign(y2 - y1);
         let [dx, dy] = Math.abs(x2 - x1) >= Math.abs(y2 - y1) ? [sx, 0] : [0, sy];
@@ -540,6 +540,7 @@
       }
       this.free = false; this.fresh = false; this.moves--; this.touched = false;
       const steps = [{pop: [], ...swapped}];
+      if (this.preStep) { steps.push({pop: [], convert: true, ...this.preStep}); this.preStep = null; }
       if (first) steps.push(...this.resolve(first, null, msgs, extra));
       steps.push(...this.resolve(null, [a, b], msgs));
       this.endTurn(msgs);
@@ -548,11 +549,23 @@
 
     comboCells(t1, t2, x, y, msgs) {
       const s = [t1.sp, t2.sp].sort().join('+'), out = [[x, y]];
-      const other = t1.sp === 'star' ? t2 : t1;
+      const other = t1.sp === 'star' ? t2 : t1, osp = other.sp;
       t1.sp = t2.sp = 'used';
       const row = yy => { for (let i = 0; i < this.W; i++) out.push([i, yy]); }, col = xx => { for (let i = 0; i < this.H; i++) out.push([xx, i]); };
       if (s === 'star+star') { this.eachTile((t, xx, yy) => out.push([xx, yy])); msgs.push('Звёздный Свет и Звёздный Свет! <em>Доска очищена.</em>'); }
-      else if (s.includes('star')) { this.eachTile((t, xx, yy) => { if (t.c === other.c) out.push([xx, yy]); }); msgs.push('Звёздный Свет со спецруной: <em>весь цвет сметён.</em>'); }
+      else if (s.includes('star')) {
+        // Звёздный Свет копирует спецруну на все руны её цвета, и все они срабатывают (как в Candy Crush).
+        // Стрелы чередуют ряд и столбец, Печати и Соколы копируются как есть.
+        let k = 0;
+        this.eachTile((t, xx, yy) => {
+          if (t.c !== other.c || this.obj(t) || this.shadow[yy][xx]) return;
+          if (!t.sp) t.sp = osp === 'row' || osp === 'col' ? (k++ % 2 ? 'col' : 'row') : osp;
+          out.push([xx, yy]);
+        });
+        this.preStep = this.snapshot();
+        const nm = {row: 'Стрелами', col: 'Стрелами', bomb: 'Печатями', falcon: 'Соколами'}[osp] || 'спецрунами';
+        msgs.push(`Звёздный Свет копирует спецруну: <em>все руны этого цвета стали ${nm} и срабатывают!</em>`);
+      }
       else if (s === 'bomb+bomb') { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) out.push([x + dx, y + dy]); msgs.push('Две Печати: <em>взрыв 5×5.</em>'); }
       else if (s.includes('bomb')) { for (let d = -1; d <= 1; d++) { if (y + d >= 0 && y + d < this.H) row(y + d); if (x + d >= 0 && x + d < this.W) col(x + d); } msgs.push('Стрела и Печать: <em>огненный крест!</em>'); }
       else { row(y); col(x); msgs.push('Две Стрелы: <em>ряд и столбец крестом.</em>'); }

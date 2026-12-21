@@ -249,7 +249,7 @@ body.lowhp #pbar #partyHp{background:linear-gradient(90deg,#a3281a,#ff6a4a)}
 .card ul{margin:0;padding-left:18px}
 .card b{color:var(--ink)}
 .small{font-size:13px;color:var(--mute)}
-.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:9}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:48}
 .modal.on{display:grid}
 .modal .box{background:var(--bg2);border:1px solid var(--gold);border-radius:18px;padding:24px;max-width:420px;width:100%;text-align:center;display:grid;gap:12px}
 .modal h2{font-size:26px;color:var(--gold)}
@@ -272,6 +272,63 @@ body.lowhp #pbar #partyHp{background:linear-gradient(90deg,#a3281a,#ff6a4a)}
 .corb{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-shadow:0 0 10px #fff,0 0 4px #fff inset;z-index:50;pointer-events:none;transition:transform .45s cubic-bezier(.5,0,.8,.6),opacity .45s ease-in}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;background:var(--bg2);border:1px solid var(--gold);color:var(--ink);border-radius:14px;padding:12px 18px;box-shadow:0 10px 30px #000a;z-index:60;transition:.3s;pointer-events:none}
 .toast.on{transform:translate(-50%,0);opacity:1}
+.scr{position:fixed;inset:0;z-index:42;display:none;background:var(--bg)}
+.scr.on{display:block}
+body.noscroll{overflow:hidden}
+#titleScr .tbg{position:absolute;inset:0;width:100%;height:100%}
+.tbox{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:24px 20px max(28px,env(safe-area-inset-bottom));text-align:center;max-width:460px;margin:0 auto}
+.tbox h1{font:800 clamp(44px,13vw,64px)/.95 Cinzel,serif;color:var(--gold);margin:0 0 auto;padding-top:max(60px,12vh);text-shadow:0 4px 0 #000,0 0 30px #e2b23a66;-webkit-text-stroke:1px #0008}
+.tparty{display:flex;justify-content:center;gap:4px;margin-bottom:4px}
+.tparty span{width:60px;height:60px;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:var(--bg2);box-shadow:0 4px 12px #000a;animation:tpop .5s var(--d) both cubic-bezier(.2,1.6,.4,1)}
+.tparty span svg{width:100%;height:100%}
+@keyframes tpop{from{transform:translateY(20px) scale(.6);opacity:0}}
+.tinfo{margin:0;color:var(--ink);text-shadow:0 1px 3px #000;min-height:1.5em}
+.tbig{width:100%;min-height:62px;border-radius:16px;background:linear-gradient(#f0c95a,#c8901f);color:#2a1a08;font:800 24px Cinzel,serif;border:2px solid #fff3;box-shadow:0 6px 0 #6b4a12,0 10px 24px #000a;animation:tbreath 2.4s ease-in-out infinite}
+@keyframes tbreath{50%{transform:scale(1.025)}}
+.trow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.trow button{min-height:48px;border-radius:12px;background:#16291fe6;border:1px solid var(--gold);color:var(--ink);font-weight:700;font-size:15px}
+.tlink{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:40px}
+.tver{color:var(--mute);opacity:.8}
+.mhead{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#0f1d17f2,#0f1d1700)}
+.mhead b{font:700 20px Cinzel,serif;color:var(--gold);flex:1;text-align:center}
+.mhead button{min-height:44px;min-width:44px;border-radius:12px;background:#16291fe6;border:1px solid var(--line);color:var(--ink);font-weight:700;padding:0 12px}
+.mhead span{color:var(--gold);font-weight:700}
+.mbody{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mcanvas{position:relative;max-width:520px;margin:0 auto;overflow:hidden}
+.zone{position:absolute;left:0;right:0}
+.zone.locked{filter:grayscale(.7) brightness(.55)}
+.deco{position:absolute;width:44px;transform:translate(-50%,-50%);pointer-events:none;opacity:.9}
+.deco svg{width:100%;display:block}
+.zbanner{position:absolute;left:50%;transform:translate(-50%,-50%);background:#2a1d0ce6;border:2px solid var(--gold);border-radius:12px;padding:6px 16px;text-align:center;color:var(--ink);font-size:13px;white-space:nowrap;z-index:2;box-shadow:0 4px 12px #000a}
+.zbanner b{display:block;font:700 17px Cinzel,serif;color:var(--gold)}
+.zbanner.locked{border-color:#777;filter:grayscale(1)}
+.fog{position:absolute;left:0;right:0;top:0;background:linear-gradient(#0f1d17 30%,#9fb2a8cc 62%,#9fb2a800);z-index:3;display:grid;place-items:center;pointer-events:none}
+.fog span{font:italic 18px Cinzel,serif;color:#e6efe8;text-shadow:0 2px 6px #000;margin-top:40px}
+.mpath{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1}
+.mpath path{fill:none;stroke-linecap:round}
+.mpath .dn{stroke:#e8c97a;stroke-width:10;stroke-dasharray:1 16;stroke-width:9}
+.mpath .op{stroke:#c9a86a99;stroke-width:7;stroke-dasharray:2 14}
+.mpath .lk{stroke:#8888;stroke-width:6;stroke-dasharray:2 16}
+.village{position:absolute;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:2;color:var(--ink);text-shadow:0 1px 3px #000}
+.village span{font-size:34px;display:block;line-height:1}.village b{display:block;color:var(--gold)}.village small{color:var(--mute)}
+.mnode{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;z-index:2;display:grid;place-items:center;padding:0;border:3px solid #6b4a12;background:radial-gradient(circle at 35% 30%,#f6dd8a,#c8901f);color:#2a1a08;box-shadow:0 5px 0 #4a320c,0 8px 16px #000a}
+.mnode b{font:800 22px Cinzel,serif;line-height:1}
+.mnode small{position:absolute;top:100%;margin-top:6px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffd35a;font-size:13px;letter-spacing:1px;text-shadow:0 1px 2px #000}
+.mnode em{position:absolute;top:-12px;right:-18px;background:var(--red);color:#fff;font:700 11px sans-serif;font-style:normal;border-radius:8px;padding:2px 6px}
+.mnode.open{background:radial-gradient(circle at 35% 30%,#8fd0ff,#2f6fb0);border-color:#1d3d66;box-shadow:0 5px 0 #13284a,0 8px 16px #000a;color:#fff}
+.mnode.shut,.mnode.locked{background:radial-gradient(circle at 35% 30%,#7d7d74,#45453f);border-color:#333;box-shadow:0 4px 0 #222;color:#ddd}
+.mnode.locked{background:radial-gradient(circle at 35% 30%,#4a4a46,#2a2a28);color:#888}
+.mnode.cur{animation:mcur 1.4s ease-in-out infinite}
+@keyframes mcur{50%{box-shadow:0 5px 0 #13284a,0 0 0 8px #8fd0ff44,0 0 24px #8fd0ff}}
+.mnode.boss{width:76px;height:76px;border-width:4px}
+.mnode .bart{width:100%;height:100%;border-radius:50%;overflow:hidden;display:block}
+.mnode .bart svg{width:100%;height:100%}
+.mnode.gate{filter:saturate(.5)}
+.ptoken{position:absolute;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 4px 10px #000c;background:var(--bg2);z-index:4;pointer-events:none;animation:ptok 1.2s ease-in-out infinite}
+.ptoken svg{width:100%;height:100%}
+.ptoken.walk{transition:left 1.2s cubic-bezier(.5,0,.4,1),top 1.2s cubic-bezier(.5,0,.4,1)}
+@keyframes ptok{50%{margin-top:-6px}}
+#homeBtn{min-width:44px}
 .logt{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
 .logt th,.logt td{padding:5px 6px;border-bottom:1px solid #ffffff14;text-align:right}
 .logt th:first-child,.logt td:first-child{text-align:left}
@@ -283,7 +340,7 @@ body.lowhp #pbar #partyHp{background:linear-gradient(90deg,#a3281a,#ff6a4a)}
 @keyframes finIn{from{transform:translateX(-50%) scale(.5);opacity:0}}
 .hero.fin{animation:heroFin .28s ease-out}
 @keyframes heroFin{40%{transform:translateY(-8px) scale(1.08);filter:brightness(1.5)}}
-.achpage{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:40;padding:16px}
+.achpage{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:52;padding:16px}
 .achpage.on{display:grid}
 .achpage .box{background:var(--bg2);border:1px solid var(--gold);border-radius:18px;padding:20px;max-width:640px;width:100%;max-height:88vh;overflow:auto}
 .achpage h2{margin:0;color:var(--gold);display:flex;justify-content:space-between;align-items:baseline}
@@ -491,7 +548,7 @@ body.lowhp #pbar #partyHp{background:linear-gradient(90deg,#a3281a,#ff6a4a)}
   <header>
     <h1>Тропа Хранителей</h1>
     <p>Прототип: Главы 1–3, Поход из четырёх боёв, Дары, Убежище и лаборатория механик</p>
-    <button class="sndbtn" id="sndBtn" aria-pressed="true" aria-label="Звук">🔊</button><button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="modeCh">Глава 1</button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
+    <button class="sndbtn" id="sndBtn" aria-pressed="true" aria-label="Звук">🔊</button><button class="lives" id="lives" aria-live="polite" title="Жизни: проигрыш стоит одну, одна восстанавливается за 30 минут"></button><nav class="modes" aria-label="Режим"><button id="homeBtn" aria-label="Главное меню">☰</button><button id="modeCh">🗺 Карта</button><button id="modeRun">Поход</button><button id="achBtn" aria-label="Достижения">🏆<span class="lbl"> Достижения</span></button><button id="setBtn" class="setbtn" aria-pressed="false" aria-label="Настройки">⚙<span class="lbl"> Настройки</span></button></nav>
   </header>
 
   <section class="game" aria-label="Игровое поле">
@@ -563,7 +620,7 @@ body.lowhp #pbar #partyHp{background:linear-gradient(90deg,#a3281a,#ff6a4a)}
       <ul>
         <li><b>Меняйте соседние руны</b> свайпом или двумя нажатиями. Три в ряд бьют врага и заряжают героя того же цвета.</li>
         <li><b>Цель боя</b>: снизить жизни врага до нуля, пока не кончились ходы. У каждого врага есть <b>слабость</b>: руны этого цвета бьют ×2, а герой того же цвета бьёт по слабости. Руны цвета <b>устойчивости</b> бьют вдвое слабее. Цель и слабость видны перед боем и под именем врага.</li>
-        <li><b>Спецруны срабатывают, когда их собирают в ряд</b> с рунами того же цвета. <b>4 в ряд</b> дают Стрелу: она очищает весь ряд (стрелки ↔) или весь столбец (стрелки ↕). Если Стрелу создал ваш свайп, она бьёт вдоль свайпа; если каскад, то поперёк своей четвёрки. <b>Буквы L и T</b> дают Печать: взрыв 3×3. <b>Квадрат 2×2</b> даёт Сокола: он бьёт крестом вокруг себя и летит к самой важной цели (котёл, лёд, Тень, руна слабого цвета) и бьёт её. <b>5 в ряд</b> дают Звёздный Свет: поменяйте его с любой руной, и уйдёт весь её цвет. <b>Стихийный след</b> (наша особенность): сработавшая спецруна даёт бонус своей стихии: Лист заряжает всех героев, Камень бьёт лёд и предметы дважды, Пламя усиливает урон шага, Вода лечит отряд, Звезда отнимает ход у врага. Две спецруны рядом можно поменять без совпадения ради комбо: <b>две Стрелы</b> бьют крестом, <b>Сокол + Стрела</b> сметают три ряда или три столбца. Нажмите на спецруну и наведите на соседнюю клетку, чтобы увидеть, что она заденет. Переключатель «Спецруны (тест)» над доской возвращает старые режимы для сравнения.</li>
+        <li><b>Спецруны срабатывают, когда их собирают в ряд</b> с рунами того же цвета. <b>4 в ряд</b> дают Стрелу: она очищает весь ряд (стрелки ↔) или весь столбец (стрелки ↕). Если Стрелу создал ваш свайп, она бьёт вдоль свайпа; если каскад, то поперёк своей четвёрки. <b>Буквы L и T</b> дают Печать: взрыв 3×3. <b>Квадрат 2×2</b> даёт Сокола: он бьёт крестом вокруг себя и летит к самой важной цели (котёл, лёд, Тень, руна слабого цвета) и бьёт её. <b>5 в ряд</b> дают Звёздный Свет: поменяйте его с любой руной, и уйдёт весь её цвет. <b>Стихийный след</b> (наша особенность): сработавшая спецруна даёт бонус своей стихии: Лист заряжает всех героев, Камень бьёт лёд и предметы дважды, Пламя усиливает урон шага, Вода лечит отряд, Звезда отнимает ход у врага. Две спецруны рядом можно поменять без совпадения ради комбо: <b>две Стрелы</b> бьют крестом, <b>Сокол + Стрела</b> сметают три ряда или три столбца. <b>Звёздный Свет + спецруна</b>: все руны её цвета становятся такими же спецрунами и срабатывают разом. Нажмите на спецруну и наведите на соседнюю клетку, чтобы увидеть, что она заденет. Переключатель «Спецруны (тест)» над доской возвращает старые режимы для сравнения.</li>
         <li><b>Лёд</b>: руна вмёрзла, её нельзя двигать, и она держит свой столбец. Совпадение рядом или совпадение с её участием (подведите две руны того же цвета) откалывает слой; спецруны тоже. Толстый лёд в 2 слоя. Волки, Барсук-тролль и Крысиный Король замораживают руну каждым ударом.</li>
         <li><b>Тень</b> сковывает руны: их нельзя двигать, и они не дают заряд. Если не трогать её, она расползается. Совпадение рядом с Тенью выжигает её.</li>
         <li><b>Герои</b>: нажмите на заряженного героя, чтобы применить умение. Ход не тратится.</li>
@@ -594,6 +651,33 @@ body.lowhp #pbar #partyHp{background:linear-gradient(90deg,#a3281a,#ff6a4a)}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<section class="scr" id="titleScr" aria-label="Главное меню">
+  <svg class="tbg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1a2a"/><stop offset=".55" stop-color="#27452f"/><stop offset="1" stop-color="#0f1d17"/></linearGradient>
+    <radialGradient id="tmoon"><stop offset="0" stop-color="#fff6d8"/><stop offset=".6" stop-color="#f0d890"/><stop offset="1" stop-color="#f0d89000"/></radialGradient></defs>
+    <rect width="400" height="800" fill="url(#tsky)"/>
+    <circle cx="300" cy="150" r="70" fill="url(#tmoon)" opacity=".9"/><circle cx="300" cy="150" r="34" fill="#fbeec0"/>
+    <g fill="#fff" opacity=".7"><circle cx="40" cy="60" r="1.5"/><circle cx="120" cy="110" r="1"/><circle cx="200" cy="40" r="1.4"/><circle cx="360" cy="70" r="1"/><circle cx="80" cy="200" r="1.2"/><circle cx="240" cy="230" r="1"/></g>
+    <path d="M0 430L60 330 110 390 170 290 240 380 300 310 360 370 400 330V800H0z" fill="#1b2e3a"/>
+    <path d="M0 500L50 440 90 470 140 420 200 480 260 430 320 470 400 420V800H0z" fill="#183025"/>
+    <g fill="#10241a"><path d="M20 560l18-60 18 60zM60 570l22-80 22 80zM300 560l20-70 20 70zM340 575l24-90 24 90zM370 560l16-50 16 50z"/></g>
+    <path d="M200 800C180 720 260 680 220 620S160 560 200 520" stroke="#c9a86a" stroke-width="14" fill="none" opacity=".45" stroke-linecap="round"/>
+    <path d="M0 640Q200 600 400 650V800H0z" fill="#0f1d17"/>
+  </svg>
+  <div class="tbox">
+    <h1>Тропа<br>Хранителей</h1>
+    <div class="tparty" id="tParty"></div>
+    <p class="tinfo" id="tInfo"></p>
+    <button class="tbig" id="tPlay">Играть</button>
+    <div class="trow"><button id="tRun">Поход</button><button id="tAch">🏆 Достижения</button><button id="tSet">⚙ Настройки</button></div>
+    <button class="tlink" id="tNew" hidden>Новая игра</button>
+    <small class="tver">Прототип v27 · игровые механики, графика временная</small>
+  </div>
+</section>
+<section class="scr" id="mapScr" aria-label="Карта пути">
+  <div class="mhead"><button id="mapBack">← В меню</button><b>Карта пути</b><span id="mapStars"></span><button id="mapHome" aria-label="Главное меню">☰</button></div>
+  <div class="mbody" id="mapBody"></div>
+</section>
 <div class="achpage" id="achPage" role="dialog" aria-modal="true" aria-labelledby="achTitle"><div class="box">
   <h2 id="achTitle"><span id="achHead">Достижения</span> <small id="achDone"></small></h2>
   <div id="achList"></div>

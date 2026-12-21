@@ -4,10 +4,10 @@ const {Battle, Bot, Rng, newRun, boonChoices, simulateLevel, simulateRuns, DEFAU
 const D = window.DATA;
 /* Защита от устаревшего index.html (приложение Claude на iPhone могло закэшировать страницу v25 при новых скриптах):
    один раз перезагружаем страницу в обход кэша, а недостающие элементы и стили добавляем сами. */
-if (!document.getElementById('webs')) {
+if (!document.getElementById('webs') || !document.getElementById('titleScr')) {
   try { if (!sessionStorage.getItem('tropa-reload')) { sessionStorage.setItem('tropa-reload', '1'); fetch('index.html', {cache: 'reload'}).finally(() => location.reload()); } } catch (e) {}
-  const w = document.createElement('div'); w.className = 'webs'; w.id = 'webs';
-  const sh = document.getElementById('shade'); if (sh) sh.after(w); else document.getElementById('board').appendChild(w);
+  if (!document.getElementById('webs')) { const w = document.createElement('div'); w.className = 'webs'; w.id = 'webs';
+  const sh = document.getElementById('shade'); if (sh) sh.after(w); else document.getElementById('board').appendChild(w); }
   const st = document.createElement('style');
   st.textContent = '.webs{position:absolute;inset:0;pointer-events:none;z-index:3}.webs div{position:absolute;width:calc(100%/var(--w));height:calc(100%/var(--h));border:2px dashed #f2f2f2aa;border-radius:6px;box-sizing:border-box}.root{position:absolute;inset:0;pointer-events:none}.root svg{position:absolute;inset:0;width:100%!important;height:100%!important}.tile svg.obj{position:absolute;inset:3%;width:94%;height:94%}.finale{position:absolute;left:50%;top:-6px;transform:translateX(-50%);white-space:nowrap;background:#2a1a08e6;border:1px solid #e2b23a;color:#ffe7a8;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;z-index:6}.logt{width:100%;border-collapse:collapse;font-size:13px}.logt td,.logt th{padding:5px 6px;text-align:right}.logt td:first-child,.logt th:first-child{text-align:left}';
   document.head.appendChild(st);
@@ -306,8 +306,14 @@ async function play(steps) {
     }
     const spN = b => b ? b.flat().filter(t => t && t.sp && t.sp !== 'used').length : 0;
     if (s.pop.length && spN(s.board) > spN(prevBoard)) sfx('made', {delay: 60});
+    // Звёздный Свет копирует спецруну: руны цвета превращаются в спецруны, короткая пауза перед залпом.
+    if (s.convert) {
+      sfx('star', {gap: 0}); sfx('made', {delay: 120});
+      s.board.forEach((r, y) => r.forEach((t, x) => { if (t && t.sp && t.sp !== 'used' && !(prevBoard[y][x] && prevBoard[y][x].sp)) elemBurst(x, y, 4, 4, {power: .7}); }));
+    }
     prevBoard = s.board;
     render(s);
+    if (s.convert) await sleep(520);
     if (s.dmg > 0 && !s.pop.length) hitFoe(s.dmg, s.wk);
     ui();
     await sleep(s.pop.length ? 230 : 160);
@@ -984,19 +990,22 @@ function win() {
     saveMeta(); renderMap();
     const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     // Переигрывать предлагаем, только если звёзд меньше трёх, и как второстепенное действие.
-    const replay = stars < 3 ? {label: `Переиграть за ★★★ (оставьте ${Math.ceil(L.moves * R.starMoves[1])} ходов)`, ghost: true, fn: () => { closeModal(); startChapterLevel(i, t); }} : {label: 'К карте', ghost: true, fn: closeModal};
+    // «К карте» открывает Карту пути, отряд проходит по тропе к следующему уровню.
+    const toMap = {label: 'К карте', ghost: true, fn: () => { closeModal(); mapScreen({walk: true}); }};
+    const replayC = stars < 3 ? [{html: `<b>Переиграть за ★★★</b>оставьте ${Math.ceil(L.moves * R.starMoves[1])} ходов`, fn: () => { closeModal(); startChapterLevel(i, t); }}] : [];
+    const replay = toMap;
     const nextCh = D.chapters[chN(t)];
     if (last) return modal(`${info.title.split(':')[0]} пройдена`, starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus}` + (nextCh ? ` Открыта ${nextCh.title}: новые враги и предметы на доске.` : ' Это последняя глава прототипа.'),
-      [...(nextCh ? [{html: `<b>${nextCh.title}</b>уровень 1: ${D[nextCh.id][0].name}`, fn: () => { closeModal(); startChapterLevel(0, nextCh.id); }}] : []),
+      [...(nextCh ? [{html: `<b>${nextCh.title}</b>уровень 1: ${D[nextCh.id][0].name}`, fn: () => { closeModal(); goNext(0, nextCh.id); }}] : []), ...replayC,
        {html: '<b>Начать Поход</b>4 боя подряд, Дары, Убежище', fn: () => { closeModal(); startRun(); }}], replay);
     const next = C[i + 1];
     if (i + 1 === C.length - 1 && !bossOpen(t)) {
       const need = info.bossStars - chStars(true, t), worst = C.slice(0, -1).map((_, k) => k).filter(k => (arr[k] || 0) < 3);
       return modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus} Чтобы выйти к боссу, нужно ${info.bossStars}★ на уровнях 1–${C.length - 1}. Не хватает ${need}★: переиграйте уровни, где меньше трёх звёзд.`,
-        worst.slice(0, 3).map(k => ({html: `<b>Уровень ${k + 1}: ${'★'.repeat(arr[k] || 0)}${'☆'.repeat(3 - (arr[k] || 0))}</b>${C[k].name}`, fn: () => { closeModal(); startChapterLevel(k, t); }})), {label: 'К карте', ghost: true, fn: closeModal});
+        worst.slice(0, 3).map(k => ({html: `<b>Уровень ${k + 1}: ${'★'.repeat(arr[k] || 0)}${'☆'.repeat(3 - (arr[k] || 0))}</b>${C[k].name}`, fn: () => { closeModal(); startChapterLevel(k, t); }})), toMap);
     }
     return modal('Победа', starTxt, `${beat} +${e} Углей памяти.${finTxt}${bonus}` + (next.teach ? ` Дальше: ${next.name}. Новое: ${next.teach.title}.` : ''),
-      [{html: `<b>Дальше: уровень ${i + 2}</b>${next.name}`, fn: () => { closeModal(); startChapterLevel(i + 1, t); }}], replay);
+      [{html: `<b>Дальше: уровень ${i + 2}</b>${next.name}`, fn: () => { closeModal(); goNext(i + 1, t); }}, ...replayC], replay);
   }
   run.runEmbers += e; META.embers += e; META.stats.levels++; META.stats.best = Math.max(META.stats.best, run.level + 1); saveMeta();
   const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -1023,7 +1032,8 @@ function lose() {
   if (run.track) {
     const i = run.level;
     return modal(near ? 'Почти!' : 'Не вышло', '', B.reason + (near ? ` До победы рукой подать: ${left}.` : '') + ' Попробуйте ещё раз: на этом уровне всё решает навык.' + (B.L.teach ? ` Подсказка: ${B.L.teach.text}` : ''),
-      B.L.boosters === false ? extra : [...extra, n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: '<b>Второе дыхание</b>в игре за Самоцветы, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}],
+      [...(B.L.boosters === false ? extra : [...extra, n > 0 ? {html: `<b>Второе дыхание (есть ${n})</b>+5 ходов и +30 здоровья`, fn: breath} : {html: '<b>Второе дыхание</b>в игре за Самоцветы, здесь бесплатно', fn: () => { run.boost.breath = 1; META.stats.bought++; breath(); }}]),
+       {html: '<b>К карте</b>−1 ♥ за проигрыш', fn: () => { closeModal(); loseLife('за проигрыш'); mapScreen(); }}],
       {label: `Ещё раз (−1 ♥, осталось ${Math.max(0, META.lives - 1)})`, fn: () => { closeModal(); loseLife('за проигрыш'); startChapterLevel(i); }});
   }
   modal(near ? 'Почти!' : 'Отряд дрогнул', '', B.reason + (near ? ` До победы рукой подать: ${left}.` : '') + ' Можно продолжить бой или закончить Поход: Угли памяти останутся.', [...extra,
@@ -1102,7 +1112,7 @@ const TIPS = {
   col: 'Стрела: сдвиньте <em>влево или вправо</em>, и она очистит ряд; <em>вверх или вниз</em> — столбец.',
   bomb: 'Печать: сдвиньте в любую сторону, и она <em>взорвётся 3×3</em> на новом месте.',
   falcon: 'Сокол: сдвиньте в любую сторону, и он <em>полетит туда до края</em>, сметая полосу шириной 3.',
-  star: 'Звёздный Свет: поменяйте с любой руной, и он <em>уберёт все руны её цвета</em>.'
+  star: 'Звёздный Свет: поменяйте с любой руной, и он <em>уберёт все руны её цвета</em>. Поменяйте со спецруной, и все руны её цвета <em>станут такими же спецрунами</em>.'
 };
 const TIPS_CC = {
   row: 'Стрела (режим Candy Crush): срабатывает, только если <em>собрать её в ряд</em> с рунами её цвета. Очистит <em>весь ряд</em>.',
@@ -1262,7 +1272,7 @@ boardEl.addEventListener('pointerdown', armHint, true);
 $('hintBtn').addEventListener('click', () => { if (busy || !B || B.status !== 'play') return; clearTimeout(idleT); showHint(); say('Бот сходил бы так: <em>покачивающиеся руны</em>.'); });
 
 $('chMap').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b && !b.disabled && !busy) startChapterLevel(+b.dataset.l); });
-$('modeCh').addEventListener('click', () => startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1)));
+$('modeCh').addEventListener('click', () => mapScreen());
 // Вкладки глав на карте: показываем карту выбранной главы и начинаем с её текущего уровня.
 $('chMap').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b || b.disabled || busy || b.dataset.ch === curCh) return; e.stopPropagation(); const t = b.dataset.ch; startChapterLevel(Math.min(chAt(t), D[t].length - 1, D[t].length - 2 + (bossOpen(t) ? 1 : 0)), t); }, true);
 $('modeRun').addEventListener('click', () => {
@@ -1276,12 +1286,158 @@ $('achClose').addEventListener('click', () => $('achPage').classList.remove('on'
 $('roster').innerHTML = D.heroes.map((h, i) => `<p><b style="color:${COL[i]}">${h.name}</b> (${h.role}) · руна «${D.colors[h.color].name}» · ${h.desc}</p>`).join('');
 renderVariants();
 
+/* ---------- Экраны мобильной игры: титульный экран и Карта пути ----------
+   Титульный экран открывается при запуске. «Играть» ведёт на Карту пути: снизу Убежище (деревня корги),
+   вверх идёт тропа через зоны-главы. Видны пройденные зоны, текущая и одна следующая (её уровни скрыты),
+   дальше туман: конец пути игрок не видит. Нажатие на уровень начинает бой. */
+// В старом закэшированном index.html экранов нет: тогда игра работает как раньше, без них.
+const HAS_SCR = !!$('titleScr') && !!$('mapBody');
+const on = (id, ev, fn) => { const e = $(id); if (e) e.addEventListener(ev, fn); };
+const ZONES = {
+  chapter1: {bg: ['#2d5a34', '#1d3d27'], deco: 'pine', place: 'Лес волков'},
+  chapter2: {bg: ['#3b4a2a', '#26331f'], deco: 'reed', place: 'Крысиные топи'},
+  chapter3: {bg: ['#3a2c45', '#231b2d'], deco: 'web', place: 'Чаща Паучихи'}
+};
+const DECO = {
+  pine: '<svg viewBox="0 0 40 52"><path d="M20 2L6 22h8L3 36h11L2 48h36L26 36h11L26 22h8z" fill="#1f4a2a" stroke="#0e2614" stroke-width="1.5"/><rect x="17" y="46" width="6" height="6" fill="#4a3320"/></svg>',
+  oak: '<svg viewBox="0 0 44 48"><circle cx="22" cy="18" r="16" fill="#2f6b38"/><circle cx="12" cy="22" r="9" fill="#285c31"/><circle cx="32" cy="22" r="9" fill="#285c31"/><rect x="19" y="30" width="6" height="16" fill="#4a3320"/></svg>',
+  reed: '<svg viewBox="0 0 40 48"><ellipse cx="20" cy="44" rx="18" ry="4" fill="#24414a" opacity=".8"/><path d="M12 44V14M20 44V8M28 44V16" stroke="#6b7a3a" stroke-width="2.5"/><rect x="10" y="12" width="4" height="10" rx="2" fill="#6b4a2a"/><rect x="18" y="6" width="4" height="10" rx="2" fill="#6b4a2a"/></svg>',
+  pond: '<svg viewBox="0 0 48 24"><ellipse cx="24" cy="12" rx="22" ry="9" fill="#2a4f5a"/><ellipse cx="18" cy="10" rx="6" ry="2" fill="#5f8f8a" opacity=".6"/></svg>',
+  web: '<svg viewBox="0 0 44 44" fill="none" stroke="#d8d0e0" stroke-width="1" opacity=".75"><path d="M2 2L42 42M42 2L2 42M22 0V44M0 22H44"/><path d="M22 8L32 12 36 22 32 32 22 36 12 32 8 22 12 12Z"/><path d="M22 15L27 17 29 22 27 27 22 29 17 27 15 22 17 17Z"/></svg>',
+  shroom: '<svg viewBox="0 0 36 36"><path d="M4 18a14 12 0 0 1 28 0z" fill="#7a3a6a"/><circle cx="12" cy="13" r="2" fill="#e8d8f0"/><circle cx="22" cy="10" r="2" fill="#e8d8f0"/><rect x="14" y="18" width="8" height="14" rx="3" fill="#d8cbb0"/></svg>',
+  rock: '<svg viewBox="0 0 40 26"><path d="M4 24L10 8 22 3 34 10 38 24z" fill="#5a5a52" stroke="#33332d" stroke-width="1.5"/></svg>'
+};
+const DECO_SET = {pine: ['pine', 'pine', 'oak', 'rock'], reed: ['reed', 'pond', 'reed', 'rock'], web: ['web', 'shroom', 'web', 'oak']};
+const ROW = 92, BOTTOM = 110, BANNER = 150, FOG = 260;
+let mapPrev = null;
+function mapModel() {
+  const open = D.chapters.filter(c => chOpen(c.id)), shown = open.slice();
+  const next = D.chapters[open.length]; if (next) shown.push(next);
+  const pts = [];
+  let y = BOTTOM, j = 0;
+  const zones = shown.map(c => {
+    const z = {c, locked: !chOpen(c.id), y0: y};
+    y += BANNER; z.banner = y - BANNER / 2;
+    D[c.id].forEach((L, i) => { pts.push({t: c.id, i, L, y, x: 50 + 28 * Math.sin(j * .9 + .6), locked: z.locked}); y += ROW; j++; });
+    z.y1 = y; return z;
+  });
+  return {zones, pts, H: y + FOG};
+}
+function mapScreen(opts = {}) {
+  if (!HAS_SCR) return startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1));
+  const box = $('mapBody'), m = mapModel(), W = box.clientWidth || 360;
+  const top = y => m.H - y;
+  const at = t => chAt(t), arr = t => chArr(t);
+  // Тропа: плавная кривая через все точки, от деревни снизу вверх; в зоне-превью — пунктир.
+  const P = [{x: 50, y: 40}, ...m.pts];
+  let dDone = '', dOpen = '', dLock = '';
+  for (let k = 1; k < P.length; k++) {
+    const a = P[k - 1], b = P[k], my = (a.y + b.y) / 2;
+    const seg = `M${a.x} ${top(a.y)}C${a.x} ${top(my)} ${b.x} ${top(my)} ${b.x} ${top(b.y)}`;
+    const done = b.t && (b.i < at(b.t)) || !b.t;
+    if (b.locked) dLock += seg; else if (done || (b.t && b.i <= at(b.t))) dDone += seg; else dOpen += seg;
+  }
+  const rnd = Rng(7);
+  const zonesHTML = m.zones.map((z, k) => {
+    const Z = ZONES[z.c.id] || ZONES.chapter1, n = Math.round((z.y1 - z.y0) / 70);
+    const decos = Array.from({length: n}, (_, q) => {
+      const side = q % 2 ? rnd.int(14) + 1 : 85 + rnd.int(12), yy = z.y0 + 30 + q * 70 + rnd.int(30);
+      return `<i class="deco" style="left:${side}%;top:${top(yy)}px">${DECO[rnd.pick(DECO_SET[Z.deco])]}</i>`;
+    }).join('');
+    const ch = chN(z.c.id), done = at(z.c.id) >= D[z.c.id].length;
+    return `<div class="zone${z.locked ? ' locked' : ''}" style="top:${top(z.y1)}px;height:${z.y1 - z.y0}px;background:linear-gradient(0deg,${Z.bg[1]},${Z.bg[0]})"></div>${decos}
+      <div class="zbanner${z.locked ? ' locked' : ''}" style="top:${top(z.banner)}px"><b>Глава ${ch}</b>${z.locked ? `${Z.place} · откроется после босса главы ${ch - 1}` : `${Z.place}${done ? ' · пройдена ✓' : ''}`}</div>`;
+  }).join('');
+  const nodes = m.pts.map(p => {
+    const st = (arr(p.t)[p.i] || 0), L = p.L, boss = !!L.boss, cur = !p.locked && p.i === Math.min(at(p.t), D[p.t].length - 1) && at(p.t) < D[p.t].length;
+    const open = !p.locked && p.i <= at(p.t), gate = boss && open && !bossOpen(p.t);
+    const cls = ['mnode', boss ? 'boss' : '', p.locked ? 'locked' : open ? (st ? 'done' : 'open') : 'shut', cur ? 'cur' : '', gate ? 'gate' : ''].join(' ');
+    const face = boss && window.ART && ART[L.art] && !p.locked ? `<span class="bart">${ART[L.art]}</span>` : `<b>${p.locked ? '?' : p.i + 1}</b>`;
+    const sub = p.locked ? '' : open ? (st ? '★'.repeat(st) + '☆'.repeat(3 - st) : gate ? `${chStars(true, p.t)}/${chInfo(p.t).bossStars}★` : '') : '🔒';
+    const name = p.locked ? 'Неизвестно' : L.name;
+    return `<button class="${cls}" data-t="${p.t}" data-i="${p.i}" style="left:${p.x}%;top:${top(p.y)}px" ${open ? '' : 'disabled'} aria-label="Глава ${chN(p.t)}, уровень ${p.i + 1}: ${name}${sub ? ', ' + sub : ''}">${face}<small>${sub}</small>${L.teach && open && !st ? '<em>новое</em>' : ''}</button>`;
+  }).join('');
+  const curP = m.pts.find(p => !p.locked && p.i === Math.min(at(p.t), D[p.t].length - 1) && at(p.t) < D[p.t].length) || m.pts.filter(p => !p.locked).at(-1);
+  const tok = curP ? `<div class="ptoken" id="ptoken" style="left:${curP.x}%;top:${top(curP.y) - 58}px">${(window.ART && ART.jeff) || ''}</div>` : '';
+  const total = D.chapters.reduce((a, c) => a + chStars(false, c.id), 0);
+  $('mapStars').textContent = `★ ${total}`;
+  box.innerHTML = `<div class="mcanvas" style="height:${m.H}px">${zonesHTML}
+    <div class="fog" style="height:${FOG + 40}px"><span>Дальше тропа скрыта туманом…</span></div>
+    <svg class="mpath" viewBox="0 0 100 ${m.H}" preserveAspectRatio="none" style="height:${m.H}px">
+      <path d="${dLock}" class="lk" vector-effect="non-scaling-stroke"/><path d="${dOpen}" class="op" vector-effect="non-scaling-stroke"/><path d="${dDone}" class="dn" vector-effect="non-scaling-stroke"/></svg>
+    <div class="village" style="top:${top(40)}px"><span>🏡</span><b>Убежище</b><small>деревня корги, начало пути</small></div>
+    ${nodes}${tok}</div>`;
+  $('modal').classList.remove('on');
+  $('mapScr').classList.add('on'); document.body.classList.add('noscroll');
+  $('mapBack').textContent = B && B.status === 'play' && !B.fresh ? '← К бою' : '← В меню';
+  // Камера на текущий уровень; если открылся новый, отряд идёт по тропе от прошлого узла.
+  const key = curP ? curP.t + ':' + curP.i : '';
+  const scrollTo = p => { if (p) box.scrollTop = top(p.y) - box.clientHeight * .6; };
+  const from = opts.walk && mapPrev && mapPrev !== key ? m.pts.find(p => p.t + ':' + p.i === mapPrev) : null;
+  if (from && curP && !reduce) {
+    scrollTo(from);
+    const t = $('ptoken'); t.style.left = from.x + '%'; t.style.top = (top(from.y) - 58) + 'px';
+    setTimeout(() => { box.scrollTo({top: top(curP.y) - box.clientHeight * .6, behavior: 'smooth'}); t.classList.add('walk'); t.style.left = curP.x + '%'; t.style.top = (top(curP.y) - 58) + 'px'; sfx('ready', {rate: .8}); }, 350);
+  } else scrollTo(curP);
+  mapPrev = key;
+}
+function closeMap() { if (!HAS_SCR) return; $('mapScr').classList.remove('on'); document.body.classList.remove('noscroll'); }
+on('mapBody', 'click', e => {
+  const b = e.target.closest('.mnode'); if (!b || b.disabled) return;
+  const t = b.dataset.t, i = +b.dataset.i;
+  closeMap(); closeModal(); startChapterLevel(i, t);
+});
+on('mapBack', 'click', () => { if (B && B.status === 'play' && !B.fresh) closeMap(); else { closeMap(); titleScreen(); } });
+on('mapHome', 'click', () => { closeMap(); titleScreen(); });
+
+/* ---------- титульный экран ---------- */
+function anyProgress() { return D.chapters.some(c => chAt(c.id) > 0) || (META.stats && META.stats.levels > 0); }
+function titleScreen() {
+  if (!HAS_SCR) return;
+  const has = anyProgress();
+  $('tPlay').innerHTML = has ? 'Продолжить путь' : 'Новая игра';
+  $('tNew').hidden = !has;
+  $('tRun').textContent = unlocked('run') ? 'Поход' : 'Поход 🔒';
+  const total = D.chapters.reduce((a, c) => a + chStars(false, c.id), 0);
+  $('tInfo').textContent = has ? `★ ${total} · Угли памяти: ${META.embers} · ♥ ${META.lives}/${R.livesMax}` : 'Пятеро друзей выходят в путь, чтобы найти пропавшего товарища.';
+  if (!$('tParty').innerHTML && window.ART) $('tParty').innerHTML = D.heroes.map((h, k) => `<span style="--d:${k * 120}ms">${ART[h.art] || ''}</span>`).join('');
+  $('modal').classList.remove('on'); $('achPage').classList.remove('on');
+  $('titleScr').classList.add('on'); document.body.classList.add('noscroll');
+}
+function closeTitle() { if (!HAS_SCR) return; $('titleScr').classList.remove('on'); document.body.classList.remove('noscroll'); }
+on('tPlay', 'click', () => { closeTitle(); mapScreen({walk: false}); });
+on('tNew', 'click', () => {
+  modal('Новая игра?', '', 'Прогресс глав, звёзды, Угли, улучшения и достижения будут стёрты. Настройки звука останутся.', [
+    {html: '<b>Да, начать заново</b>весь прогресс будет удалён', fn: () => { const snd = META.sound; localStorage.setItem('tropa-meta', JSON.stringify({sound: snd})); location.reload(); }}
+  ], {label: 'Отмена', ghost: true, fn: closeModal});
+});
+on('tRun', 'click', () => { closeTitle(); $('modeRun').click(); });
+on('tAch', 'click', () => achPage());
+on('tSet', 'click', () => {
+  modal('Настройки', '', 'Звук, лаборатория механик для плейтеста и журнал боёв.', [
+    {html: `<b>Звук: ${META.sound === false ? 'выключен' : 'включён'}</b>нажмите, чтобы переключить`, fn: () => { $('sndBtn').click(); $('tSet').click(); }},
+    {html: '<b>Журнал боёв</b>самые скучные уровни по вашим боям', fn: () => { closeModal(); logPage(); }},
+    {html: '<b>Лаборатория механик</b>варианты правил и прогон бота', fn: () => { closeModal(); closeTitle(); if (!B) startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1)); setTab(true); }}
+  ], {label: 'Готово', fn: closeModal});
+});
+on('homeBtn', 'click', () => { closeModal(); titleScreen(); });
+
+// После победы: карта, отряд идёт по тропе, и следующий бой открывается сам (как в Candy Crush).
+let mapAuto = null;
+function goNext(i, t) {
+  if (!HAS_SCR) return startChapterLevel(i, t);
+  mapScreen({walk: true});
+  clearTimeout(mapAuto);
+  mapAuto = setTimeout(() => { if ($('mapScr').classList.contains('on')) { closeMap(); startChapterLevel(i, t); } }, reduce ? 300 : 1900);
+}
+['mapBody', 'mapBack', 'mapHome'].forEach(id => on(id, 'pointerdown', () => clearTimeout(mapAuto)));
+
 /* ---------- запуск и сохранение при обновлении страницы ---------- */
 const boot = d => {
   livesUI();
   if (d && d.run) { run = d.run; runCfg = {...DEFAULT_CFG, ...d.cfg}; modeTabs(); startBattle(); }
   else if (META.mode === 'run') startRun();
-  else startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1));
+  else { startChapterLevel(Math.min(chAt(curCh), D[curCh].length - 1)); titleScreen(); }
   checkAch();
 };
 window.claude?.hot?.snapshot?.(() => ({run, cfg: runCfg}));
