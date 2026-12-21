@@ -156,14 +156,11 @@ namespace Keepers.Core
             SwapRaw(x1, y1, x2, y2);
             var swapped = TakeSnapshot();
             List<Cell> first = null;
-            // Все линии, которые собрал свайп (с обеих сторон), срабатывают в том же шаге, что и спецруна.
-            var runsNow = FindRuns().Where(r => r.dir != "sq").ToList(); var lineCells = runsNow.SelectMany(r => r.cells).ToList();
-            Extra ExtraFor(Cell p)
-            {
-                var rs = runsNow.Where(r => !r.cells.Any(c => c.x == p.x && c.y == p.y)).ToList();
-                return new Extra { specials = PlanSpecials(rs, new List<Cell> { a, b }).Where(o => !(o.x == p.x && o.y == p.y)).ToList(), matched = lineCells.ToList() };
-            }
             Extra extra = null;
+            // Фигуры, которые свайп собрал вместе со спецруной (линия из 4–5, T/L, квадрат), дают свою спецруну
+            // и тогда, когда срабатывают Сокол, Звёздный Свет или пара спецрун.
+            var runsAll = FindRuns(); var shapeCells = runsAll.SelectMany(r => r.cells).ToList();
+            Extra Shapes() => new Extra { specials = PlanSpecials(runsAll, new List<Cell> { a, b }), matched = shapeCells.ToList() };
             if ((t1.sp == "falcon" || t2.sp == "falcon") && t1.sp != "star" && t2.sp != "star" && (t1.sp != null && t2.sp != null && t1.sp != "used" && t2.sp != "used"))
             {
                 // Сокол летит в сторону свайпа из клетки, куда его передвинули.
@@ -171,7 +168,7 @@ namespace Keepers.Core
                 int dx, dy; if (Math.Abs(x2 - x1) >= Math.Abs(y2 - y1)) { dx = sx; dy = 0; } else { dx = 0; dy = sy; }
                 if (!f1) { dx = -dx; dy = -dy; }
                 int fx_ = f1 ? x2 : x1, fy = f1 ? y2 : y1;
-                var other = f1 ? t2 : t1; var joined = lineCells; extra = ExtraFor(new Cell(fx_, fy));
+                var other = f1 ? t2 : t1; var joined = shapeCells; extra = Shapes();
                 board[fy, fx_].sp = "used";
                 fx = new List<Fx> { new Fx { sp = "falcon", x = fx_, y = fy, dx = dx, dy = dy, c = board[fy, fx_].c } }; cnt["falcon"]++;
                 first = Ray(fx_, fy, dx, dy);
@@ -192,11 +189,11 @@ namespace Keepers.Core
                 else msgs.Add(Loc.T(other.sp != null ? "msg.falcon.carry" : "msg.falcon"));
                 first.AddRange(joined);
             }
-            else if (t1.sp != null && t2.sp != null && adj) first = ComboCells(t1, t2, x2, y2, msgs);
+            else if (t1.sp != null && t2.sp != null && adj) { extra = Shapes(); first = ComboCells(t1, t2, x2, y2, msgs); first.AddRange(shapeCells); }
             else if (t1.sp == "star" || t2.sp == "star")
             {
                 var other = t1.sp == "star" ? t2 : t1; var star = t1.sp == "star" ? new Cell(x2, y2) : new Cell(x1, y1);
-                first = new List<Cell> { star };
+                first = new List<Cell> { star }; first.AddRange(shapeCells); extra = Shapes();
                 EachTile((t, xx, yy) => { if (t.sp != "star" && t.c == other.c && Obj(t) == Obj(other)) first.Add(new Cell(xx, yy)); });
                 board[star.y, star.x].sp = "used";
             }

@@ -505,13 +505,17 @@
       };
       let extra = null;
       const cc = this.spMode === 'cc';
+      // Фигуры, которые свайп собрал вместе со спецруной (линия из 4–5, T/L, квадрат), дают свою спецруну
+      // и тогда, когда срабатывают Сокол, Звёздный Свет или пара спецрун: игрок видит фигуру и ждёт награду.
+      const runsAll = this.findRuns(), shapeCells = runsAll.flatMap(r => r.cells);
+      const shapes = () => ({specials: this.planSpecials(runsAll, [a, b]), matched: shapeCells.slice()});
       if ((t1.sp === 'falcon' || t2.sp === 'falcon') && t1.sp !== 'star' && t2.sp !== 'star' && (!cc || (t1.sp && t2.sp && t1.sp !== 'used' && t2.sp !== 'used'))) {
         // Сокол летит в сторону свайпа из клетки, куда его передвинули.
         const f1 = t1.sp === 'falcon', sx = Math.sign(x2 - x1), sy = Math.sign(y2 - y1);
         let [dx, dy] = Math.abs(x2 - x1) >= Math.abs(y2 - y1) ? [sx, 0] : [0, sy];
         if (!f1) { dx = -dx; dy = -dy; }
         const [fx, fy] = f1 ? [x2, y2] : [x1, y1];
-        const other = f1 ? t2 : t1, joined = touch([fx, fy]); extra = extraFor([fx, fy]);
+        const other = f1 ? t2 : t1, joined = shapeCells; extra = shapes();
         this.board[fy][fx].sp = 'used';
         this.fx = [{sp: 'falcon', x: fx, y: fy, dx, dy, c: this.board[fy][fx].c}]; this.cnt.falcon++;
         first = this.ray(fx, fy, dx, dy);
@@ -530,10 +534,10 @@
         else msgs.push(other.sp ? 'Сокол уносит спецруну в полёт.' : 'Сокол летит, <em>сметая полосу рун.</em>');
         first.push(...joined);
       }
-      else if (t1.sp && t2.sp && adj) first = this.comboCells(t1, t2, x2, y2, msgs);
+      else if (t1.sp && t2.sp && adj) { extra = shapes(); first = [...this.comboCells(t1, t2, x2, y2, msgs), ...shapeCells]; }
       else if (t1.sp === 'star' || t2.sp === 'star') {
         const other = t1.sp === 'star' ? t2 : t1, star = t1.sp === 'star' ? [x2, y2] : [x1, y1];
-        first = [star];
+        first = [star, ...shapeCells]; extra = shapes();
         this.eachTile((t, xx, yy) => { if (t.sp !== 'star' && t.c === other.c && this.obj(t) === this.obj(other)) first.push([xx, yy]); });
         this.board[star[1]][star[0]].sp = 'used';
       }

@@ -184,7 +184,7 @@
   },
   {
    "name": "Лесной кабан",
-   "target": 96,
+   "target": 97,
    "art": "boar",
    "hp": 90,
    "moves": 14,
@@ -212,7 +212,7 @@
   },
   {
    "name": "Ворон-разведчик",
-   "target": 94,
+   "target": 96,
    "art": "crow",
    "hp": 135,
    "moves": 14,
@@ -237,7 +237,7 @@
   },
   {
    "name": "Крыса-разбойник",
-   "target": 92,
+   "target": 95,
    "art": "rat",
    "hp": 190,
    "moves": 15,
@@ -266,9 +266,9 @@
   },
   {
    "name": "Крысиный атаман",
-   "target": 88,
+   "target": 94,
    "art": "rat",
-   "hp": 240,
+   "hp": 230,
    "moves": 15,
    "every": 3,
    "dmg": 10,
@@ -293,9 +293,9 @@
   },
   {
    "name": "Болотная крыса-шаманка",
-   "target": 82,
+   "target": 93,
    "art": "shaman",
-   "hp": 310,
+   "hp": 265,
    "moves": 16,
    "every": 3,
    "dmg": 11,
@@ -325,9 +325,9 @@
   },
   {
    "name": "Нетопырь у старого колодца",
-   "target": 70,
+   "target": 90,
    "art": "bat",
-   "hp": 345,
+   "hp": 265,
    "moves": 16,
    "every": 3,
    "dmg": 11,
@@ -353,7 +353,7 @@
   },
   {
    "name": "Морозный дух",
-   "target": 90,
+   "target": 93,
    "art": "frost",
    "hp": 290,
    "moves": 17,
@@ -384,7 +384,7 @@
   },
   {
    "name": "Каменный барсук-тролль",
-   "target": 84,
+   "target": 90,
    "art": "badger",
    "hp": 410,
    "moves": 18,
@@ -419,9 +419,9 @@
   },
   {
    "name": "Крысиный некромант",
-   "target": 74,
+   "target": 88,
    "art": "necro",
-   "hp": 440,
+   "hp": 355,
    "moves": 18,
    "every": 3,
    "dmg": 14,
@@ -444,9 +444,9 @@
   },
   {
    "name": "Стая серых волков",
-   "target": 86,
+   "target": 75,
    "art": "wolf",
-   "hp": 385,
+   "hp": 470,
    "moves": 19,
    "every": 3,
    "dmg": 15,
@@ -470,9 +470,9 @@
   },
   {
    "name": "Вожак стаи",
-   "target": 70,
+   "target": 62,
    "art": "wolfboss",
-   "hp": 615,
+   "hp": 605,
    "moves": 22,
    "every": 3,
    "dmg": 16,
@@ -506,9 +506,9 @@
  "chapter2": [
   {
    "name": "Болотная крыса",
-   "target": 86,
+   "target": 80,
    "art": "rat",
-   "hp": 345,
+   "hp": 390,
    "moves": 18,
    "every": 3,
    "dmg": 12,
@@ -534,9 +534,9 @@
   },
   {
    "name": "Крыса-разбойник",
-   "target": 80,
+   "target": 74,
    "art": "rat",
-   "hp": 395,
+   "hp": 415,
    "moves": 18,
    "every": 3,
    "dmg": 12,
@@ -557,9 +557,9 @@
   },
   {
    "name": "Крыса-сапёр",
-   "target": 86,
+   "target": 80,
    "art": "rat",
-   "hp": 365,
+   "hp": 415,
    "moves": 18,
    "every": 3,
    "dmg": 10,
@@ -587,9 +587,9 @@
   },
   {
    "name": "Старший сапёр",
-   "target": 76,
+   "target": 70,
    "art": "rat",
-   "hp": 555,
+   "hp": 580,
    "moves": 19,
    "every": 3,
    "dmg": 10,
@@ -614,9 +614,9 @@
   },
   {
    "name": "Болотная крыса-шаманка",
-   "target": 64,
+   "target": 60,
    "art": "shaman",
-   "hp": 460,
+   "hp": 520,
    "moves": 19,
    "every": 3,
    "dmg": 12,
@@ -643,9 +643,9 @@
   },
   {
    "name": "Нетопыри у старой мельницы",
-   "target": 88,
+   "target": 82,
    "art": "bat",
-   "hp": 410,
+   "hp": 470,
    "moves": 19,
    "every": 3,
    "dmg": 12,
@@ -670,10 +670,10 @@
   },
   {
    "name": "Болотные огоньки",
-   "target": 78,
+   "target": 72,
    "art": "bat",
    "hp": 9999,
-   "moves": 26,
+   "moves": 25,
    "every": 4,
    "dmg": 10,
    "shadow": 0,
@@ -697,9 +697,9 @@
   },
   {
    "name": "Каменный барсук-тролль",
-   "target": 72,
+   "target": 66,
    "art": "badger",
-   "hp": 440,
+   "hp": 470,
    "moves": 20,
    "every": 4,
    "dmg": 16,
@@ -721,9 +721,9 @@
   },
   {
    "name": "Шаманка с охраной",
-   "target": 62,
+   "target": 58,
    "art": "shaman",
-   "hp": 525,
+   "hp": 545,
    "moves": 20,
    "every": 3,
    "dmg": 12,
@@ -744,10 +744,10 @@
   },
   {
    "name": "Огоньки в топи",
-   "target": 86,
+   "target": 80,
    "art": "bat",
    "hp": 9999,
-   "moves": 29,
+   "moves": 27,
    "every": 4,
    "dmg": 12,
    "shadow": 0,
@@ -766,9 +766,9 @@
   },
   {
    "name": "Крысиный вожак-сапёр",
-   "target": 74,
+   "target": 68,
    "art": "ratking",
-   "hp": 565,
+   "hp": 590,
    "moves": 21,
    "every": 3,
    "dmg": 13,
@@ -797,9 +797,9 @@
   },
   {
    "name": "Крысиный некромант",
-   "target": 62,
+   "target": 58,
    "art": "necro",
-   "hp": 650,
+   "hp": 705,
    "moves": 23,
    "every": 3,
    "dmg": 14,
@@ -838,9 +838,9 @@
  "chapter3": [
   {
    "name": "Паучонок",
-   "target": 86,
+   "target": 78,
    "art": "spider",
-   "hp": 395,
+   "hp": 470,
    "moves": 19,
    "every": 3,
    "dmg": 12,
@@ -863,9 +863,9 @@
   },
   {
    "name": "Паучиха-ткачиха",
-   "target": 76,
+   "target": 70,
    "art": "spider",
-   "hp": 455,
+   "hp": 495,
    "moves": 19,
    "every": 3,
    "dmg": 12,
@@ -888,7 +888,7 @@
   },
   {
    "name": "Древень-корень",
-   "target": 64,
+   "target": 60,
    "art": "oak",
    "hp": 500,
    "moves": 20,
@@ -918,9 +918,9 @@
   },
   {
    "name": "Нетопыри в паутине",
-   "target": 86,
+   "target": 80,
    "art": "bat",
-   "hp": 425,
+   "hp": 505,
    "moves": 20,
    "every": 3,
    "dmg": 12,
@@ -945,7 +945,7 @@
   },
   {
    "name": "Старый древень",
-   "target": 72,
+   "target": 66,
    "art": "oak",
    "hp": 525,
    "moves": 21,
@@ -970,10 +970,10 @@
   },
   {
    "name": "Светлячки в паутине",
-   "target": 60,
+   "target": 56,
    "art": "spider",
    "hp": 9999,
-   "moves": 23,
+   "moves": 22,
    "every": 4,
    "dmg": 10,
    "shadow": 0,
@@ -992,9 +992,9 @@
   },
   {
    "name": "Ткачиха и древень",
-   "target": 86,
+   "target": 78,
    "art": "spider",
-   "hp": 450,
+   "hp": 560,
    "moves": 21,
    "every": 3,
    "dmg": 13,
@@ -1021,9 +1021,9 @@
   },
   {
    "name": "Королева пауков",
-   "target": 58,
+   "target": 54,
    "art": "spider",
-   "hp": 620,
+   "hp": 700,
    "moves": 23,
    "every": 3,
    "dmg": 14,
@@ -1067,13 +1067,13 @@
   {
    "id": "chapter2",
    "title": "Глава 2: Крысиные топи",
-   "bossStars": 27,
+   "bossStars": 24,
    "allStarsEmbers": 50
   },
   {
    "id": "chapter3",
    "title": "Глава 3: Чаща Паучихи",
-   "bossStars": 18,
+   "bossStars": 15,
    "allStarsEmbers": 50
   }
  ],
@@ -1343,7 +1343,10 @@
    "stat": "runsWon",
    "need": 1,
    "gems": 15,
-   "reward": {"kind": "trophy", "text": "Трофей «Первый Поход»"}
+   "reward": {
+    "kind": "trophy",
+    "text": "Трофей «Первый Поход»"
+   }
   },
   {
    "id": "shadow",
