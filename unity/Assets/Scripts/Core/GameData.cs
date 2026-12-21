@@ -4,8 +4,7 @@ using System.Linq;
 namespace Keepers.Core
 {
     /// <summary>
-    /// Все таблицы баланса: тот же JSON, что DATA в prototype/data.js (Resources/Data/game-data.json).
-    /// Поля, которых нет в уровне, остаются null — как undefined в JS.
+    /// Все таблицы баланса из Resources/Data/game-data.json.
     /// </summary>
     public sealed class GameData
     {
@@ -65,13 +64,12 @@ namespace Keepers.Core
         public double finalePerMove; public int finaleMax, finaleShots;
         public double nearWinPct; public int nearWinMoves;
         public int helpAfter; public double helpCharge;
-        public int nickCounter, semSpecials, campHeal, minStartHp, helpHp, avgFinale, avgStartHp, relicPerFight;
+        public int nickCounter, semSpecials, campHeal, minStartHp, helpHp, avgFinale, relicPerFight;
         public int[] woundOrder;                       // кто выбывает от ран, по порядку
         public double bigDmg, vulnMul, bigAt, rageAt;  // большой удар босса
         public int vulnBreak, vulnHit;
         public double shadowBite;                      // урон отряду за ход с каждой клетки Тени
-        public string falconTarget;
-        public int relicDamage, relicHealthCost, runConsolationEmbers, logMax;
+        public int relicDamage, runConsolationEmbers, logMax;
         public double[] starMoves;
     }
 
@@ -94,18 +92,18 @@ namespace Keepers.Core
     /// <summary>Большой удар босса: что остаётся на отмеченной линии (ice, web, bone).</summary>
     public sealed class BigStrike { public string kind; }
 
-    /// <summary>Уровень (бой). Числа, которых нет в JSON, — null/0, как в прототипе.</summary>
+    /// <summary>Уровень (бой). Поля, которых нет в JSON, берут значения отсюда.</summary>
     public sealed class Level
     {
         public string name, art, goal, eye, body;
         public int target, hp, moves, every, dmg, shadow, embers;
-        public bool? spread, heroes, relic, boosters, boss;
+        public bool spread = true, heroes = true, relic = true, boosters = true, boss;
         public int? weak, resist;
-        public int ice, iceLayers, freeze, relicStart;
+        public int ice, iceLayers = 1, freeze, relicStart;
         public List<string> specials, preset;
-        public int pots, potHp, potHeal, mines, mineT, mineDmg, mineOnStrike;
-        public int bonesStart, bones, webs, webOnStrike, hearts, heartHp, rootsStart, rootEvery;
-        public int rocks, rocksAt, armor;   // камни, которые надо сбросить вниз: всего и сколько лежит на доске сразу
+        public int pots, potHp = 3, potHeal = 6, mines, mineT = 5, mineDmg = 12, mineOnStrike;
+        public int bonesStart, bones, webs, webOnStrike, hearts, heartHp = 3, rootsStart, rootEvery;
+        public int rocks, rocksAt = 2, armor;   // камни, которые надо сбросить вниз: всего и сколько лежит на доске сразу
         public List<string> map;       // форма доски и помехи, расставленные руками ('#' — дыра)
         public int shadowOnStrike;
         public BigStrike big;
@@ -116,7 +114,7 @@ namespace Keepers.Core
 
         public Level Clone() => (Level)MemberwiseClone();
 
-        /// <summary>Поворот босса: L = {...L, ...phase2, phase2: null}.</summary>
+        /// <summary>Поворот босса: копия уровня с полями из phase2.</summary>
         public Level WithPhase(JObject p)
         {
             var c = Clone();

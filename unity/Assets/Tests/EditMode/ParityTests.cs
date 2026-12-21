@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Keepers.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -6,8 +7,8 @@ using UnityEngine;
 namespace Keepers.Tests
 {
     /// <summary>
-    /// Тот же сид — тот же бой: правка кода, которая не должна менять правила, не меняет исход ни одного боя.
-    /// Эталоны: Tools~/parity/goldens.json. После осознанной правки правил или уровней: Tools~/CoreSim, «dotnet run -- golden».
+    /// Тот же сид — тот же бой: правка кода, которая не должна менять правила, не меняет ни одного боя.
+    /// Эталоны: Tools~/parity/goldens.txt. После осознанной правки правил или уровней: Tools~/CoreSim, «dotnet run -c Release -- golden».
     /// </summary>
     public class ParityTests
     {
@@ -17,20 +18,11 @@ namespace Keepers.Tests
         [Test]
         public void BattlesMatchGoldens()
         {
-            var path = Path.Combine(Application.dataPath, "../Tools~/parity/goldens.json");
-            var g = JArray.Parse(File.ReadAllText(path));
-            int bad = 0;
-            foreach (var e in g)
-            {
-                string track = (string)e["track"];
-                var run = Battle.NewRun(null, track == "levels" ? null : track, (int)e["level"]);
-                var b = new Battle(run, new Upgrades { sk = e["sk"].ToObject<int[]>() }, new Rng((long)e["seed"]));
-                if ((bool)e["help"]) b.GiveHelp();
-                Bot.PlayBattle(b, true, (bool)e["novice"]);
-                if (b.status != (string)e["status"] || b.moves != (int)e["moves"] || b.party != (int)e["party"]
-                    || System.Math.Abs(b.foeHp - (double)e["foeHp"]) > 1e-6) bad++;
-            }
-            Assert.AreEqual(0, bad, $"{bad} из {g.Count} боёв расходятся с эталонами");
+            var expected = File.ReadAllLines(Path.Combine(Application.dataPath, "../Tools~/parity/goldens.txt"));
+            var actual = Goldens.PlayAll();
+            Assert.AreEqual(expected.Length, actual.Count);
+            var different = expected.Zip(actual, (e, a) => e == a ? null : $"было  {e}\nстало {a}").Where(d => d != null).ToList();
+            Assert.IsEmpty(different, $"{different.Count} из {actual.Count} боёв изменились, первые:\n{string.Join("\n", different.Take(5))}");
         }
     }
 }

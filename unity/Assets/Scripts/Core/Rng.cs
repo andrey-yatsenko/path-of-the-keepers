@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace Keepers.Core
 {
     /// <summary>
-    /// Детерминированный генератор mulberry32 — бит в бит как Rng в prototype/core.js,
-    /// чтобы бои с одним сидом шли одинаково в браузере и в Unity (на этом стоят тесты паритета).
+    /// Детерминированный генератор mulberry32: бои с одним сидом идут одинаково на любом устройстве,
+    /// на этом стоят эталонные бои.
     /// </summary>
     public sealed class Rng
     {

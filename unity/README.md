@@ -9,6 +9,9 @@ Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/C
 
 Управление: свайп руны или тап по двум соседним; герои, Реликвия и бустеры — кнопки внизу.
 
+## Правила кода
+[CODE_STYLE.md](CODE_STYLE.md): стиль, DRY, KISS, быстродействие и проверки перед коммитом.
+
 ## Проверки
 - **Window → General → Test Runner → EditMode → ParityTests** — бои с теми же сидами сверяются с сохранёнными эталонами.
 - Без Unity (нужен .NET 8): `cd Tools~/CoreSim && dotnet run -- parity` · `dotnet run -- campaign chapter2 300` (бот-новичок проходит главу подряд: победы с первой попытки против цели `target`, здоровье между уровнями) · `dotnet run -- sim chapter2 100 novice` (каждый уровень отдельно).

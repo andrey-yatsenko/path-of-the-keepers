@@ -2165,9 +2165,7 @@
   "campHeal": 0,
   "minStartHp": 50,
   "relicPerFight": 1,
-  "falconTarget": "single",
   "relicDamage": 45,
-  "relicHealthCost": 25,
   "runConsolationEmbers": 10,
   "starMoves": [
    0.12,

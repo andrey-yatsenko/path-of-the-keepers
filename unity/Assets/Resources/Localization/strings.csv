@@ -19,7 +19,6 @@ msg.charles.w7;Charles steals 3 moves. Shadow seeps in nearby.;Чарльз кр
 msg.charles.w4;Charles steals a move from the foe and some of Jessica's power.;Чарльз крадёт ход у врага и часть силы у Джессики.;Чарльз краде хід у ворога і частину сили в Джессіки.;
 msg.charles;Charles stole enemy moves: {0}. Next swap: any two runes.;Чарльз украл ходы врага: {0}. Следующий обмен: любые две руны.;Чарльз украв ходи ворога: {0}. Наступний обмін: будь-які дві руни.;
 msg.weakhero;{0} knows the foe's weakness: {1} extra damage.;{0} знает слабость врага: ещё {1} урона.;{0} знає слабкість ворога: ще {1} шкоди.;{0} = hero name
-msg.relic.health;The Relic flares: {0} damage, Shadow burned away. The party pays {1} health.;Реликвия вспыхивает: {0} урона, Тень выжжена. Отряд платит {1} здоровья.;Реліквія спалахує: {0} шкоди, Тінь випалено. Загін платить {1} здоров'я.;
 msg.relic;The Relic flares: {0} damage, Shadow burned away. Shadow Whisper: {1}.;Реликвия вспыхивает: {0} урона, Тень выжжена. Шёпот Тени: {1}.;Реліквія спалахує: {0} шкоди, Тінь випалено. Шепіт Тіні: {1}.;
 msg.relic.spent;The Relic fades until the next battle.;Реликвия угасает до следующего боя.;Реліквія згасає до наступного бою.;
 msg.torch;The Torch lights up the board: two special runes.;Факел освещает доску: две спецруны.;Факел освітлює дошку: дві спецруни.;
@@ -38,7 +37,6 @@ msg.falconarrow.rows;Falcon and Arrow: three rows swept away.;Сокол и Ст
 msg.falconarrow.cols;Falcon and Arrow: three columns swept away.;Сокол и Стрела: три столбца сметены.;Сокіл і Стріла: три стовпчики зметено.;
 msg.falcon2;Two Falcons fly in opposite directions.;Два Сокола летят в разные стороны.;Два Соколи летять у різні боки.;
 msg.falcon.carry;The Falcon carries a special rune into flight.;Сокол уносит спецруну в полёт.;Сокіл несе спецруну в політ.;
-msg.falcon;The Falcon flies, sweeping a strip of runes.;Сокол летит, сметая полосу рун.;Сокіл летить, змітаючи смугу рун.;
 msg.starstar;Starlight and Starlight! The board is cleared.;Звёздный Свет и Звёздный Свет! Доска очищена.;Зоряне Світло і Зоряне Світло! Дошку очищено.;
 msg.starcopy.arrow;Starlight copies the special rune: every rune of that colour becomes an Arrow and fires!;Звёздный Свет копирует спецруну: все руны этого цвета стали Стрелами и срабатывают!;Зоряне Світло копіює спецруну: усі руни цього кольору стали Стрілами й спрацьовують!;
 msg.starcopy.seal;Starlight copies the special rune: every rune of that colour becomes a Seal and fires!;Звёздный Свет копирует спецруну: все руны этого цвета стали Печатями и срабатывают!;Зоряне Світло копіює спецруну: усі руни цього кольору стали Печатками й спрацьовують!;

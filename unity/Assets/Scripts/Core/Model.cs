@@ -1,8 +1,23 @@
+using System;
 using System.Collections.Generic;
 
 namespace Keepers.Core
 {
-    /// <summary>Клетка доски: руна (c = 0..4) или предмет (c = -1). sp — спецруна: row, col, bomb, falcon, star, used.</summary>
+    /// <summary>Цвета рун. Герой заряжается рунами своего цвета, поэтому его номер — тот же.</summary>
+    public static class Rune { public const int Leaf = 0, Stone = 1, Flame = 2, Water = 3, Star = 4, Count = 5, None = -1; }
+
+    public static class Hero { public const int Jeff = 0, Nick = 1, Sem = 2, Jessica = 3, Charles = 4, Count = 5; }
+
+    /// <summary>Спецруны: Стрела по ряду и столбцу, Печать, Сокол, Звёздный Свет. Used — уже сработала в этом ходу, Jeff — стрела Джефа (только в Fx).</summary>
+    public static class Sp { public const string Row = "row", Col = "col", Bomb = "bomb", Falcon = "falcon", Star = "star", Used = "used", Jeff = "jeff"; }
+
+    /// <summary>Предметы и помехи на доске.</summary>
+    public static class Kind { public const string Rock = "rock", Pot = "pot", Heart = "heart", Bone = "bone", Ice = "ice", Web = "web", Root = "root"; }
+
+    /// <summary>Цели уровня. null — победить врага.</summary>
+    public static class Goal { public const string Ice = "ice", Shadow = "shadow", Rocks = "rocks"; }
+
+    /// <summary>Клетка доски: руна (c — цвет из Rune) или предмет (c = -1). sp — спецруна из Sp.</summary>
     public sealed class Tile
     {
         public int id, c;
@@ -11,10 +26,15 @@ namespace Keepers.Core
         public Tile Clone() => (Tile)MemberwiseClone();
     }
 
-    public struct Cell
+    public readonly struct Cell : IEquatable<Cell>
     {
-        public int x, y;
+        public readonly int x, y;
         public Cell(int x, int y) { this.x = x; this.y = y; }
+        public Cell Step((int x, int y) d, int n = 1) => new Cell(x + d.x * n, y + d.y * n);
+        public int Distance(Cell o) => Math.Abs(x - o.x) + Math.Abs(y - o.y);
+        public bool Equals(Cell o) => x == o.x && y == o.y;
+        public override bool Equals(object o) => o is Cell c && Equals(c);
+        public override int GetHashCode() => y * 64 + x;
         public override string ToString() => x + "," + y;
     }
 
@@ -38,13 +58,6 @@ namespace Keepers.Core
         public int L(string id) => lv.TryGetValue(id, out var n) ? n : 0;
     }
 
-    public sealed class BattleCfg
-    {
-        public int W = 7, H = 8, spread = 2;
-        public string burn = "match", relic = "whisper";
-        public double hpMul = 1;
-    }
-
     /// <summary>Что сделала спецруна или стрела Джефа — для анимации.</summary>
     public sealed class Fx
     {
@@ -62,7 +75,7 @@ namespace Keepers.Core
         public Dictionary<int, int> made = new Dictionary<int, int>(); // новая спецруна → ряд, где она собралась (дальше падает со всеми)
     }
 
-    /// <summary>Один шаг каскада для анимации (как step в прототипе).</summary>
+    /// <summary>Один шаг каскада для анимации.</summary>
     public sealed class Step
     {
         public List<int> pop = new List<int>();

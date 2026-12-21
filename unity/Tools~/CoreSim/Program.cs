@@ -1,161 +1,122 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Keepers.Core;
+using Keepers.Tests;
 
+/// <summary>Инструменты без Unity: баланс, эталоны, проверка текстов, замер скорости логики.</summary>
 static class Program
 {
+    const int Ok = 0, Failed = 1;
+    const long SimSeed = 7;
+
+    static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
+    static string StringsFile => Path.Combine(Root, "Assets/Resources/Localization/strings.csv");
+    static string GoldensFile => Path.Combine(Root, "Tools~/parity/goldens.txt");
+
     static int Main(string[] args)
     {
-        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
-        Loc.Load(File.ReadAllText(Path.Combine(root, "Assets/Resources/Localization/strings.csv")));
-        if (Environment.GetEnvironmentVariable("LANG_CODE") is string lc) Loc.SetLang(lc);
-        Db.D = GameData.FromJson(File.ReadAllText(Environment.GetEnvironmentVariable("KEEPERS_DATA") ?? Path.Combine(root, "Assets/Resources/Data/game-data.json")));
-        string mode = args.Length > 0 ? args[0] : "sim";
-        if (mode == "sim")
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        Loc.Load(File.ReadAllText(StringsFile));
+        if (Environment.GetEnvironmentVariable("LANG_CODE") is string lang) Loc.SetLang(lang);
+        // KEEPERS_DATA подставляет другой файл уровней: так удобно пробовать баланс, не трогая игру.
+        string data = Environment.GetEnvironmentVariable("KEEPERS_DATA") ?? Path.Combine(Root, "Assets/Resources/Data/game-data.json");
+        Db.D = GameData.FromJson(File.ReadAllText(data));
+
+        string track = args.ElementAtOrDefault(1) ?? "chapter1";
+        int count = int.TryParse(args.ElementAtOrDefault(2), out int n) ? n : 200;
+        switch (args.FirstOrDefault())
         {
-            string track = args.Length > 1 ? args[1] : "chapter1";
-            int n = args.Length > 2 ? int.Parse(args[2]) : 40;
-            bool novice = args.Length > 3 && args[3] == "novice";
-            foreach (var r in Sim.Chapter(track, n, 7, novice))
-                Console.WriteLine($"{r.level,2} {r.name,-28} {r.rate * 100,5:0}%  ходов осталось {r.left:0.0}");
-            return 0;
+            case "campaign": return Campaign(track, count);
+            case "sim": return Levels(track, count, args.Contains("novice"));
+            case "golden": File.WriteAllLines(GoldensFile, Goldens.PlayAll()); return Ok;
+            case "parity": return Parity();
+            case "loc": return LocCheck();
+            case "bench": return Bench();
         }
-        if (mode == "campaign")
-        {
-            int n = args.Length > 2 ? int.Parse(args[2]) : 200;
-            foreach (var t in args.Length > 1 && args[1] != "all" ? new[] { args[1] } : Db.D.Chapters.Select(c => c.id).ToArray())
-            {
-                Console.WriteLine(t + ": победа с 1-й попытки (цель) · попыток · здоровье на входе → выходе · гибель · ранены · ходов осталось · навыков");
-                foreach (var r in Sim.Campaign(t, n, 7)) Console.WriteLine($"{r.level,2} {r.name,-30} {r.first * 100,4:0}% ({Db.D.Track(t)[r.level - 1].target})  {r.tries:0.0}  {r.hpIn,3:0} → {r.hpOut,3:0}  гибель {r.dead * 100,3:0}%  раны {r.wounds:0.0}  ходы {r.left:0.0}  нав {r.skills:0.0}");
-            }
-            return 0;
-        }
-        if (mode == "golden") return Golden(Path.Combine(root, "Tools~/parity/goldens.json"));
-        if (mode == "step1")
-        {
-            var run = Battle.NewRun(null, null, 1); var b = new Battle(run, new Upgrades(), new Rng(1101));
-            var r = b.Swap(new Cell(3, 3), new Cell(3, 4));
-            foreach (var st in r.steps)
-            {
-                var rows = new System.Collections.Generic.List<string>();
-                for (int y = 0; y < b.H; y++) { var c = new System.Collections.Generic.List<string>(); for (int x = 0; x < b.W; x++) { var t = st.snap.board[y, x]; c.Add(t == null ? "_" : t.c + (t.sp != null ? t.sp.Substring(0, 1) : "")); } rows.Add(string.Join(",", c)); }
-                Console.WriteLine($"{st.pop.Count} {st.dmg} {st.cascade} {string.Join(" ", st.fx.Select(f => f.sp + f.x + f.y + ">" + f.tx + f.ty))} [{string.Join(",", st.pop)}] {string.Join("/", rows)}");
-            }
-            return 0;
-        }
-        if (mode == "trace") { Trace(args); return 0; }
-        if (mode == "loc") return LocCheck(root);
-        if (mode == "parity") return Parity(Path.Combine(root, "Tools~/parity/goldens.json"), args.Length > 1 && args[1] == "-v");
-        return 1;
+        Console.WriteLine("campaign <глава|all> <боёв> · sim <глава> <боёв> [novice] · golden · parity · loc · bench");
+        return Failed;
     }
 
-    static string Board(Battle b, bool first)
+    static int Campaign(string track, int count)
     {
-        var rows = new System.Collections.Generic.List<string>();
-        for (int y = 0; y < b.H; y++)
+        foreach (var id in track == "all" ? Db.D.Chapters.Select(c => c.id) : new[] { track })
         {
-            var cells = new System.Collections.Generic.List<string>();
-            for (int x = 0; x < b.W; x++)
-            {
-                var t = b.board[y, x];
-                cells.Add(first ? (t == null ? "-9" : t.c.ToString()) : t == null ? "_" : t.c + (t.sp != null ? t.sp.Substring(0, 1) : ""));
-            }
-            rows.Add(string.Join(first ? "" : ",", cells));
+            Console.WriteLine(id + ": победа с 1-й попытки (цель) · попыток · здоровье на входе → выходе · гибель · ранены · ходов осталось · навыков");
+            foreach (var r in Sim.Campaign(id, count, SimSeed))
+                Console.WriteLine($"{r.level,2} {r.name,-30} {r.first * 100,4:0}% ({Db.D.Track(id)[r.level - 1].target})  {r.tries:0.0}  {r.hpIn,3:0} → {r.hpOut,3:0}  "
+                                  + $"гибель {r.dead * 100,3:0}%  раны {r.wounds:0.0}  ходы {r.left:0.0}  нав {r.skills:0.0}");
         }
-        return string.Join("/", rows);
+        return Ok;
     }
 
-    // Новые эталоны: снимок боёв текущих правил. Запускать только после осознанной правки правил или уровней.
-    static int Golden(string file)
+    static int Levels(string track, int count, bool novice)
     {
-        var o = new Newtonsoft.Json.Linq.JArray();
-        var variants = new (string name, bool novice, bool help, int[] sk)[] { ("greedy", false, false, new int[5]), ("novice", true, false, new int[5]), ("help", true, true, new int[5]), ("skills", false, false, new[] { 3, 2, 3, 3, 3 }) };
-        foreach (var track in Db.D.Tracks.Keys) for (int level = 0; level < Db.D.Track(track).Count; level++)
-                foreach (var v in variants) for (int k = 0; k < 6; k++)
+        foreach (var r in Sim.Chapter(track, count, SimSeed, novice))
+            Console.WriteLine($"{r.level,2} {r.name,-28} {r.rate * 100,5:0}%  ходов осталось {r.left:0.0}");
+        return Ok;
+    }
+
+    static int Parity()
+    {
+        var expected = File.ReadAllLines(GoldensFile); var actual = Goldens.PlayAll();
+        var different = Enumerable.Range(0, Math.Max(expected.Length, actual.Count))
+            .Where(i => expected.ElementAtOrDefault(i) != actual.ElementAtOrDefault(i)).ToList();
+        foreach (int i in different.Take(5)) Console.WriteLine($"было  {expected.ElementAtOrDefault(i)}\nстало {actual.ElementAtOrDefault(i)}");
+        Console.WriteLine($"Эталоны: изменились {different.Count} из {actual.Count}");
+        return different.Count == 0 ? Ok : Failed;
+    }
+
+    /// <summary>Сколько времени и памяти стоит одно действие игрока: ход, умение или Реликвия.</summary>
+    static int Bench()
+    {
+        const int warmup = 2, fights = 5;
+        foreach (var chapter in Db.D.Chapters)
+        {
+            double total = 0, worst = 0; long bytes = 0; int actions = 0;
+            for (int level = 0; level < Db.D.Track(chapter.id).Count; level++)
+                for (int k = -warmup; k < fights; k++)
+                {
+                    var battle = new Battle(Battle.NewRun(null, chapter.id, level), new Upgrades(), new Rng(k + 100));
+                    while (battle.status == "play" && Bot.BestMove(battle) is (Cell a, Cell b))
                     {
-                        long seed = 1000 + level * 100 + k; var run = Battle.NewRun(null, track == "levels" ? null : track, level); var b = new Battle(run, new Upgrades { sk = v.sk }, new Rng(seed));
-                        string board0 = Board(b, true); if (v.help) b.GiveHelp(); Bot.PlayBattle(b, true, v.novice);
-                        o.Add(new Newtonsoft.Json.Linq.JObject { ["track"] = track, ["level"] = level, ["v"] = v.name, ["seed"] = seed, ["novice"] = v.novice, ["help"] = v.help, ["sk"] = new Newtonsoft.Json.Linq.JArray(v.sk), ["board0"] = board0, ["status"] = b.status, ["foeHp"] = b.foeHp, ["moves"] = b.moves, ["party"] = b.party, ["rocksGot"] = b.rocksGot, ["relic"] = b.relic, ["whisper"] = run.whisper, ["shadow"] = b.ShadowCount(), ["board"] = Board(b, false) });
+                        long memory = GC.GetAllocatedBytesForCurrentThread(), start = Stopwatch.GetTimestamp();
+                        battle.Swap(a, b);
+                        double ms = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+                        if (k < 0) continue;
+                        total += ms; worst = Math.Max(worst, ms); bytes += GC.GetAllocatedBytesForCurrentThread() - memory; actions++;
                     }
-        File.WriteAllText(file, o.ToString(Newtonsoft.Json.Formatting.None)); Console.WriteLine($"Эталонов: {o.Count}"); return 0;
-    }
-
-    // Сверка с эталонами: тот же сид — тот же бой, до последней руны.
-    static int Parity(string file, bool verbose)
-    {
-        var g = Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(file));
-        int ok = 0, bad = 0;
-        foreach (var e in g)
-        {
-            string track = (string)e["track"];
-            var run = Battle.NewRun(null, track == "levels" ? null : track, (int)e["level"]);
-            var up = new Upgrades { sk = e["sk"].ToObject<int[]>() };
-            var b = new Battle(run, up, new Rng((long)e["seed"]));
-            string b0 = Board(b, true);
-            if ((bool)e["help"]) b.GiveHelp();
-            Bot.PlayBattle(b, true, (bool)e["novice"]);
-            var diffs = new System.Collections.Generic.List<string>();
-            void Cmp(string k, object mine, string theirs) { if (mine.ToString() != theirs) diffs.Add($"{k}: C# {mine} / JS {theirs}"); }
-            Cmp("board0", b0, (string)e["board0"]);
-            Cmp("status", b.status, (string)e["status"]);
-            Cmp("foeHp", Num(b.foeHp), Num((double)e["foeHp"]));
-            Cmp("moves", b.moves, e["moves"].ToString());
-            Cmp("party", b.party, e["party"].ToString());
-            Cmp("rocksGot", b.rocksGot, e["rocksGot"].ToString());
-            Cmp("relic", Num(b.relic), Num((double)e["relic"]));
-            Cmp("whisper", run.whisper, e["whisper"].ToString());
-            Cmp("shadow", b.ShadowCount(), e["shadow"].ToString());
-            Cmp("board", Board(b, false), (string)e["board"]);
-            if (diffs.Count == 0) ok++;
-            else { bad++; if (verbose || bad <= 5) Console.WriteLine($"✗ {track} L{(int)e["level"] + 1} {e["v"]} seed {e["seed"]}: " + string.Join("; ", diffs.GetRange(0, Math.Min(3, diffs.Count)))); }
+                }
+            Console.WriteLine($"{chapter.id}: ход {total / actions:0.000} мс, худший {worst:0.00} мс, {bytes / actions / 1024.0:0.0} КБ памяти, ходов {actions}");
         }
-        Console.WriteLine($"Паритет: {ok} совпало, {bad} расходится из {g.Count}");
-        return bad == 0 ? 0 : 2;
+        var watch = Stopwatch.StartNew(); Goldens.PlayAll();
+        Console.WriteLine($"Все эталонные бои: {watch.Elapsed.TotalSeconds:0.0} с");
+        return Ok;
     }
 
-    static void Trace(string[] a)
+    /// <summary>Ключи из кода есть в таблице, во всех языках одинаковые {0} {1}, английский заполнен.</summary>
+    static int LocCheck()
     {
-        string track = a[1]; var run = Battle.NewRun(null, track == "levels" ? null : track, int.Parse(a[2]));
-        var up = new Upgrades { sk = (a.Length > 6 ? a[6] : "00000").Select(ch => ch - '0').ToArray() };
-        var b = new Battle(run, up, new Rng(long.Parse(a[3])));
-        bool novice = a[4] == "1";
-        Battle.TraceHook = (f, arg) => Console.WriteLine($"{f} {arg} {Num(b.foeHp)} {b.moves} {b.party} {b.timer} {Bd(b)}");
-        Console.WriteLine("init " + Bd(b));
-        if (a[5] == "1") b.GiveHelp();
-        Bot.PlayBattle(b, true, novice);
-    }
-    static string Bd(Battle b)
-    {
-        var rows = new System.Collections.Generic.List<string>();
-        for (int y = 0; y < b.H; y++) { var c = new System.Collections.Generic.List<string>(); for (int x = 0; x < b.W; x++) { var t = b.board[y, x]; c.Add(t == null ? "_" : t.c + (t.sp != null ? t.sp.Substring(0, 1) : "") + (t.ice > 0 ? "i" : "")); } rows.Add(string.Join(",", c)); }
-        return string.Join("/", rows) + " sh" + b.ShadowCount();
-    }
-
-    // Проверка таблицы текстов: все ключи из кода есть, во всех языках одинаковые {0} {1}, нет пустых строк в en.
-    static int LocCheck(string root)
-    {
-        var rows = Loc.ParseCsv(File.ReadAllText(Path.Combine(root, "Assets/Resources/Localization/strings.csv")));
-        var head = rows[0]; int bad = 0; var keys = new System.Collections.Generic.HashSet<string>();
-        var ph = new System.Text.RegularExpressions.Regex(@"\{\d+\}");
-        for (int r = 1; r < rows.Count; r++)
+        var rows = Loc.ParseCsv(File.ReadAllText(StringsFile)); var head = rows[0];
+        var keys = new HashSet<string>(); var problems = new List<string>();
+        foreach (var row in rows.Skip(1).Where(r => r[0] != "_readme"))
         {
-            var row = rows[r]; if (row[0] == "_readme") continue;
-            if (!keys.Add(row[0])) { Console.WriteLine("дубль " + row[0]); bad++; }
-            string Ph(string s) => string.Join(",", ph.Matches(s).Select(m => m.Value).Distinct().OrderBy(x => x));
-            string en = row[1];
-            if (en == "") { Console.WriteLine("пусто en: " + row[0]); bad++; }
+            if (!keys.Add(row[0])) problems.Add("дубль " + row[0]);
+            if (row[1] == "") problems.Add("пусто en: " + row[0]);
             for (int c = 2; c < head.Count - 1 && c < row.Count; c++)
-                if (row[c] != "" && Ph(row[c]) != Ph(en)) { Console.WriteLine($"{{}} не совпадают: {row[0]} [{head[c]}]"); bad++; }
+                if (row[c] != "" && Placeholders(row[c]) != Placeholders(row[1])) problems.Add($"{{}} не совпадают: {row[0]} [{head[c]}]");
         }
-        var src = string.Join("\n", Directory.GetFiles(Path.Combine(root, "Assets/Scripts"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
-        foreach (System.Text.RegularExpressions.Match m in new System.Text.RegularExpressions.Regex(@"Loc\.T\(""([a-z0-9_.]+)""").Matches(src))
-            if (!keys.Contains(m.Groups[1].Value)) { Console.WriteLine("нет ключа: " + m.Groups[1].Value); bad++; }
-        foreach (System.Text.RegularExpressions.Match m in new System.Text.RegularExpressions.Regex(@"""((?:hero|msg|elem|reason|ui)\.[a-z0-9_.]+)""").Matches(src))
-            if (!keys.Contains(m.Groups[1].Value)) { Console.WriteLine("нет ключа: " + m.Groups[1].Value); bad++; }
-        Console.WriteLine($"Таблица: {keys.Count} ключей, языки {string.Join(", ", Loc.Langs)}, проблем {bad}");
-        return bad == 0 ? 0 : 3;
+        var source = string.Join("\n", Directory.GetFiles(Path.Combine(Root, "Assets/Scripts"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
+        foreach (string pattern in new[] { @"Loc\.T\(""([a-z0-9_.]+)""", @"""((?:hero|msg|elem|reason|ui)\.[a-z0-9_.]+)""" })
+            problems.AddRange(Regex.Matches(source, pattern).Select(m => m.Groups[1].Value).Where(k => !keys.Contains(k) && !k.EndsWith(".")).Distinct().Select(k => "нет ключа: " + k));
+        problems.ForEach(Console.WriteLine);
+        Console.WriteLine($"Таблица: {keys.Count} ключей, языки {string.Join(", ", Loc.Langs)}, проблем {problems.Count}");
+        return problems.Count == 0 ? Ok : Failed;
     }
 
-    static string Num(double v) => Math.Round(v, 6).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    static string Placeholders(string text) => string.Join(",", Regex.Matches(text, @"\{\d+\}").Select(m => m.Value).Distinct().OrderBy(x => x));
 }
