@@ -79,7 +79,7 @@ namespace Keepers.Game
             foreach (Transform c in noteLayer) Destroy(c.gameObject);
             var im = Ui.Img("Note", noteLayer, new Color(0.05f, 0.04f, 0.02f, 0.88f), Ui.Rounded); im.pixelsPerUnitMultiplier = 1.4f; var r = im.rectTransform;
             var t = Ui.Label("T", r, m, 40, Cream); t.resizeTextForBestFit = false; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(28, 12); t.rectTransform.offsetMax = new Vector2(-28, -12);
-            float w = Mathf.Min(root.rect.width * 0.94f, t.preferredWidth + 60); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(w, 10);
+            float w = Mathf.Min(root.rect.width * 0.94f, t.preferredWidth + 60); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0); r.sizeDelta = new Vector2(w, 10); // растёт вверх, на поле, а не на ряд бустеров
             r.sizeDelta = new Vector2(w, t.preferredHeight + 26); r.anchoredPosition = Vector2.zero;
             var cg = im.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;
             float sec = Mathf.Clamp(m.Length * 0.06f, 2.4f, 5f);
