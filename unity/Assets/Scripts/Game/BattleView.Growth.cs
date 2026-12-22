@@ -105,7 +105,7 @@ namespace Keepers.Game
             var im = Ui.Kit("Heroes", c, "btn_wood", 96); im.rectTransform.Place(0.02f, 0.858f, 0.27f, 0.906f); // под строкой ресурсов: внизу карты — табличка главы
             Clickable(im, () => { sfx.Play("click"); Skills(() => MapScreen()); });
             var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, "Icons/paw", Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.2f, 0.5f, 56);
-            var l = Ui.Label("T", im.transform, Loc.T("ui.heroes"), 40, Cream, TextAnchor.MiddleLeft).Shade(3); l.Bold(); l.rectTransform.Place(0.37f, 0.12f, 0.94f, 0.88f);
+            var l = Ui.Label("T", im.transform, Loc.T("ui.heroes"), 40, Cream, TextAnchor.MiddleLeft).Shade(3); l.Bold(); l.resizeTextMinSize = 24; l.rectTransform.Place(0.35f, 0.12f, 1, 0.88f); l.Inside();
             SkillBadge(im);
         }
 
