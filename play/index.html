@@ -35,9 +35,9 @@ const $ = id => document.getElementById(id);
 const fail = t => { $('load').style.display = 'flex'; $('load').style.opacity = 1; $('msg').textContent = t; };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const config = {
-  dataUrl: "Build/7dd1391bacdd3ed6f516933faed28d15.data.unityweb",
+  dataUrl: "Build/ff89167f2f29ef01e9a2dd4df7ab2829.data.unityweb",
   frameworkUrl: "Build/a9538a023d09a8e7f5ce61e83fb05f98.framework.js.unityweb",
-  codeUrl: "Build/8753ea4e17688da908c68a25cdae84eb.wasm.unityweb",
+  codeUrl: "Build/bc8c989536c7401b80a46b3807b085a2.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "DefaultCompany",
   productName: "Path of the Keepers",
@@ -47,7 +47,7 @@ const config = {
   showBanner: (m, type) => { if (type === 'error') fail('The game could not start: ' + m); }
 };
 // Полоса загрузки: считаем настоящие байты. Размеры вписывает сборка (WebBuild.cs).
-const sizes = { 'Build/7dd1391bacdd3ed6f516933faed28d15.data.unityweb': 6771438, 'Build/8753ea4e17688da908c68a25cdae84eb.wasm.unityweb': 2898123, 'Build/9888268eebd35f360f4d73483d4f9ff5.loader.js': 119084, 'Build/a9538a023d09a8e7f5ce61e83fb05f98.framework.js.unityweb': 65214 };
+const sizes = { 'Build/a9538a023d09a8e7f5ce61e83fb05f98.framework.js.unityweb': 65214, 'Build/b43d1afa360096982d42387283937092.loader.js': 119084, 'Build/bc8c989536c7401b80a46b3807b085a2.wasm.unityweb': 2898338, 'Build/ff89167f2f29ef01e9a2dd4df7ab2829.data.unityweb': 6792175 };
 const words = { ru: ['Загружаем', 'Почти готово…'], uk: ['Завантажуємо', 'Майже готово…'] }[(navigator.language || '').slice(0, 2)] || ['Loading', 'Almost ready…'];
 const urls = [config.dataUrl, config.codeUrl], total = urls.reduce((n, u) => n + (sizes[u] || 0), 0);
 let got = 0, shown = -1;
@@ -69,7 +69,7 @@ window.fetch = async (u, o) => {
 // Тяжёлые файлы качаем сразу, не дожидаясь друг друга.
 for (const u of [...urls, config.frameworkUrl]) { const l = document.createElement('link'); l.rel = 'preload'; l.href = u; if (u === config.frameworkUrl) l.as = 'script'; else { l.as = 'fetch'; l.crossOrigin = 'anonymous'; } document.head.append(l); }
 const s = document.createElement('script');
-s.src = "Build/9888268eebd35f360f4d73483d4f9ff5.loader.js";
+s.src = "Build/b43d1afa360096982d42387283937092.loader.js";
 s.onerror = () => fail('Could not load the game. Check your connection and reload the page.');
 s.onload = () => createUnityInstance($('c'), config, p => { if (p >= 0.9 || !total) show(Math.round(p * 100)); }).then(u => { window.unity = u; $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 400); })
   .catch(e => fail('The game could not start: ' + (e.message || e)));
