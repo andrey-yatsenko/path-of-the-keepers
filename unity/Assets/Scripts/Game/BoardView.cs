@@ -111,6 +111,9 @@ namespace Keepers.Game
             var r = markFrame.rectTransform; r.anchorMin = new Vector2((float)x0 / W, 1 - (y1 + 1f) / H); r.anchorMax = new Vector2((x1 + 1f) / W, 1 - (float)y0 / H); r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
+        /// <summary>Рамка отмеченной линии.</summary>
+        public RectTransform MarkRect => markFrame.rectTransform;
+
         public List<Cell> Marked()
         {
             var o = new List<Cell>(); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (mark[y, x].enabled) o.Add(new Cell(x, y)); return o;

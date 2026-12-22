@@ -14,7 +14,7 @@ namespace Keepers.Game
         Canvas canvas; RectTransform safe, root, topCol, boardFrame, noteLayer; Rect lastSafe;
         Image bg;
         Text title, movesText, partyText, shieldText, copperText, goldText;
-        Bar partyBar;
+        Bar partyBar; Spotlight spotlight;
         FoePanel foe; HeroRow heroRow; BoostRow boostRow;
         List<HeroCard> heroes => heroRow.Cards;
         Image foeFace => foe.Face;
@@ -144,7 +144,7 @@ namespace Keepers.Game
             noteLayer = Ui.Rect("Notes", root); noteLayer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false; // заметка не мешает нажимать героев и бустеры
 
             screens = Ui.Rect("Screens", go.transform); screens.Place(0, 0, 1, 1); screens.gameObject.SetActive(false);
-            BuildModal(go.transform);
+            BuildModal(go.transform); spotlight = new Spotlight(go.transform);
             // Слой эффектов выше всего: искры и звёзды видны и поверх окна итога.
             var fx = Ui.Rect("Vfx", go.transform); fx.Place(0, 0, 1, 1); vfx = fx.gameObject.AddComponent<Vfx>();
             board.onMade = (x, y, c) => { vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };

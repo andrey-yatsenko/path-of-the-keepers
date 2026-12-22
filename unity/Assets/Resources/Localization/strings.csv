@@ -99,7 +99,8 @@ ui.big.tip;Hit the clawed line with a special rune!;Задень линию с �
 ui.stun;Wide open: damage ×{0}, moves: {1};Открыт: урон ×{0}, ходов: {1};Відкритий: шкода ×{0}, ходів: {1};
 ui.big.broken;Strike stopped!;Замах сбит!;Замах збито!;
 ui.big.title;The boss winds up!;Босс замахнулся!;Бос замахнувся!;
-ui.big.text;The claw marks show where the boss will strike. Hit that line with a special rune in time and the strike fails. If you are late, the party takes heavy damage.;Следы когтей показывают, куда ударит босс. Успей задеть эту линию спецруной, и удар сорвётся. Не успеешь — отряду будет очень больно.;Сліди кігтів показують, куди вдарить бос. Встигни зачепити цю лінію спецруною, і удар зірветься. Не встигнеш — загону буде дуже боляче.;
+ui.big.text;The boss will strike along the clawed line. Hit it with a special rune in time, and the strike fails. Too late, and the party takes heavy damage.;Босс ударит по линии с когтями. Успей задеть её спецруной, и удар сорвётся. Не успеешь — отряду будет очень больно.;Бос ударить по лінії з кігтями. Встигни зачепити її спецруною, і удар зірветься. Не встигнеш — загону буде дуже боляче.;
+ui.tap.next;Tap to continue;Нажми, чтобы продолжить;Натисни, щоб продовжити;
 ui.goal.default;Defeat the foe with runes;Победи врага рунами;Переможи ворога рунами;
 ui.timer.none;doesn't strike;не бьёт;не б'є;
 ui.timer.now;Strikes after your move!;Ударит после хода!;Вдарить після ходу!;
@@ -270,6 +271,7 @@ ui.win.next;Next: level {0};Дальше: уровень {0};Далі: ріве�
 ui.win.new;new: {0};новое: {0};нове: {0};
 ui.win.replay;Replay for three stars;Переиграть за три звезды;Переграти за три зірки;
 ui.win.replay.text;Finish with at least {0} moves left. Extra moves from boosters do not count;Закончи, сохранив ходов: {0} или больше. Ходы от бустеров не считаются;Заверши, зберігши ходів: {0} або більше. Ходи від бустерів не рахуються;
+ui.win.replay.hp;Finish with no wounded heroes: party health {0} or more;Закончи бой без раненых: здоровье отряда {0} или больше;Заверши бій без поранених: здоров'я загону {0} або більше;
 ui.lose.near;So close!;Почти!;Майже!;
 ui.lose.hp;The foe has {0} of {1} health left;У врага осталось здоровья: {0} из {1};У ворога залишилося здоров'я: {0} із {1};
 ui.lose.map;Costs 1 life;Минус 1 жизнь;Мінус 1 життя;

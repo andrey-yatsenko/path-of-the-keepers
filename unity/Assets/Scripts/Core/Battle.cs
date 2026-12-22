@@ -158,6 +158,8 @@ namespace Keepers.Core
 
         public bool Wounded(int hero, int? hp = null) => L.heroes && R.woundOrder != null && Array.IndexOf(R.woundOrder, hero, 0, WoundedN(hp)) >= 0;
 
+        public bool AnyWounded => L.heroes && WoundedN() > 0;
+
         /// <summary>Здоровье, при котором герой вернётся в строй.</summary>
         public int WoundHeal(int hero) => (int)Math.Floor(maxP * (1 - (Array.IndexOf(R.woundOrder, hero) + 1) * WoundStep) + Epsilon) + 1;
 

@@ -147,6 +147,14 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void WoundedPartyGetsNoThirdStar()
+        {
+            var b = new Battle(m.StartLevel("chapter1", 5), null, new Rng(3)); int need = b.WoundHeal(Db.R.woundOrder[0]);
+            b.moves = b.L.moves; b.party = need; Assert.AreEqual(3, Meta.StarsFor(b));
+            b.party = need - 1; Assert.AreEqual(2, Meta.StarsFor(b), "есть раненый герой");
+        }
+
+        [Test]
         public void ShadowBitesParty()
         {
             var b = new Battle(m.StartLevel("chapter1", 6), null, new Rng(4)); int bites = 0;

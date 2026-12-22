@@ -1234,13 +1234,13 @@
   {
    "id": "chapter1",
    "title": "Глава 1: Лес волков",
-   "bossStars": 27,
+   "bossStars": 26,
    "allStarsEmbers": 40
   },
   {
    "id": "chapter2",
    "title": "Глава 2: Крысиные топи",
-   "bossStars": 24,
+   "bossStars": 23,
    "allStarsEmbers": 50
   },
   {
@@ -2172,7 +2172,7 @@
    0.12,
    0.3
   ],
-  "ch1BossStars": 27,
+  "ch1BossStars": 26,
   "ch1AllStarsEmbers": 40,
   "helpHp": 70,
   "shadowBite": 0.25

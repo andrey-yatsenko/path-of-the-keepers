@@ -301,11 +301,11 @@ namespace Keepers.Game
             modalOut = CloseModal; // мимо окна — закрыть, а не потратить бустер
         }
 
-        /// <summary>Первый большой замах босса: что значат следы когтей на доске.</summary>
+        /// <summary>Первый большой замах босса: всё темнеет, кроме линии удара, рядом объяснение.</summary>
         void BigInfo()
         {
-            meta.seen.Add(BigSeen); SaveMeta();
-            Window(Loc.T("ui.big.title"), Loc.T("ui.big.text"), null, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { PicGem(r, Rune.Star, 0.5f); var im = Ui.Img("Claws", r, new Color(0.85f, 0.08f, 0.05f), Ui.Claws); Square(im.rectTransform, 0.5f, 0.5f, 165); });
+            meta.seen.Add(BigSeen); SaveMeta(); busy = true; sfx.Play("roar");
+            spotlight.Show(board.MarkRect, foeFace.sprite, Loc.T("ui.big.title"), Loc.T("ui.big.text"), () => { sfx.Play("click"); busy = false; Touch(); Buttons(); });
         }
 
         const string BoostSeen = "boost:", BigSeen = "big";
@@ -389,7 +389,7 @@ namespace Keepers.Game
             }
             if (best != null) items.Insert(0, best);
             if (GrowthItem(offer, () => WinWindow(w, text, t, i, next, gate, offer, true)) is Item grow) items.Insert(best != null ? 1 : 0, grow);
-            if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
+            if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = w.needHp > 0 ? Loc.T("ui.win.replay.hp", w.needHp) : Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
             Window(w.last ? Loc.T("ui.win.chapter.title", Meta.Number(t)) : Loc.T("ui.win"), text, items, Loc.T("ui.tomap"), () => MapScreen(true), w.stars, keep: again);
         }
 

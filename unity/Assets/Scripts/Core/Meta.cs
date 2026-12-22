@@ -94,7 +94,12 @@ namespace Keepers.Core
         }
         public bool AnyProgress => Stat("levels") > 0 || passed.Values.Any(n => n > 0);
 
-        public static int StarsFor(Battle b) => b.OwnMoves >= b.L.moves * R.starMoves[1] ? 3 : b.OwnMoves >= b.L.moves * R.starMoves[0] ? 2 : 1;
+        /// <summary>Звёзды — за ходы в запасе, без добавленных. Третья — только если к концу боя никто не ранен.</summary>
+        public static int StarsFor(Battle b)
+        {
+            if (b.OwnMoves < b.L.moves * R.starMoves[0]) return 1;
+            return b.OwnMoves >= b.L.moves * R.starMoves[1] && !b.AnyWounded ? 3 : 2;
+        }
         public static string FightKey(Run r) => (r.track ?? "run") + ":" + r.level;
 
         /// <summary>ТЕСТ: отмечает всё до уровня i пройденным на три звезды.</summary>
@@ -135,7 +140,7 @@ namespace Keepers.Core
             rand.Shuffle(D.Boons.Where(b => !r.boons.Contains(b.id)).ToList()).Take(3 + Get(m.up, "lib")).ToList();
 
         /* ---------- Итог боя ---------- */
-        public sealed class WinInfo { public int stars, embers, finale, gift, bonus, partyHp = -1, partyMax, camp; public bool last; }
+        public sealed class WinInfo { public int stars, embers, finale, gift, bonus, partyHp = -1, partyMax, camp, needHp; public bool last; }
 
         /// <summary>Счётчики боя переносятся один раз за бой.</summary>
         public void Bank(Battle b)
@@ -147,6 +152,8 @@ namespace Keepers.Core
         public WinInfo Win(Run r, Battle b, int seconds, bool skipped = false)
         {
             var w = new WinInfo { stars = StarsFor(b), finale = b.FinaleEmbers() };
+            // Ходов на третью звезду хватило, помешали раны: скажем, сколько здоровья нужно.
+            if (w.stars == 2 && b.OwnMoves >= b.L.moves * R.starMoves[1]) w.needHp = b.WoundHeal(R.woundOrder[0]);
             w.embers = b.L.embers + w.finale;
             if (skipped) pending = null; else Log("win", r, b, seconds);   // пропущенный бой не портит статистику
             streak.Remove(FightKey(r)); Bank(b);
