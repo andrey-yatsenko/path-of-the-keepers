@@ -39,11 +39,9 @@ msg.weakhero;{0} knows the foe's weakness: {1} extra damage.;{0} знает сл
 msg.relic;The Relic flares: {0} damage, Shadow burned away. Shadow Whisper: {1}.;Реликвия вспыхивает: {0} урона, Тень выжжена. Шёпот Тени: {1}.;Реліквія спалахує: {0} шкоди, Тінь випалено. Шепіт Тіні: {1}.;
 msg.relic.goal;The Relic flares: Shadow burned away. Shadow Whisper: {0}.;Реликвия вспыхивает: Тень выжжена. Шёпот Тени: {0}.;Реліквія спалахує: Тінь випалено. Шепіт Тіні: {0}.;
 msg.relic.spent;The Relic fades until the next battle.;Реликвия угасает до следующего боя.;Реліквія згасає до наступного бою.;
-msg.torch;The Torch lights up the board: two special runes.;Факел освещает доску: две спецруны.;Факел освітлює дошку: дві спецруни.;
 msg.banner;The Banner is raised: {0} is ready.;Знамя поднято: {0} готов к бою.;Знамено піднято: {0} готовий до бою.;{0} = hero name
 msg.elixir;Elixir: moves added {0}.;Эликсир: ходов добавлено {0}.;Еліксир: ходів додано {0}.;
 msg.staff;The Wind Staff shuffled the runes.;Посох ветра перемешал руны.;Посох вітру перемішав руни.;
-msg.hammer;The dwarven Hammer cracks the Shadow.;Молот гнома раскалывает Тень.;Молот гнома розколює Тінь.;
 elem.leaf;charge for all {0};заряд всем {0};заряд усім {0};floating text over the board
 elem.stone;double hit on ice;двойной удар по льду;подвійний удар по льоду;
 elem.flame;damage ×{0};урон ×{0};шкода ×{0};
@@ -147,7 +145,10 @@ ui.party;Party;Отряд;Загін;
 ui.tap;Tap!;Нажми!;Тисни!;
 ui.extra;Almost! {0} more moves;Почти! Ещё {0} ходов;Майже! Ще {0} ходів;button on the defeat card
 ui.hint.default;Match three in a row: runes hit the foe.;Собери три в ряд: руны бьют врага.;Збери три в ряд: руни б'ють ворога.;
-ui.hammer;Hammer: tap a cell.;Молот: коснись клетки.;Молот: торкнися клітинки.;
+ui.aim.hammer;Hammer: tap a cell to smash it.;Молот: коснись клетки, чтобы разбить её.;Молот: торкнися клітинки, щоб розбити її.;
+ui.aim.torch;Torch: choose where to light the fire.;Факел: выбери, где зажечь огонь.;Факел: обери, де запалити вогонь.;
+ui.aim.hammer.miss;The Hammer is no use here. Webs, roots and Shadow are for the Torch.;Молот тут не поможет. Паутину, корни и Тень жжёт Факел.;Молот тут не допоможе. Павутину, коріння й Тінь палить Факел.;
+ui.aim.torch.miss;Nothing burns here. Ice and stone are for the Hammer.;Здесь нечему гореть. Лёд и камень бьёт Молот.;Тут нема чому горіти. Лід і камінь б'є Молот.;
 ui.cascade;Cascade ×{0};Каскад ×{0};Каскад ×{0};
 ui.block;Block!;Блок!;Блок!;
 ui.win;Victory!;Победа!;Перемога!;
@@ -229,7 +230,7 @@ ui.party.go;To chapter {0};В главу {0};До розділу {0};
 ui.party.look;Skills of the whole party;Навыки всего отряда;Навички всього загону;
 ui.boosters;Boosters;Бустеры;Бустери;
 ui.boost.use;Use;Применить;Застосувати;button in the booster window
-boost.tag.torch;Specials;Спецруны;Спецруни;what the booster does, one short word under its icon
+boost.tag.torch;Burn;Сжечь;Спалити;what the booster does, one short word under its icon
 boost.tag.banner;Charge;Заряд;Заряд;
 boost.tag.elixir;'+5 moves;'+5 ходов;'+5 ходів;
 boost.tag.hammer;Smash;Разбить;Розбити;
@@ -693,13 +694,13 @@ data.upgrades.pack.desc;one more Torch at the start of a Journey;'+1 Факел 
 data.upgrades.lib.name;Library;Библиотека;Бібліотека;
 data.upgrades.lib.desc;choose a Boon from 4 options instead of 3;выбор Дара из 4 вариантов, а не из 3;вибір Дару з 4 варіантів, а не з 3;
 data.boosters.torch.name;Torch;Факел;Факел;
-data.boosters.torch.desc;2 special runes on the board;2 спецруны на доске;2 спецруни на дошці;
+data.boosters.torch.desc;burns a 3×3 square: runes, webs, roots and Shadow. Ice and stone do not burn;сжигает квадрат 3×3: руны, паутину, корни и Тень. Лёд и камень не горят;спалює квадрат 3×3: руни, павутину, коріння й Тінь. Лід і камінь не горять;
 data.boosters.banner.name;Banner;Знамя;Знамено;
 data.boosters.banner.desc;the weakest hero is fully charged;самый слабый герой полностью заряжен;найслабший герой повністю заряджений;
 data.boosters.elixir.name;Elixir;Эликсир;Еліксир;
 data.boosters.elixir.desc;'+5 moves;'+5 ходов;'+5 ходів;
 data.boosters.hammer.name;Hammer;Молот;Молот;
-data.boosters.hammer.desc;break one rune or Shadow cell;разбить одну руну или клетку Тени;розбити одну руну або клітинку Тіні;
+data.boosters.hammer.desc;smashes one cell for good: ice, a cauldron, rubble or a rune. No use on webs and Shadow;разбивает одну клетку до конца: лёд, котёл, завал или руну. Паутину и Тень не берёт;розбиває одну клітинку до кінця: лід, казан, завал або руну. Павутину й Тінь не бере;
 data.boosters.staff.name;Wind Staff;Посох ветра;Посох вітру;
 data.boosters.staff.desc;shuffle the board without spending a move;перемешать доску без траты хода;перемішати дошку без витрати ходу;
 data.boosters.breath.name;Second Wind;Второе дыхание;Друге дихання;

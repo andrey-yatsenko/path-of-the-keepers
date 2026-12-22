@@ -72,7 +72,7 @@ namespace Keepers.Tests
         {
             var b = Fight("chapter5", 2); while (b.cave == null && Step(b)) { }
             Assert.IsNotNull(b.cave); int hp = b.party; var column = b.cave;
-            var at = column.First(c => b.board[c.y, c.x].bone == 0); b.board[at.y, at.x].sp = Sp.Bomb; b.Hammer(at);
+            var at = column.First(c => b.board[c.y, c.x].bone == 0); b.board[at.y, at.x].sp = Sp.Bomb; b.UseBooster("hammer", at);
             Assert.IsNull(b.cave); Assert.AreEqual(1, b.propped); Assert.GreaterOrEqual(b.party, hp);
         }
 

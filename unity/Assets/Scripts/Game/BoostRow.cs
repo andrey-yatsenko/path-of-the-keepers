@@ -70,13 +70,13 @@ namespace Keepers.Game
             }
         }
 
-        /// <summary>Пока идёт ход, кнопки не нажимаются; выбранный молот в рамке.</summary>
-        public void Buttons(bool busy, bool hammerMode)
+        /// <summary>Пока идёт ход, кнопки не нажимаются; бустер, который наводят, в рамке.</summary>
+        public void Buttons(bool busy, string aiming)
         {
             RelicButton.interactable = !busy;
             foreach (var kv in Boosts)
             {
-                var x = kv.Value; bool on = hammerMode && kv.Key == "hammer";
+                var x = kv.Value; bool on = kv.Key == aiming;
                 x.button.interactable = !busy; x.frame.color = on ? Gold : Color.clear;
             }
         }
