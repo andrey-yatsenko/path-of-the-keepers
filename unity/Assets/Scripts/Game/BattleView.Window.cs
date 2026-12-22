@@ -79,7 +79,7 @@ namespace Keepers.Game
                 }
             }
             // Заголовок — на ленте панели; длинный сам уменьшается.
-            var head = Ui.Label("Title", modalCard, title, 46, Ink); head.fontStyle = FontStyle.Bold; var hr = head.rectTransform; hr.anchorMin = new Vector2(0.22f, 1); hr.anchorMax = new Vector2(0.78f, 1); hr.offsetMin = new Vector2(0, -70); hr.offsetMax = new Vector2(0, -2);
+            var head = Ui.Label("Title", modalCard, title, 46, Ink); head.Bold(); var hr = head.rectTransform; hr.anchorMin = new Vector2(0.22f, 1); hr.anchorMax = new Vector2(0.78f, 1); hr.offsetMin = new Vector2(0, -70); hr.offsetMax = new Vector2(0, -2);
             if (pic != null) pic(Sized(Ui.Rect("Pic", body), 0, 170));
             modalText = Para(body, OnPaper(text), 36, Ink, TextAnchor.MiddleCenter); modalText.gameObject.SetActive(!string.IsNullOrEmpty(text));
             if (items != null) foreach (var it in items) Row(body, it);
@@ -116,7 +116,7 @@ namespace Keepers.Game
             var col = Column(bg2.transform, 4); var le = col.gameObject.AddComponent<LayoutElement>(); le.flexibleWidth = 1; le.minWidth = 100; le.preferredWidth = 100; le.minHeight = 70;
             col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             bool lone = it.desc == null && it.icon == null && it.right == null;
-            var t = Para(col, it.title, lone ? 42 : 37, it.off ? Soft : Color.white, lone ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); t.fontStyle = FontStyle.Bold;
+            var t = Para(col, it.title, lone ? 42 : 37, it.off ? Soft : Color.white, lone ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); t.Bold();
             if (it.dots >= 0)
             {
                 var d = Sized(Ui.Rect("Dots", col), 0, 26);
@@ -128,7 +128,7 @@ namespace Keepers.Game
                 var p = Sized(Ui.Img("Bar", col, Pit, Ui.Rounded), 0, 18); p.pixelsPerUnitMultiplier = 3;
                 if (it.progress > 0) { var f = Ui.Img("F", p.transform, Gold, Ui.Rounded); f.pixelsPerUnitMultiplier = 3; f.rectTransform.Place(0, 0, Mathf.Max(0.04f, Mathf.Clamp01(it.progress)), 1); }
             }
-            if (it.right != null) { var r = Para(bg2.transform, it.right, 38, it.off ? Soft : Gold, TextAnchor.MiddleRight); r.fontStyle = FontStyle.Bold; r.horizontalOverflow = HorizontalWrapMode.Overflow; }
+            if (it.right != null) { var r = Para(bg2.transform, it.right, 38, it.off ? Soft : Gold, TextAnchor.MiddleRight); r.Bold(); r.horizontalOverflow = HorizontalWrapMode.Overflow; }
             if (it.rightIcon != null) { var slot = Sized(Ui.Rect("Cur", bg2.transform), 50, 50); var im = Ui.Img("I", slot, Color.white); im.rectTransform.Place(0, 0, 1, 1); im.preserveAspect = true; Art.Set(im, "Icons/" + it.rightIcon, Ui.Circle, Gold); if (it.off) im.color = new Color(1, 1, 1, 0.5f); }
             if (it.fn == null) return;
             var bt = Clickable(bg2, () => { sfx.Play("click"); it.fn(); }); bt.interactable = !it.off;
@@ -158,7 +158,7 @@ namespace Keepers.Game
             var im = Ui.Img("Bark", root, Color.clear); var bub = Ui.Kit("Bubble", im.transform, "speech_bubble"); bub.rectTransform.Place(0, 0, 1, 1); bub.rectTransform.offsetMin = new Vector2(-6, -26); bub.rectTransform.offsetMax = new Vector2(6, 6);
             if (who < 0) { bub.rectTransform.offsetMin = new Vector2(-6, -6); bub.rectTransform.offsetMax = new Vector2(6, 26); bub.rectTransform.localScale = new Vector3(1, -1, 1); } // враг сверху: хвостик вверх
             var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
-            var t = Para(r, text, 32, new Color(0.13f, 0.1f, 0.05f), TextAnchor.MiddleCenter); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(20, 10); t.rectTransform.offsetMax = new Vector2(-20, -10);
+            var t = Para(r, text, 32, new Color(0.13f, 0.1f, 0.05f), TextAnchor.MiddleCenter); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(20, 10); t.rectTransform.offsetMax = new Vector2(-20, -10);
             float w = Mathf.Min(480, t.preferredWidth + 48); r.sizeDelta = new Vector2(w, 100); r.sizeDelta = new Vector2(w, t.preferredHeight + 30);
             var src = who < 0 ? foeBody : heroes[who].card; Vector2 at = root.InverseTransformPoint(src.TransformPoint(src.rect.center)); float half = src.rect.height / 2 + r.sizeDelta.y / 2 + 12, lim = root.rect.width / 2 - w / 2 - 14;
             r.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -lim, lim), at.y + (who < 0 ? -half : half));

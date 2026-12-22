@@ -216,7 +216,7 @@ namespace Keepers.Game
             Image Layer(string n, float pad) { var im = Ui.Img(n, v.body, Color.white); im.rectTransform.Place(pad, pad, 1 - pad, 1 - pad); im.preserveAspect = true; im.enabled = false; return im; }
             v.gem = Layer("Gem", 0); v.dim = Layer("Dim", 0); v.sp = Layer("Special", -0.03f); v.mine = Layer("Mine", 0); v.root = Layer("Root", -0.08f); v.ash = Layer("Ash", -0.04f); v.ghost = Layer("Ghost", 0.02f); v.ice = Layer("Ice", -0.06f);
             v.mine.rectTransform.Place(0.5f, 0.5f, 1.05f, 1.05f);
-            v.num = Ui.Label("Num", v.body, "", 34, Color.white, TextAnchor.LowerRight); v.num.fontStyle = FontStyle.Bold; v.num.rectTransform.Place(0.3f, -0.04f, 1, 0.42f); v.num.Shade();
+            v.num = Ui.Label("Num", v.body, "", 34, Color.white, TextAnchor.LowerRight); v.num.Bold(); v.num.rectTransform.Place(0.3f, -0.04f, 1, 0.42f); v.num.Shade();
             return v;
         }
 

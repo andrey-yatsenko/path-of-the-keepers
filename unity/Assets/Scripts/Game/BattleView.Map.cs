@@ -45,7 +45,7 @@ namespace Keepers.Game
             {
                 var p = Ui.Kit("Chip", bar, "btn_wood_dark", 92); p.rectTransform.Place(x0, 0, x1, 1); if (fn != null) Clickable(p, () => { sfx.Play("click"); fn(); });
                 var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 50; r.anchoredPosition = new Vector2(44, 0);
-                var t = Ui.Label("T", p.transform, "", 34, Cream); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(70, 8); t.rectTransform.offsetMax = new Vector2(-18, -8); return (t, im);
+                var t = Ui.Label("T", p.transform, "", 34, Cream); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(70, 0); t.Inside(); return (t, im);
             }
             void Icon(string icon, float x0, float x1, Action fn)
             {
@@ -75,7 +75,7 @@ namespace Keepers.Game
             OpenScreen("title"); sfx.Prepare();
             var bgIm = Ui.Img("Bg", screens, Color.white); bgIm.rectTransform.Place(0, 0, 1, 1); Art.Set(bgIm, "Bg/title_village", null, new Color(0.07f, 0.12f, 0.09f)); var f = bgIm.gameObject.AddComponent<AspectRatioFitter>(); f.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; f.aspectRatio = 1080f / 1920;
             var c = Center(); StatBar(c, null); bool has = meta.AnyProgress;
-            var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Shade(5); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
+            var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Shade(5); t.Bold(); t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
             var sub = Ui.Label("Sub", c, Loc.T(has ? "ui.title.back" : "ui.title.sub"), 38, Cream).Shade(); sub.rectTransform.Place(0.08f, 0.63f, 0.92f, 0.69f);
             // На титуле только те, кого отряд уже встретил.
             var party = meta.Heroes.ToList();
@@ -90,7 +90,7 @@ namespace Keepers.Game
             {
                 var im = Ui.Kit(name, c, gold ? "btn_green" : "btn_wood", (y1 - y0) * 1920); im.rectTransform.Place(x0, y0, x1, y1);
                 var bt = Clickable(im, () => { sfx.Play("click"); fn(); });
-                var l = Ui.Label("T", im.transform, text, gold ? 58 : 38, Cream, icon == null ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); l.Shade(3); l.fontStyle = FontStyle.Bold; l.rectTransform.Place(icon == null ? 0.12f : 0.31f, 0.16f, 0.9f, 0.86f);
+                var l = Ui.Label("T", im.transform, text, gold ? 58 : 38, Cream, icon == null ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); l.Shade(3); l.Bold(); l.rectTransform.Place(icon == null ? 0.12f : 0.31f, 0.16f, 0.9f, 0.86f);
                 if (icon != null) { var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, icon, Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.19f, 0.51f, 68); }
                 return bt;
             }
@@ -148,7 +148,7 @@ namespace Keepers.Game
                     if (y0 > 0) { var dn = At(Ui.Img("MistDown", col, mist, Ui.FadeUp), new Vector2(540, y0 - 130), new Vector2(MapW, 260)); dn.rectTransform.localRotation = Quaternion.Euler(0, 0, 180); }
                     At(Ui.Img("MistUp", col, mist, Ui.FadeUp), new Vector2(540, y0 + 130), new Vector2(MapW, 260));
                     var ban = At(Ui.Kit("Banner", col, locked ? "btn_wood_grey" : "btn_wood", 130), new Vector2(540, y0 > 0 ? y0 : 88), new Vector2(820, 150));
-                    var bt = Ui.Label("T", ban.transform, ch.title, 46, locked ? Soft : Gold).Shade(3); bt.fontStyle = FontStyle.Bold; bt.rectTransform.Place(0.08f, 0.45f, 0.92f, 0.88f);
+                    var bt = Ui.Label("T", ban.transform, ch.title, 46, locked ? Soft : Gold).Shade(3); bt.Bold(); bt.rectTransform.Place(0.08f, 0.45f, 0.92f, 0.88f);
                     var bs = Ui.Label("S", ban.transform, locked ? Loc.T("ui.map.locked", Meta.Number(ch.id) - 1) : meta.Done(ch.id) ? Loc.T("ui.map.done", meta.Stars(ch.id), Meta.Count(ch.id) * 3) : Loc.T("ui.map.stars", meta.Stars(ch.id), Meta.Count(ch.id) * 3), 32, Cream).Shade(); bs.rectTransform.Place(0.08f, 0.13f, 0.92f, 0.46f);
                 });
             }
@@ -173,11 +173,11 @@ namespace Keepers.Game
                 var pic = Ui.Kit("Pic", im.transform, kit); var pr = pic.rectTransform; pr.anchorMin = pr.anchorMax = Vector2.one / 2; pr.pivot = new Vector2(cx, cy); pr.anchoredPosition = Vector2.zero;
                 float pw = size / dia; pr.sizeDelta = new Vector2(pw, pic.sprite != null ? pw * pic.sprite.rect.height / pic.sprite.rect.width : pw); if (nd.locked) pic.color = new Color(0.55f, 0.55f, 0.6f);
                 if (boss && !gate && !nd.locked) { var f = Portrait(im.transform, out var h); h.Place(0.13f, 0.13f, 0.87f, 0.87f); Art.Set(f, "Portraits/" + nd.L.art, Ui.Circle, Gold); if (!open) f.color = new Color(0.45f, 0.45f, 0.45f); }
-                else if (!boss && open) { var num = Ui.Label("N", im.transform, (nd.i + 1).ToString(), 62, Color.white).Shade(4); num.gameObject.AddComponent<Outline>().effectColor = new Color(0.2f, 0.1f, 0.02f, 0.9f); num.fontStyle = FontStyle.Bold; num.rectTransform.Place(0.12f, 0.16f, 0.88f, 0.84f); }
+                else if (!boss && open) { var num = Ui.Label("N", im.transform, (nd.i + 1).ToString(), 62, Color.white).Shade(4); num.gameObject.AddComponent<Outline>().effectColor = new Color(0.2f, 0.1f, 0.02f, 0.9f); num.Bold(); num.rectTransform.Place(0.12f, 0.16f, 0.88f, 0.84f); }
                 if (boss && !open && !nd.locked) { var lk = Ui.Img("Lock", im.transform, Color.white); Art.Set(lk, "Map/lock", Ui.Circle, Gold); Square(lk.rectTransform, 0.84f, 0.2f, 58); }
-                if (gate) { var g = At(Ui.Kit("Gate", col, "btn_wood_dark", 62), nd.p + new Vector2(0, -size / 2 - 22), new Vector2(190, 62)); var gt = Ui.Label("T", g.transform, $"{meta.Stars(nd.t, true)}/{Meta.Info(nd.t).bossStars}", 34, Gold); gt.fontStyle = FontStyle.Bold; gt.rectTransform.Place(0.12f, 0.1f, 0.66f, 0.92f); var gs = Ui.Img("S", g.transform, Color.white); Art.Set(gs, "Icons/star_on", Ui.Star, Gold); Square(gs.rectTransform, 0.77f, 0.5f, 38); }
+                if (gate) { var g = At(Ui.Kit("Gate", col, "btn_wood_dark", 62), nd.p + new Vector2(0, -size / 2 - 22), new Vector2(190, 62)); var gt = Ui.Label("T", g.transform, $"{meta.Stars(nd.t, true)}/{Meta.Info(nd.t).bossStars}", 34, Gold); gt.Bold(); gt.rectTransform.Place(0.12f, 0.1f, 0.66f, 0.92f); var gs = Ui.Img("S", g.transform, Color.white); Art.Set(gs, "Icons/star_on", Ui.Star, Gold); Square(gs.rectTransform, 0.77f, 0.5f, 38); }
                 else if (st > 0) for (int s = 0; s < 3; s++) { var si = At(Ui.Img("S", col, Color.white), nd.p + new Vector2((s - 1) * size * 0.3f, -size / 2 - (s == 1 ? 12 : 5)), Vector2.one * size * 0.32f); Art.Set(si, s < st ? "Kit/star_on2" : "Kit/star_off2", Ui.Star, Gold); }
-                if (nd.L.teach != null && !Quiet(nd.L.teach) && open && st == 0) { var bg2 = At(Ui.Img("New", col, new Color(0.78f, 0.26f, 0.22f), Ui.Rounded), nd.p + new Vector2(size * 0.52f, size * 0.42f), new Vector2(130, 48)); bg2.pixelsPerUnitMultiplier = 1.6f; var nt = Ui.Label("T", bg2.transform, Loc.T("ui.map.new"), 28, Color.white); nt.fontStyle = FontStyle.Bold; nt.rectTransform.Place(0.05f, 0, 0.95f, 1); }
+                if (nd.L.teach != null && !Quiet(nd.L.teach) && open && st == 0) { var bg2 = At(Ui.Img("New", col, new Color(0.78f, 0.26f, 0.22f), Ui.Rounded), nd.p + new Vector2(size * 0.52f, size * 0.42f), new Vector2(130, 48)); bg2.pixelsPerUnitMultiplier = 1.6f; var nt = Ui.Label("T", bg2.transform, Loc.T("ui.map.new"), 28, Color.white); nt.Bold(); nt.rectTransform.Place(0.05f, 0, 0.95f, 1); }
                 if (!open) continue;
                 var target = nd; Clickable(im, () => { sfx.Play("click"); if (meta.test) TestMenu(target.t, target.i); else StartLevel(target.t, target.i); });
             }

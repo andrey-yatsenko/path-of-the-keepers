@@ -35,7 +35,7 @@ namespace Keepers.Game
             White = Ui.Img("White", Face.transform.parent, Color.clear); White.rectTransform.Place(0, 0, 1, 1);
             Ring = Ui.Kit("Ring", Body, "portrait_ring"); Ring.rectTransform.Place(-0.13f, -0.13f, 1.13f, 1.13f);
             Shield = new FoeShield(Body);
-            name = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); name.fontStyle = FontStyle.Bold;
+            name = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); name.Bold();
             name.rectTransform.Place(0.25f, 0.66f, 0.62f, 0.95f); name.resizeTextMinSize = 24; // длинные имена вроде «Нетопырь у старого колодца»
             timer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight);
             timer.rectTransform.Place(0.63f, 0.66f, 0.965f, 0.95f); timer.resizeTextMinSize = 20; // «Ударит после хода!» длиннее, чем «Удар через 4»
@@ -45,7 +45,7 @@ namespace Keepers.Game
             hl.childForceExpandWidth = hl.childForceExpandHeight = false; hl.childControlWidth = hl.childControlHeight = true;
             for (int i = 0; i < ChipCount; i++) chips.Add(Chip(row, i));
             Bar = new Bar("Hp", foe.transform, HpFill, HpLag, 55); Bar.root.rectTransform.Place(0.25f, 0.12f, 0.965f, 0.37f);
-            hpText = Ui.Label("HpText", Bar.root.transform, "", 30, Color.white).Shade(); hpText.fontStyle = FontStyle.Bold; hpText.rectTransform.Place(0, 0, 1, 1);
+            hpText = Ui.Label("HpText", Bar.root.transform, "", 30, Color.white).Shade(); hpText.Bold(); hpText.rectTransform.Place(0, 0, 1, 1);
         }
 
         static (RectTransform, Image, Text, LayoutElement) Chip(Transform row, int i)
@@ -53,7 +53,7 @@ namespace Keepers.Game
             var c = Ui.Rect("Chip" + i, row); var le = c.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = ChipIcon;
             var im = Ui.Img("I", c, Color.white); im.preserveAspect = true; var ir = im.rectTransform;
             ir.anchorMin = ir.anchorMax = new Vector2(0, 0.5f); ir.pivot = new Vector2(0, 0.5f); ir.sizeDelta = Vector2.one * ChipIcon; ir.anchoredPosition = Vector2.zero;
-            var t = Ui.Label("T", c, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); t.fontStyle = FontStyle.Bold; t.resizeTextForBestFit = false;
+            var t = Ui.Label("T", c, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); t.Bold(); t.resizeTextForBestFit = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(ChipIcon + 10, 0);
             return (c, im, t, le);
         }

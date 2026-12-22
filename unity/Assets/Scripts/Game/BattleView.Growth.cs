@@ -95,7 +95,7 @@ namespace Keepers.Game
         {
             int n = Learnable(); if (n == 0) return;
             var bg = Ui.Img("Badge", button.transform, new Color(0.78f, 0.26f, 0.22f), Ui.Circle); Square(bg.rectTransform, 0.96f, 0.86f, 64);
-            var t = Ui.Label("N", bg.transform, n.ToString(), 36, Color.white); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0, 0, 1, 1);
+            var t = Ui.Label("N", bg.transform, n.ToString(), 36, Color.white); t.Bold(); t.rectTransform.Place(0, 0, 1, 1);
             var r = bg.rectTransform; vfx.Tween(bg, 600, k => r.localScale = Vector3.one * (1 + 0.08f * Mathf.Sin(Time.time * 4)));
         }
 
@@ -105,7 +105,7 @@ namespace Keepers.Game
             var im = Ui.Kit("Heroes", c, "btn_wood", 96); im.rectTransform.Place(0.02f, 0.858f, 0.27f, 0.906f); // под строкой ресурсов: внизу карты — табличка главы
             Clickable(im, () => { sfx.Play("click"); Skills(() => MapScreen()); });
             var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, "Icons/paw", Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.2f, 0.5f, 56);
-            var l = Ui.Label("T", im.transform, Loc.T("ui.heroes"), 40, Cream, TextAnchor.MiddleLeft).Shade(3); l.fontStyle = FontStyle.Bold; l.rectTransform.Place(0.37f, 0.12f, 0.94f, 0.88f);
+            var l = Ui.Label("T", im.transform, Loc.T("ui.heroes"), 40, Cream, TextAnchor.MiddleLeft).Shade(3); l.Bold(); l.rectTransform.Place(0.37f, 0.12f, 0.94f, 0.88f);
             SkillBadge(im);
         }
 

@@ -169,17 +169,17 @@ namespace Keepers.Game
         void BuildTop()
         {
             var lv = Ui.Kit("Level", topCol, "btn_wood_dark", 77); lv.rectTransform.Place(0.03f, 0.953f, 0.2f, 0.993f);
-            title = Ui.Label("Title", lv.transform, "", 40, Cream).Shade(); title.fontStyle = FontStyle.Bold; title.rectTransform.Place(0.06f, 0, 0.94f, 1);
+            title = Ui.Label("Title", lv.transform, "", 40, Cream).Shade(); title.Bold(); title.rectTransform.Place(0, 0, 1, 1); title.Inside();
             Text Coin(string icon, float x0, float x1)
             {
                 var p = Ui.Kit("Coin", topCol, "btn_wood_dark", 77); p.rectTransform.Place(x0, 0.953f, x1, 0.993f);
                 var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 50; r.anchoredPosition = new Vector2(38, 0);
-                var t = Ui.Label("T", p.transform, "", 40, Cream); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(62, 4); t.rectTransform.offsetMax = new Vector2(-12, -4); return t;
+                var t = Ui.Label("T", p.transform, "", 40, Cream); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(62, 0); t.Inside(); return t;
             }
             copperText = Coin("copper", 0.21f, 0.4f); goldText = Coin("gold", 0.41f, 0.6f);
             var mv = Ui.Kit("Moves", topCol, "btn_wood_dark", 77); mv.rectTransform.Place(0.61f, 0.953f, 0.85f, 0.993f);
-            var l = Ui.Label("L", mv.transform, Loc.T("ui.moves"), 30, Soft, TextAnchor.MiddleLeft); l.rectTransform.Place(0.1f, 0, 0.62f, 1);
-            movesText = Ui.Label("N", mv.transform, "", 46, Color.white, TextAnchor.MiddleRight); movesText.fontStyle = FontStyle.Bold; movesText.rectTransform.Place(0.55f, 0, 0.9f, 1);
+            var l = Ui.Label("L", mv.transform, Loc.T("ui.moves"), 30, Soft, TextAnchor.MiddleLeft); l.rectTransform.Place(0, 0, 0.62f, 1); l.Inside();
+            movesText = Ui.Label("N", mv.transform, "", 46, Color.white, TextAnchor.MiddleRight); movesText.Bold(); movesText.rectTransform.Place(0.55f, 0, 1, 1); movesText.Inside();
             var gear = Ui.Kit("Settings", topCol, "btn_wood", 77); gear.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f);
             var icon = Ui.Img("I", gear.transform, Cream, Ui.Gear); Square(icon.rectTransform, 0.5f, 0.5f, 46);
             Clickable(gear, () => { if (!busy) { sfx.Play("click"); Settings(); } });
@@ -189,7 +189,7 @@ namespace Keepers.Game
         {
             var l = Ui.Label("PartyL", topCol, Loc.T("ui.party"), 30, Cream, TextAnchor.MiddleLeft).Shade(); l.rectTransform.Place(0.04f, 0.797f, 0.16f, 0.826f);
             partyBar = new Bar("Party", topCol, new Color(0.27f, 0.62f, 0.33f), new Color(1, 0.55f, 0.4f), 48); partyBar.root.rectTransform.Place(0.16f, 0.799f, 0.965f, 0.824f);
-            partyText = Ui.Label("T", partyBar.root.transform, "", 28, Color.white, TextAnchor.MiddleLeft).Shade(); partyText.fontStyle = FontStyle.Bold; partyText.rectTransform.Place(0.022f, 0, 0.168f, 1);
+            partyText = Ui.Label("T", partyBar.root.transform, "", 28, Color.white, TextAnchor.MiddleLeft).Shade(); partyText.Bold(); partyText.rectTransform.Place(0.022f, 0, 0.168f, 1);
             // Портреты на полоске: где полоска кончилась левее портрета, тот герой ранен.
             for (int k = 0; k < Db.R.woundOrder.Length; k++)
             {

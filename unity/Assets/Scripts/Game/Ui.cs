@@ -6,11 +6,17 @@ namespace Keepers.Game
     /// <summary>Мелкие помощники для UI, собранного из кода (без префабов, чтобы сцена жила в git как текст).</summary>
     public static class Ui
     {
-        static Font font;
+        static Font font, bold;
         static readonly System.Collections.Generic.Dictionary<string, Sprite> made = new System.Collections.Generic.Dictionary<string, Sprite>();
 
         /// <summary>Шрифт лежит в проекте: встроенный берёт кириллицу из системы, а в браузере её нет. Редкие знаки (−, ↔, ↕) берутся из LiberationSans, это указано в настройках импорта.</summary>
         public static Font Font => font != null ? font : (font = Resources.Load<Font>("Fonts/Philosopher-Regular"));
+
+        /// <summary>Настоящий жирный Philosopher, а не утолщённый движком обычный.</summary>
+        public static Font BoldFont => bold != null ? bold : (bold = Resources.Load<Font>("Fonts/Philosopher-Bold"));
+
+        /// <summary>Жирная надпись: шрифт Philosopher-Bold, стиль обычный, чтобы движок не утолщал его ещё раз.</summary>
+        public static Text Bold(this Text t) { t.font = BoldFont; t.fontStyle = FontStyle.Normal; return t; }
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
@@ -133,6 +139,23 @@ namespace Keepers.Game
             return t;
         }
 
+        /// <summary>Видимая рамка деревянной плашки — около 0.42 от её 9-slice бордюра (замерено по btn_wood и panel_parchment).</summary>
+        const float FrameOfBorder = 0.42f;
+        static readonly Vector2 Air = new Vector2(8, 3);
+
+        /// <summary>Надпись внутри плашки-родителя: те края, что прижаты к краю плашки, отступают за её рамку и ещё на воздух. Отступы больше уже заданных не уменьшаются.</summary>
+        public static Text Inside(this Text t)
+        {
+            var plate = t.transform.parent.GetComponent<Image>(); if (plate == null || plate.sprite == null || plate.type != Image.Type.Sliced) return t;
+            var b = plate.sprite.border * (FrameOfBorder / (plate.pixelsPerUnit * plate.pixelsPerUnitMultiplier)); var r = t.rectTransform;
+            Vector2 mn = r.offsetMin, mx = r.offsetMax;
+            if (r.anchorMin.x <= 0) mn.x = Mathf.Max(mn.x, b.x + Air.x);
+            if (r.anchorMin.y <= 0) mn.y = Mathf.Max(mn.y, b.y + Air.y);
+            if (r.anchorMax.x >= 1) mx.x = Mathf.Min(mx.x, -(b.z + Air.x));
+            if (r.anchorMax.y >= 1) mx.y = Mathf.Min(mx.y, -(b.w + Air.y));
+            r.offsetMin = mn; r.offsetMax = mx; return t;
+        }
+
         /// <summary>Тень под текстом: читается на любом фоне.</summary>
         public static Text Shade(this Text t, float d = 2)
         {
@@ -153,7 +176,7 @@ namespace Keepers.Game
             var b = img.gameObject.AddComponent<Button>();
             b.onClick.AddListener(() => onClick());
             var l = Label("Text", img.transform, text, size, Color.white);
-            l.rectTransform.Place(0.1f, 0.16f, 0.9f, 0.86f); l.fontStyle = FontStyle.Bold;
+            l.rectTransform.Place(0, 0, 1, 1); l.Inside(); l.Bold();
             l.Shade();
             return b;
         }

@@ -10,6 +10,7 @@ TrueTypeFontImporter:
   includeFontData: 1
   fontNames:
   - Philosopher
+  - Liberation Sans
   fallbackFontReferences:
   - {fileID: 12800000, guid: e4870be7f68814bf2aa8ce2923c83f98, type: 3}
   customCharacters: 

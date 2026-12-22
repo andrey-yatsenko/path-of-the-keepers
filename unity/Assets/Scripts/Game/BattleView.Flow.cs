@@ -152,7 +152,7 @@ namespace Keepers.Game
 
         static void PicGem(RectTransform r, int c, float x, float size = 160) { var g = Ui.Img("Gem", r, Color.white); g.preserveAspect = true; Art.Gem(g, c); Square(g.rectTransform, x, 0.5f, size); }
 
-        static void PicMark(RectTransform r, string text) { var t = Ui.Label("Mark", r, text, 72, new Color(0.3f, 0.62f, 0.25f)); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0.52f, 0.1f, 0.8f, 0.9f); }
+        static void PicMark(RectTransform r, string text) { var t = Ui.Label("Mark", r, text, 72, new Color(0.3f, 0.62f, 0.25f)); t.Bold(); t.rectTransform.Place(0.52f, 0.1f, 0.8f, 0.9f); }
 
         /* ---------- Жизни ---------- */
         void NoLives(Action go)
@@ -343,7 +343,7 @@ namespace Keepers.Game
         IEnumerator Finale()
         {
             int left = Mathf.Max(0, b.moves), n = Mathf.Min(left, Db.R.finaleShots), coins = b.FinaleEmbers(); if (n == 0 || coins == 0) yield break;
-            var tag = Ui.Label("Finale", root, "", 54, Gold).Shade(3); tag.fontStyle = FontStyle.Bold; tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.775f); tag.rectTransform.sizeDelta = new Vector2(800, 80);
+            var tag = Ui.Label("Finale", root, "", 54, Gold).Shade(3); tag.Bold(); tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.775f); tag.rectTransform.sizeDelta = new Vector2(800, 80);
             var party = Enumerable.Range(0, Hero.Count).Where(b.InParty).ToList();
             for (int k = 0; k < n; k++)
             {
