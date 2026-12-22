@@ -44,7 +44,7 @@ namespace Keepers.Game
             var x = new BoostBtn { button = Clickable(p, () => use(id)), frame = p.Frame(Line), rt = p.rectTransform };
             x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.5f, 0.5f, 112);
             // Под плашкой — что бустер делает; имя и подробности видны в его окне. На самой плашке слову тесно: оно задевало бы рамку.
-            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.Bold(); x.name.resizeTextMinSize = 24; x.name.rectTransform.Place(-0.03f, -Caption / (1 - Caption), 1.03f, 0);
+            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.Bold(); x.name.resizeTextMinSize = 16; x.name.rectTransform.Place(0.02f, -Caption / (1 - Caption), 0.98f, 0); // подпись не шире своей плашки
             var c = Ui.Kit("N", p.transform, "round_dark"); Square(c.rectTransform, 0.84f, 0.86f, 52);
             x.count = Ui.Label("T", c.transform, "", 27, Gold); x.count.Bold(); x.count.Shade(); x.count.rectTransform.Place(0, 0, 1, 1);
             return x;

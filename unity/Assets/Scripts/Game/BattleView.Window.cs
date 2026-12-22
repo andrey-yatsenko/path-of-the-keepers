@@ -79,7 +79,8 @@ namespace Keepers.Game
                 }
             }
             // Заголовок — на ленте панели; длинный сам уменьшается.
-            var head = Ui.Label("Title", modalCard, title, 40, Ink); head.Bold(); var hr = head.rectTransform; hr.anchorMin = new Vector2(0.22f, 1); hr.anchorMax = new Vector2(0.78f, 1); hr.offsetMin = new Vector2(0, -86); hr.offsetMax = new Vector2(0, -16);
+            // заголовок только на ровной части ленты, не на завитках
+            var head = Ui.Label("Title", modalCard, title, 40, Ink); head.Bold(); var hr = head.rectTransform; hr.anchorMin = new Vector2(0.25f, 1); hr.anchorMax = new Vector2(0.75f, 1); head.resizeTextMinSize = 26; hr.offsetMin = new Vector2(0, -86); hr.offsetMax = new Vector2(0, -16);
             if (pic != null) pic(Sized(Ui.Rect("Pic", body), 0, 170));
             modalText = Para(body, OnPaper(text), 36, Ink, TextAnchor.MiddleCenter); modalText.gameObject.SetActive(!string.IsNullOrEmpty(text));
             if (items != null) foreach (var it in items) Row(body, it);

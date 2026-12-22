@@ -48,7 +48,16 @@ namespace Keepers.Game
         }
 
         /// <param name="line">1 — строкой выше: на экране ещё висит плашка каскада.</param>
-        void Banner(string text, Color c, int line = 0) => vfx.Number(vfx.At(boardFrame) + Vector2.up * (150 + 120 * line), text, c, 92, 1.15f * GameBoot.AnimSpeed);
+        Text Banner(string text, Color c, int line = 0) => vfx.Number(vfx.At(boardFrame) + Vector2.up * (150 + 120 * line), text, c, 92, 1.15f * GameBoot.AnimSpeed);
+
+        Text cascadeBanner; string cascadeShown;
+        /// <summary>Новый «Каскад ×N» встаёт на место прежнего, а не поверх него.</summary>
+        void CascadeBanner(int n)
+        {
+            if (cascadeBanner != null && cascadeBanner.text == cascadeShown) cascadeBanner.text = "";
+            cascadeShown = Loc.T("ui.cascade", n);
+            cascadeBanner = Banner(cascadeShown, n >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);
+        }
 
         string GoalText() => FoePanel.GoalText(b);
         string GoalLeftText() => FoePanel.GoalLeftText(b);

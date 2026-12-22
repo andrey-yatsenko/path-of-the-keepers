@@ -332,7 +332,7 @@ namespace Keepers.Game
 
             if (b.Shielded && GoalPieces(st) == 0 && n > 0) vfx.Shot(from / n, vfx.At(foeFace), Elem.Bright(System.Array.IndexOf(by, by.Max())), 36, ShotTime, ShieldHold, 0.06f);
             for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
-            if (st.cascade >= 2) Banner(Loc.T("ui.cascade", st.cascade), st.cascade >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);
+            if (st.cascade >= 2) CascadeBanner(st.cascade);
             if (st.pop.Count >= 9 || st.fx.Any(f => f.sp == "bomb" || f.sp == "star")) vfx.Shake(boardFrame, Mathf.Min(20, 7 + st.pop.Count * 0.5f), 0.3f);
             return wait;
         }
