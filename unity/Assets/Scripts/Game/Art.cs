@@ -41,6 +41,12 @@ namespace Keepers.Game
             return s;
         }
 
+        /// <summary>Картинка больше не нужна. Память освободит ближайшая уборка (Sweep).</summary>
+        public static void Forget(string path) => cache.Remove(path);
+
+        /// <summary>Выгружает забытые картинки. Уборка занимает кадр-другой, поэтому её зовём только при смене главы.</summary>
+        public static void Sweep() => Resources.UnloadUnusedAssets();
+
         /// <summary>Ставит спрайт; если его нет — заготовку нужного цвета. Возвращает true, если арт нашёлся.</summary>
         public static bool Set(Image img, string path, Sprite fallback, Color fallbackColor)
         {

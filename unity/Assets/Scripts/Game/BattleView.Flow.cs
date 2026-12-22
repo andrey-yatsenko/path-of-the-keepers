@@ -368,7 +368,7 @@ namespace Keepers.Game
             yield return new WaitForSeconds(0.55f); Destroy(tag.gameObject);
         }
 
-        void ShowResult(bool win) { sfx.Play(win ? "win" : "lose"); if (win) ShowWin(); else { meta.Lose(run, b, Seconds); SaveMeta(); ShowLose(); } }
+        void ShowResult(bool win) { Pace.Move(3); sfx.Play(win ? "win" : "lose"); if (win) ShowWin(); else { meta.Lose(run, b, Seconds); SaveMeta(); ShowLose(); } }
 
         void ShowWin()
         {

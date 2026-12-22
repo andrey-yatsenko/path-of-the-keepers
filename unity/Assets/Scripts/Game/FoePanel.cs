@@ -29,7 +29,7 @@ namespace Keepers.Game
 
         public FoePanel(Transform parent, Action tap)
         {
-            var foe = Ui.Kit("Foe", parent, "btn_wood_dark", 110); foe.rectTransform.Place(0.03f, 0.832f, 0.97f, 0.947f); Clickable(foe, tap);
+            var foe = Ui.Kit("Foe", parent, "btn_wood_dark", 110).Alone(true); foe.rectTransform.Place(0.03f, 0.832f, 0.97f, 0.947f); Clickable(foe, tap);
             Glow = Ui.Img("Danger", foe.transform, Color.clear, Ui.Glow); Square(Glow.rectTransform, 0.115f, 0.5f, 330);
             Face = Portrait(foe.transform, out Body); Square(Body, 0.115f, 0.5f, 208);
             White = Ui.Img("White", Face.transform.parent, Color.clear); White.rectTransform.Place(0, 0, 1, 1);

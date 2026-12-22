@@ -20,6 +20,7 @@ namespace Keepers.Game
             public int id, cx, cy; public string key, kind;
             public float x, y, fx, fy, t, dur; public bool moving, fall, rock;
             public float land = 1, born = 1, pop = -1, bump = 1, delay, fuse;
+            public Vector3 size = Vector3.one; public Vector2 shift; // что сейчас стоит у body
         }
 
         /// <summary>Камень, который вываливается за нижний край поля.</summary>
@@ -48,8 +49,8 @@ namespace Keepers.Game
             W = w; H = h; rect = (RectTransform)transform;
             cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; veil = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W]; veilA = new float[H, W];
             var cells = Ui.Rect("Cells", rect); cells.Place(0, 0, 1, 1);
-            tilesRt = Ui.Rect("Tiles", rect); tilesRt.Place(0, 0, 1, 1); tilesRt.gameObject.AddComponent<RectMask2D>();
-            var top = Ui.Rect("Overlays", rect); top.Place(0, 0, 1, 1); top.gameObject.AddComponent<RectMask2D>();
+            tilesRt = Ui.Rect("Tiles", rect).Alone(); tilesRt.Place(0, 0, 1, 1); tilesRt.gameObject.AddComponent<RectMask2D>();
+            var top = Ui.Rect("Overlays", rect).Alone(); top.Place(0, 0, 1, 1); top.gameObject.AddComponent<RectMask2D>();
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -239,7 +240,7 @@ namespace Keepers.Game
         /// <summary>Камень с доски не исчезает, а падает поверх рамы за нижний край. Возвращает время падения.</summary>
         float TumbleOut(TileView v)
         {
-            v.rt.SetParent(rect, false); v.rt.SetAsLastSibling(); v.body.localScale = Vector3.one; v.body.anchoredPosition = Vector2.zero;
+            v.rt.SetParent(rect, false); v.rt.SetAsLastSibling(); v.body.localScale = Vector3.one; v.body.anchoredPosition = Vector2.zero; v.rt.Alone();
             var r = new Boulder { v = v, y = v.y, dur = FallTime * OutTime * Mathf.Sqrt(H + OutDepth - 1 - v.y), spin = v.id % 2 == 0 ? 35 : -35 };
             boulders.Add(r); return r.dur;
         }
@@ -367,7 +368,8 @@ namespace Keepers.Game
                 {
                     var arm = new Vector2(v.x - (W - 1) / 2f, (H - 1) / 2f - v.y); off += (Vector2)(Quaternion.Euler(0, 0, -260 * whirl * whirl) * arm) * (1 - 0.35f * whirl) - arm; s *= 1 - 0.3f * whirl;
                 }
-                v.body.localScale = s; v.body.anchoredPosition = off * CellSize;
+                if (s != v.size) v.body.localScale = v.size = s;
+                if (off != v.shift) { v.shift = off; v.body.anchoredPosition = off * CellSize; }
             }
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -384,8 +386,9 @@ namespace Keepers.Game
         static void Approach(Image im, float a, float dt)
         {
             if (!im.enabled && a <= 0) return;
-            var c = im.enabled ? im.color : new Color(im.color.r, im.color.g, im.color.b, 0);
-            c.a = Mathf.MoveTowards(c.a, a, dt * 3.5f); im.color = c; im.enabled = c.a > 0.001f;
+            // Прозрачность у готовой картинки, а не цвет вершин: тень дышит каждый кадр, и её сетку не нужно строить заново.
+            float now = Mathf.MoveTowards(im.enabled ? im.canvasRenderer.GetAlpha() : 0, a, dt * 3.5f);
+            im.enabled = now > 0.001f; im.canvasRenderer.SetAlpha(now);
         }
     }
 }

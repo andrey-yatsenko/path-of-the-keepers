@@ -6,7 +6,7 @@ namespace Keepers.EditorTools
     public sealed class ArtImport : AssetPostprocessor
     {
         /// <summary>Увеличь, когда меняешь правила ниже: Unity заново импортирует все картинки.</summary>
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 10;
 
         /// <summary>Края 9-slice для деталей UI-кита: слева, снизу, справа, сверху.</summary>
         static UnityEngine.Vector4 KitBorder(string n)
@@ -28,6 +28,17 @@ namespace Keepers.EditorTools
             if (!photo || hero) return TextureImporterFormat.ASTC_6x6;
             if (assetPath.Contains("/Bg/chapter")) return TextureImporterFormat.ASTC_12x12; // фон боя притемнён и наполовину закрыт доской
             return assetPath.Contains("/Bg/map_") ? TextureImporterFormat.ASTC_10x10 : TextureImporterFormat.ASTC_8x8;
+        }
+
+        /// <summary>
+        /// iPhone: те же правила, но мягче, чем в браузере: приложение не качают перед каждым запуском. Мелкие детали кита — почти без потерь,
+        /// потому что на них смотрят в упор и весят они мало.
+        /// </summary>
+        TextureImporterFormat PhoneFormat(bool photo, bool hero)
+        {
+            if (assetPath.Contains("/Bg/")) return TextureImporterFormat.ASTC_8x8;
+            if (photo || hero || assetPath.Contains("/Portraits/")) return TextureImporterFormat.ASTC_6x6;
+            return assetPath.Contains("/Fx/") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
         }
 
         void OnPreprocessTexture()
@@ -52,6 +63,11 @@ namespace Keepers.EditorTools
             {
                 name = "WebGL", overridden = true, maxTextureSize = hero ? 512 : 2048,
                 format = WebFormat(photo, hero), compressionQuality = 100,
+            });
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "iPhone", overridden = true, maxTextureSize = hero ? 512 : 4096,
+                format = PhoneFormat(photo, hero), compressionQuality = 100,
             });
         }
     }
