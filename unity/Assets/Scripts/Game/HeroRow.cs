@@ -85,7 +85,7 @@ namespace Keepers.Game
             for (int i = 0; i < Hero.Count; i++)
             {
                 var h = Cards[i]; int need = b.Need(i);
-                bool here = b.InParty(i); h.card.gameObject.SetActive(here); if (!here) { h.ready = false; continue; }
+                bool here = Shows(b, i); h.card.gameObject.SetActive(here); if (!here) { h.ready = false; continue; }
                 bool hurt = b.Wounded(i, shownParty), was = h.ready; h.ready = !hurt && b.charge[i] >= need && b.status == "play";
                 if (h.ready && !was) ready();
                 h.charge = Mathf.Clamp01((float)b.charge[i] / need);
@@ -101,17 +101,20 @@ namespace Keepers.Game
             }
         }
 
+        /// <summary>Видна ли карточка: герой в отряде, и если он только что пришёл посреди хода — его уже встретили (Meet), а не раньше, посреди каскада.</summary>
+        public static bool Shows(Battle b, int i) => b.InParty(i) && b.newcomer != i;
+
         /// <summary>Карточки тех, кто в отряде, стоят по центру ряда. Кого ещё не встретили, игрок не видит.</summary>
         void Arrange(Battle b)
         {
             int count = 0, who = 0;
-            for (int i = 0; i < Hero.Count; i++) if (b.InParty(i)) { count++; who |= 1 << i; }
+            for (int i = 0; i < Hero.Count; i++) if (Shows(b, i)) { count++; who |= 1 << i; }
             if (count == 0 || who == placed) return;
             placed = who;
             float step = Mathf.Min(MaxStep, 1f / count), x = (1 - step * count) / 2;
             for (int i = 0; i < Hero.Count; i++)
             {
-                if (!b.InParty(i)) continue;
+                if (!Shows(b, i)) continue;
                 Cards[i].card.Place(x + Gap, 0, x + step - Gap, 1); x += step;
             }
         }

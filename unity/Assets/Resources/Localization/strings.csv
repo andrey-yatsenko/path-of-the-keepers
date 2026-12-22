@@ -130,7 +130,7 @@ ui.left.rocks;Boulders left: {0};Осталось камней: {0};Залиши
 ui.left.ice;Ice left: {0};Осталось льда: {0};Залишилося льоду: {0};
 ui.left.shadow;Shadow left: {0};Осталось Тени: {0};Залишилося Тіні: {0};
 ui.title;Path of the Keepers;Тропа Хранителей;Стежка Хранителів;
-ui.title.sub;Five friends set out to find a lost companion.;Пятеро друзей выходят в путь, чтобы найти пропавшего товарища.;П'ятеро друзів вирушають у путь, щоб знайти зниклого товариша.;
+ui.title.sub;Friends set out to find a lost companion.;Друзья выходят в путь, чтобы найти пропавшего товарища.;Друзі вирушають у путь, щоб знайти зниклого товариша.;
 ui.title.back;The party is waiting for you.;Отряд ждёт тебя.;Загін чекає на тебе.;
 ui.title.new;New game;Новая игра;Нова гра;
 ui.title.continue;Continue;Продолжить путь;Продовжити шлях;
@@ -196,7 +196,7 @@ ui.party.text;Copper: <b>{0}</b>. Learn new skills before the next chapter.;Ме
 ui.party.learned;Learned: {0};Выучено: {0};Вивчено: {0};
 ui.party.next;Next: {0};Дальше: {0};Далі: {0};
 ui.party.go;To chapter {0};В главу {0};До розділу {0};
-ui.party.look;Skills of all five heroes;Навыки всех пяти героев;Навички всіх п'яти героїв;
+ui.party.look;Skills of the whole party;Навыки всего отряда;Навички всього загону;
 ui.boosters;Boosters;Бустеры;Бустери;
 ui.boost.use;Use;Применить;Застосувати;button in the booster window
 boost.tag.torch;Specials;Спецруны;Спецруни;what the booster does, one short word under its icon
