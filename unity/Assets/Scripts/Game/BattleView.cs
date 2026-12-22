@@ -18,7 +18,7 @@ namespace Keepers.Game
         const float ShotTime = 0.34f, HintAfter = 7f * GameBoot.AnimSpeed;
 
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
-        bool busy, hammerMode, hinted;
+        bool busy, hinted;
         Cell? selected;
         bool half, low; double shownHp; int shownParty, shownLeft; float idle, glint; int flying, broken, propped, wounds, hintTurn = -99;
 
@@ -34,7 +34,7 @@ namespace Keepers.Game
 
         void ShowLevel(BoardView.Move mode)
         {
-            busy = false; hammerMode = false; flying = 0; Deselect();
+            busy = false; StopAiming(); flying = 0; Deselect();
             half = low = false; hintTurn = -99; foreach (var h in heroes) h.hint = false;
             var L = b.L; PickTheme();
             var place = run.track != null ? Meta.Info(run.track) : Db.D.Chapters[run.level % Db.D.Chapters.Count];
@@ -59,7 +59,7 @@ namespace Keepers.Game
 
         public void OnSwipe(int x, int y, int dx, int dy)
         {
-            if (busy || b == null || b.status != "play" || hammerMode) return;
+            if (busy || b == null || b.status != "play") return;
             Deselect();
             TrySwap(new Cell(x, y), new Cell(x + dx, y + dy));
         }
@@ -68,13 +68,6 @@ namespace Keepers.Game
         {
             if (busy || b == null || b.status != "play") return;
             var c = new Cell(x, y); Touch();
-            if (hammerMode)
-            {
-                hammerMode = false; Clean();
-                var r = b.Hammer(c);
-                if (r != null) { meta.Add("boosters"); sfx.Play("bomb"); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 2.4f); vfx.Shake(boardFrame, 12); PlayTurn(PlayResult(r, null, false)); }
-                Hud(); return;
-            }
             if (selected is Cell s)
             {
                 Deselect();
@@ -140,19 +133,6 @@ namespace Keepers.Game
             Deselect(); sfx.Play("relic");
             vfx.Flash(null, new Color(1, 0.9f, 0.6f, 0.55f), 0.5f); vfx.Shock(vfx.At(boardFrame), Gold, 1300); vfx.Shake(boardFrame, 16, 0.45f);
             PlayTurn(PlayResult(r, relicIcon, false, 4));
-        }
-
-        void UseBooster(string id)
-        {
-            if (busy || b.status != "play") return;
-            Deselect();
-            if (run.Boost(id) <= 0) { sfx.Play("click"); BuyBoosters(); return; }
-            if (!b.CanBoost(id)) return;
-            if (!meta.seen.Contains(BoostSeen + id)) { sfx.Play("click"); BoostInfo(id); return; }
-            if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? Loc.T("ui.hammer") : ""); Hud(); return; }
-            Clean(); var r = b.UseBooster(id); if (r == null) return; meta.Add("boosters");
-            sfx.Play("made"); vfx.Shock(vfx.At(boostRow.Boosts[id].button), Gold, 260);
-            PlayTurn(PlayResult(r, null, false));
         }
 
         /* ---------- Порядок анимаций ---------- */
@@ -312,11 +292,12 @@ namespace Keepers.Game
             }
 
             int orbs = 0; var by = new int[5]; var from = Vector2.zero; var heart = PopCenter(st); int sparks = st.pop.Count > 14 ? 4 : 8;
-            float last = 0;
+            float last = 0; var waves = Waves(st); if (waves.Count > 0) wait = Mathf.Max(wait, SurgeSeen);
             foreach (int id in st.pop)
             {
                 if (!board.TryFind(id, out int x, out int y, out int c)) continue;
-                var at = CellPos(x, y); float fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
+                var at = CellPos(x, y); bool surge = waves.TryGetValue(new Cell(x, y), out float fuse);
+                if (surge) vfx.Surge(at, c, board.CellSize * 1.3f, SurgeLife, fuse); else fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
                 board.Pop(id, fuse); last = Mathf.Max(last, fuse);
                 vfx.After(fuse, () => { vfx.Puff(at, Color.white, board.CellSize * 0.9f, 0.16f); vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.9f); vfx.Burst(at, c, sparks, 1.15f); });
                 if (c < 0) continue;
@@ -325,9 +306,9 @@ namespace Keepers.Game
                 {
                     var h = heroes[c];
                     // Пока нет героя Звезды, её руны заряжают Реликвию.
-                    if (c == Rune.Star && !b.InParty(c) && b.L.relic) { vfx.Shot(at, vfx.At(relicIcon), Elem.Bright(c), 30, 0.42f, null, 0.05f + orbs * 0.02f, false); continue; }
+                    if (c == Rune.Star && !b.InParty(c) && b.L.relic) { vfx.Shot(at, vfx.At(relicIcon), Elem.Bright(c), 30, 0.42f, null, 0.05f + fuse + orbs * 0.02f, false); continue; }
                     if (!HeroRow.Shows(b, c)) continue;
-                    vfx.Shot(at, vfx.At(h.face), Elem.Bright(c), 30, 0.42f, () => h.Pulse(), 0.05f + orbs * 0.02f, false);
+                    vfx.Shot(at, vfx.At(h.face), Elem.Bright(c), 30, 0.42f, () => h.Pulse(), 0.05f + fuse + orbs * 0.02f, false);
                 }
             }
             int n = by.Sum();
@@ -347,6 +328,21 @@ namespace Keepers.Game
         }
 
         const float PopWave = 0.1f; // на столько последняя руна отстаёт от первой
+
+        const float SurgeStep = 0.085f, SurgeLife = 0.55f, SurgeSeen = 0.3f; // шаг волны от руны к руне, сколько она видна и сколько ждут падения
+
+        /// <summary>Волна по собранным фигурам: через сколько секунд она дойдёт до каждой клетки. Ряд бежит слева направо, столбец — снизу вверх.</summary>
+        static Dictionary<Cell, float> Waves(Step st)
+        {
+            var at = new Dictionary<Cell, float>();
+            foreach (var run in st.runs)
+                for (int i = 0; i < run.cells.Count; i++)
+                {
+                    float t = SurgeStep * (run.shape == Battle.Shape.Vertical ? run.cells.Count - 1 - i : i);
+                    if (!at.TryGetValue(run.cells[i], out float was) || t < was) at[run.cells[i]] = t;
+                }
+            return at;
+        }
 
         /// <summary>Середина взрыва: отсюда расходится волна.</summary>
         Vector2 PopCenter(Step st)
@@ -564,7 +560,7 @@ namespace Keepers.Game
             heroRow.Tick(dt, now);
             boostRow.Tick(b, now);
             if (!busy && !Overlay && (glint -= dt) <= 0) { glint = Random.Range(0.5f, 1.3f); var at = new Cell(Random.Range(0, b.W), Random.Range(0, b.H)); if (b.Inside(at.x, at.y)) vfx.Glint(CellPos(at.x, at.y) + Random.insideUnitCircle * board.CellSize * 0.25f, board.CellSize * 0.42f); }
-            if (!busy && !Overlay && b.status == "play" && !hinted && selected == null && !hammerMode && (idle += dt) > HintAfter)
+            if (!busy && !Overlay && b.status == "play" && !hinted && selected == null && !Aiming && (idle += dt) > HintAfter)
             {
                 hinted = true;
                 if (Bot.BestMove(b) is (Cell, Cell) m) board.Hint(m.Item1, m.Item2);

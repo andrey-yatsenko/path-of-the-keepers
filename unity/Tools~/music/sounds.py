@@ -6,7 +6,7 @@ from scipy.signal import butter, sosfilt
 from compose import CELESTA, FONT, HARP, HERE, MUSICBOX, RATE, midi
 
 OUT = os.path.join(HERE, '../../Assets/Resources/sfx')
-MARIMBA = 12
+MARIMBA, BRASS = 12, 61
 rng = np.random.default_rng(4)
 
 
@@ -34,7 +34,7 @@ def notes(sec, *items):
     """Ноты банка: (когда, инструмент, высота, сила)."""
     mid = mido.MidiFile(ticks_per_beat=1000); tr = mido.MidiTrack(); mid.tracks.append(tr); tr.append(mido.MetaMessage('set_tempo', tempo=1000000)); events = []
     for start, program, pitch, vel in items:
-        ch = {CELESTA: 0, HARP: 1, MUSICBOX: 2, MARIMBA: 3}[program]
+        ch = {CELESTA: 0, HARP: 1, MUSICBOX: 2, MARIMBA: 3, BRASS: 4}[program]
         events += [(int(start * 1000), 1, mido.Message('note_on', channel=ch, note=midi(pitch), velocity=vel)), (int(start * 1000) + 900, 0, mido.Message('note_off', channel=ch, note=midi(pitch)))]
         events.append((0, -1, mido.Message('program_change', channel=ch, program=program)))
     now = 0
@@ -85,3 +85,17 @@ whistle = sum(g * np.sin(2 * np.pi * np.cumsum(k * (2350 + 900 * np.sin(np.pi * 
 save('arrowfly', at(.42, (0, .7, np.tanh(2 * sweep(.09, 620, 300)) * fall(.09, 45, .001)), (.01, 1, whistle * np.sin(np.pi * flight ** .7) ** 1.4), (.01, .3, norm(band(noise(.34), 3500, 8500)) * np.sin(np.pi * flight) ** 2)))
 ting = sum(g * np.sin(2 * np.pi * f * t(.55)) * np.exp(-t(.55) * k) for f, g, k in ((1174.7, .5, 11), (2349.3, 1, 9), (3520, .45, 13), (5920, .3, 20), (7900, .18, 30)))
 save('arrowhit', at(.6, (0, 1, norm(ting)), (0, .5, norm(band(noise(.03), 1800, 7000)) * fall(.03, 130, .0005))))
+
+# Молот: свист замаха, тяжёлый удар с железным звоном и каменная крошка.
+save('smash', at(1.0, (0, .3, norm(band(noise(.09), 700, 3000)) * np.linspace(0, 1, int(.09 * RATE)) ** 2), (.09, 1, np.tanh(4 * sweep(.5, 190, 48, .4) * fall(.5, 9, .001))),
+                 (.09, .7, norm(band(noise(.16), 300, 4500)) * fall(.16, 32, .0005)), (.09, .4, norm(sum(np.sin(2 * np.pi * f * t(.7)) * np.exp(-t(.7) * k) for f, k in ((523, 9), (1244, 12), (2093, 15), (3310, 22))))), (.13, .5, norm(grains(.8, 46, 500, 3800, .035, 90)))))
+# Факел: вспышка «пых», потом пламя гудит и трещит.
+save('ignite', at(.6, (0, 1, norm(band(noise(.6), 120, 1100)) * fall(.6, 8, .06)), (0, .5, sweep(.3, 80, 260) * fall(.3, 12, .03))))
+roar = norm(band(noise(1.1), 180, 1300)) * (1 + .5 * norm(band(noise(1.1), 6, 14))) * np.sin(np.pi * np.linspace(0, 1, int(1.1 * RATE)) ** .6)
+save('fire', at(1.15, (0, .8, norm(roar)), (0, .7, norm(grains(1.1, 60, 1400, 6500, .012, 260))), (.05, .5, norm(grains(1.0, 14, 500, 1800, .03, 110)))))
+# Знамя: короткий рог, ре и ля.
+save('horn', notes(1.0, (0, BRASS, 'D4', 100), (0, BRASS, 'A3', 80), (.16, BRASS, 'A4', 115), (.16, BRASS, 'D4', 90)))
+# Эликсир: бульканье вверх и звёздочки.
+save('potion', at(1.0, *((i * .075, .8, sweep(.09, 240 + 55 * i, 520 + 120 * i, .8) * fall(.09, 22)) for i in range(6)), (.42, .7, notes(.55, (0, CELESTA, 'A5', 90), (.06, CELESTA, 'D6', 95), (.12, CELESTA, 'F6', 100)))))
+# Посох: порыв ветра по кругу.
+save('gust', sum(norm(band(noise(.9), f, f * 1.6)) * np.sin(np.pi * np.linspace(0, 1, int(.9 * RATE))) ** 1.5 * (.6 + .4 * np.sin(2 * np.pi * 2.4 * t(.9) + i)) for i, f in enumerate((380, 800, 1700))))

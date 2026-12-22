@@ -184,22 +184,24 @@ namespace Keepers.Core
         }
 
         /* ----- Бустеры ----- */
+        public static BoosterDef Booster(string id) => D.Boosters.Find(x => x.id == id);
+
         public bool CanBoost(string id)
         {
-            return D.Boosters.Any(x => x.id == id) && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0 && BoostOpen(id);
+            return Booster(id) != null && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0 && BoostOpen(id);
         }
 
         /// <summary>Бустер открыт: его герой уже в отряде или нужная глава пройдена.</summary>
         public bool BoostOpen(string id)
         {
-            var booster = D.Boosters.Find(x => x.id == id);
+            var booster = Booster(id);
             if (booster.hero is int hero) return inParty[hero] && Guest(hero) == null;
             return booster.after == null || run.done.Contains(booster.after);
         }
 
         public ActionResult UseBooster(string id)
         {
-            if (id == "hammer" || !CanBoost(id)) return null;
+            if (Booster(id).aim != null || !CanBoost(id)) return null;
             run.boost[id]--;
             var result = new ActionResult { msgs = { ApplyBooster(id) } };
             result.steps.Add(new Step { snap = TakeSnapshot() });
@@ -210,9 +212,6 @@ namespace Keepers.Core
         {
             switch (id)
             {
-                case "torch":
-                    Repeat(2, () => PlaceSpecial(rand.Pick(new[] { Sp.Row, Sp.Col, Sp.Bomb })));
-                    return Loc.T("msg.torch");
                 case "banner":
                     int least = Enumerable.Range(0, Hero.Count).Where(InParty).OrderBy(i => Wounded(i)).ThenBy(i => (double)charge[i] / Need(i)).First();
                     charge[least] = Need(least);
@@ -223,22 +222,25 @@ namespace Keepers.Core
             }
         }
 
-        public ActionResult Hammer(Cell c)
+        /// <summary>Клетки, которые заденет бустер с прицелом, если навести его на c. Пусто — там ему нечего делать, и он не тратится.</summary>
+        public List<Cell> AimCells(string id, Cell c) =>
+            Booster(id).aim is int radius ? Square(c, radius).Where(x => Inside(x) && At(x) != null && (id == "torch" ? Burns(x) : Smashes(x))).ToList() : new List<Cell>();
+
+        /// <summary>Огонь жжёт руны, паутину, Тень и корни, разгоняет туман. Льду и камню он не страшен.</summary>
+        bool Burns(Cell c) { var t = At(c); return Veiled(c) || t.root > 0 || t.ice == 0 && t.c >= 0; }
+
+        /// <summary>Молот разбивает твёрдое и руны. По паутине, корням, Тени и туману бить бесполезно, камень-цель не ломается.</summary>
+        bool Smashes(Cell c) { var t = At(c); return !Veiled(c) && !Dark(c) && web[c.y, c.x] == 0 && t.root == 0 && t.rock == 0; }
+
+        /// <summary>Бустер с прицелом: Молот бьёт одну клетку до конца, Факел поджигает квадрат.</summary>
+        public ActionResult UseBooster(string id, Cell at)
         {
-            if (!CanBoost("hammer")) return null;
-            run.boost["hammer"]--;
+            if (!CanBoost(id)) return null;
+            var cells = AimCells(id, at);
+            if (cells.Count == 0) return null;
+            run.boost[id]--;
             var result = new ActionResult();
-            if (Dark(c))
-            {
-                shadow[c.y, c.x] = false;
-                result.msgs.Add(Loc.T("msg.hammer"));
-                result.steps.Add(new Step { burned = new List<Cell> { c }, snap = TakeSnapshot() });
-            }
-            else
-            {
-                result.steps.AddRange(Resolve(new Blast { cells = new List<Cell> { c } }, result.msgs));
-                result.steps.AddRange(Resolve(null, result.msgs));
-            }
+            result.steps.AddRange(Resolve(new Blast { cells = cells, crush = id == "hammer" }, result.msgs));
             CheckEnd();
             return result;
         }

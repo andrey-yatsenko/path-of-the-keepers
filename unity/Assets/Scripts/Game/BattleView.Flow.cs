@@ -308,8 +308,8 @@ namespace Keepers.Game
         /// <summary>Первое нажатие на бустер объясняет, что он делает; дальше он срабатывает сразу.</summary>
         void BoostInfo(string id)
         {
-            var def = Db.D.Boosters.Find(x => x.id == id);
-            Window(def.name, char.ToUpper(def.desc[0]) + def.desc.Substring(1) + ".", null, Loc.T("ui.boost.use"), () => { meta.seen.Add(BoostSeen + id); SaveMeta(); CloseModal(); UseBooster(id); }, tapOut: true, pic: r => { var im = Ui.Img("Boost", r, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + id, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 170); });
+            var def = Battle.Booster(id);
+            Window(def.name, char.ToUpper(def.desc[0]) + def.desc.Substring(1) + ".", null, Loc.T("ui.boost.use"), () => { meta.seen.Add(BoostSeen(id)); SaveMeta(); CloseModal(); UseBooster(id); }, tapOut: true, pic: r => { var im = Ui.Img("Boost", r, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + id, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 170); });
             modalOut = CloseModal; // мимо окна — закрыть, а не потратить бустер
         }
 
@@ -320,7 +320,10 @@ namespace Keepers.Game
             spotlight.Show(board.MarkRect, foeFace.sprite, Loc.T("ui.big.title"), Loc.T("ui.big.text"), () => { sfx.Play("click"); busy = false; Touch(); Buttons(); });
         }
 
-        const string BoostSeen = "boost:", BigSeen = "big";
+        const string BigSeen = "big";
+
+        /// <summary>Метка «объяснение видел». У бустеров с прицелом своя: их правила сменились, и старые игроки должны прочесть новое.</summary>
+        static string BoostSeen(string id) => (Battle.Booster(id).aim != null ? "aim:" : "boost:") + id;
 
         void RelicInfo()
         {

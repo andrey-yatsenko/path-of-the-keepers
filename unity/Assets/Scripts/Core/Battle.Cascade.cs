@@ -13,8 +13,12 @@ namespace Keepers.Core
             public List<Cell> cells;
             public List<Cell> matched = new List<Cell>();
             public List<Special> specials = new List<Special>();
+            /// <summary>Собранные фигуры: по ним на экране бежит волна.</summary>
+            public List<RunLine> runs = new List<RunLine>();
             /// <summary>Клетки, в которые попал Джеф.</summary>
             public List<Cell> arrows = new List<Cell>();
+            /// <summary>Молот: помеха в клетке удара ломается сразу целиком, сколько бы слоёв ни было.</summary>
+            public bool crush;
         }
 
         /// <summary>Сработавшие спецруны текущего шага, для анимации.</summary>
@@ -36,7 +40,7 @@ namespace Keepers.Core
             var runs = FindRuns();
             if (runs.Count == 0) return null;
             var cells = runs.SelectMany(r => r.cells).ToList();
-            return new Blast { cells = cells, matched = cells, specials = PlanSpecials(runs, prefer) };
+            return new Blast { cells = cells, matched = cells, specials = PlanSpecials(runs, prefer), runs = runs };
         }
 
         /// <summary>Один шаг каскада: собирает урон и трещины, затем меняет доску.</summary>
@@ -91,7 +95,7 @@ namespace Keepers.Core
                 {
                     pop = popped.Where(id => !survivors.Contains(id)).Concat(broken).ToList(),
                     dmg = damage, wk = weakDamage, cascade = number, cracked = cracked, fx = b.fx, elemFx = elemFx,
-                    dropped = dropped, burned = burned, snap = b.TakeSnapshot(spawn, made),
+                    dropped = dropped, burned = burned, snap = b.TakeSnapshot(spawn, made), runs = blast.runs,
                 };
                 b.fx = new List<Fx>();
                 return step;
@@ -100,7 +104,8 @@ namespace Keepers.Core
             /// <summary>Пары спецрун и Звёздный Свет к этому шагу уже помечены Used, они тоже удар спецруны.</summary>
             bool SpecialHit() => fired > 0 || blast.cells.Any(c => b.Inside(c) && b.At(c)?.sp == Sp.Used);
 
-            bool Stone => elements.Contains(Rune.Stone);
+            /// <summary>Сколько слоёв помехи снимает удар: Каменный след — два, Молот — все.</summary>
+            int Blows(Cell c) => blast.crush && blast.cells.Contains(c) ? int.MaxValue : elements.Contains(Rune.Stone) ? 2 : 1;
             void Scale(double k) { damage *= k; weakDamage *= k; }
             void Crack(Cell c, string kind, int left) => cracked.Add(new Cracked { x = c.x, y = c.y, kind = kind, left = left });
 
@@ -112,11 +117,11 @@ namespace Keepers.Core
                 bool web = b.web[c.y, c.x] != 0;
                 if (web) { b.web[c.y, c.x] = 0; Crack(c, Kind.Web, 0); b.Tally(Kind.Web); }
                 if (t.root > 0) { CutRoot(c); keep.Add(c); return; }
-                if (t.ice > 0) { CrackIce(c); if (Stone && t.ice > 0) CrackIce(c); return; }
+                if (t.ice > 0) { for (int i = Blows(c); i > 0 && t.ice > 0; i--) CrackIce(c); return; }
                 bool dark = b.Dark(c);
                 if (dark) { b.shadow[c.y, c.x] = false; burned.Add(c); }
                 if (t.ghost) CatchGhost(c, t);
-                if (t.c < 0) { if (HitObject(c, false) > 0 && Stone) HitObject(c, false); return; }
+                if (t.c < 0) { for (int i = Blows(c); i > 0 && HitObject(c, false) > 0; i--) { } return; }
                 // Паутина и Тень забирают удар руны на себя.
                 if (!web && !dark && t.sp != Sp.Star && t.sp != Sp.Used) HitRune(t.c, blast.arrows.Contains(c));
             }

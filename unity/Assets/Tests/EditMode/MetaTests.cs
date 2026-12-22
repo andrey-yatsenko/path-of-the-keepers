@@ -184,8 +184,25 @@ namespace Keepers.Tests
                 m.PassUntil("chapter3", 0); var run = m.StartLevel("chapter3", 0); run.boost[booster.id] = 1;
                 var b = new Battle(run, null, new Rng(3)); var move = Bot.BestMove(b).Value; b.Swap(move.Item1, move.Item2);
                 Assert.IsFalse(b.fresh); Assert.IsTrue(b.CanBoost(booster.id), booster.id);
-                Assert.IsNotNull(booster.id == "hammer" ? b.Hammer(new Cell(3, 3)) : b.UseBooster(booster.id));
+                var at = Enumerable.Range(0, b.W * b.H).Select(i => new Cell(i % b.W, i / b.W)).First(c => booster.aim == null || b.AimCells(booster.id, c).Count > 0);
+                Assert.IsNotNull(booster.aim != null ? b.UseBooster(booster.id, at) : b.UseBooster(booster.id));
             }
+        }
+
+        [Test]
+        public void HammerBreaksHardThingsAndTorchBurnsSoftOnes()
+        {
+            m.PassUntil("chapter3", 0); var run = m.StartLevel("chapter3", 0); run.boost["hammer"] = run.boost["torch"] = 5;
+            var b = new Battle(run, null, new Rng(3)); var at = new Cell(3, 3);
+            void Clear() { b.shadow[at.y, at.x] = false; b.web[at.y, at.x] = 0; b.board[at.y, at.x].ice = 0; }
+
+            Clear(); b.board[at.y, at.x].ice = 2; int id = b.board[at.y, at.x].id;
+            CollectionAssert.DoesNotContain(b.AimCells("torch", at), at, "лёд не горит"); Assert.IsNotNull(b.UseBooster("hammer", at));
+            Assert.IsFalse(b.board.Cast<Tile>().Any(t => t != null && t.id == id && t.ice > 0), "молот снимает оба слоя льда"); Assert.AreEqual(4, run.Boost("hammer"));
+
+            Clear(); b.shadow[at.y, at.x] = true; Assert.IsNull(b.UseBooster("hammer", at)); Assert.AreEqual(4, run.Boost("hammer"), "впустую бустер не тратится");
+            b.web[at.y, at.x] = 1; CollectionAssert.Contains(b.AimCells("torch", at), at);
+            Assert.IsNotNull(b.UseBooster("torch", at)); Assert.IsFalse(b.shadow[at.y, at.x]); Assert.AreEqual(0, b.web[at.y, at.x]); Assert.AreEqual(4, run.Boost("torch"));
         }
 
         [Test]
