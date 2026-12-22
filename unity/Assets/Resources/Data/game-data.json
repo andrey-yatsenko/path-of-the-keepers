@@ -4428,6 +4428,15 @@
    "v": 0.6,
    "rate": 1.15
   },
+  "arrowfly": {
+   "f": "arrowfly",
+   "v": 0.7,
+   "jit": 0.02
+  },
+  "arrowhit": {
+   "f": "arrowhit",
+   "v": 0.55
+  },
   "bomb": {
    "f": "bomb",
    "v": 0.8,

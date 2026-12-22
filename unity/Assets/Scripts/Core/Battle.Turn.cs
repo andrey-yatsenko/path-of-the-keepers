@@ -24,10 +24,13 @@ namespace Keepers.Core
             if (Dark(a) || Dark(b)) return "shadow";
             if (Frozen(a.x, a.y) || Frozen(b.x, b.y)) return "ice";
             if (At(a).root > 0 || At(b).root > 0) return "root";
-            if (Stuck(a.x, a.y) || Stuck(b.x, b.y)) return "rock";
+            if (Fixed(a.x, a.y) || Fixed(b.x, b.y)) return "fixed";
             int distance = a.Distance(b);
-            return distance == 1 || free && distance > 0 ? null : "far";
+            return distance == 1 || free && distance > 0 && !MovesRock(a, b) ? null : "far"; // свободный обмен не переносит камень через доску
         }
+
+        /// <summary>Камень толкают на соседнюю клетку и без совпадения: это тоже ход.</summary>
+        bool MovesRock(Cell a, Cell b) => Rock(a) || Rock(b);
 
         public ActionResult Swap(Cell a, Cell b)
         {
@@ -39,7 +42,7 @@ namespace Keepers.Core
             var runs = FindRuns(); var msgs = new List<string>();
             var swipe = new List<Cell> { a, b };
             var struck = SpecialSwap(a, b, msgs);
-            if (struck == null && runs.Count == 0 && !free)
+            if (struck == null && runs.Count == 0 && !free && !MovesRock(a, b))
             {
                 SwapRaw(a.x, a.y, b.x, b.y);
                 return new ActionResult { ok = false, reason = "nomatch", swapped = swapped, back = TakeSnapshot() };
@@ -64,6 +67,7 @@ namespace Keepers.Core
         /// <summary>Клетки, которые бьёт свайп двух спецрун или Звёздного Света. null — обычный свайп.</summary>
         List<Cell> SpecialSwap(Cell a, Cell b, List<string> msgs)
         {
+            if (MovesRock(a, b)) return null;
             // После обмена руна, которую вели из a, лежит в b.
             var moved = At(b); var other = At(a);
             bool star = moved.sp == Sp.Star || other.sp == Sp.Star, pair = moved.sp != null && other.sp != null;
