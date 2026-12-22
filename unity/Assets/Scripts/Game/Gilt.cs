@@ -6,7 +6,7 @@ namespace Keepers.Game
     /// <summary>Отлив металла на однострочной надписи: верх букв светлее, низ темнее и теплее. Цвет самой надписи остаётся её цветом.</summary>
     public sealed class Gilt : BaseMeshEffect
     {
-        static readonly Color Low = new Color(0.93f, 0.62f, 0.36f);
+        static readonly Color Low = new Color(1, 0.8f, 0.56f);
         const float Light = 0.45f; // насколько верх белее
 
         public override void ModifyMesh(VertexHelper mesh)

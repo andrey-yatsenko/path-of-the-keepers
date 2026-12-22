@@ -109,7 +109,7 @@ namespace Keepers.Game
 
         void Row(Transform body, Item it)
         {
-            var bg2 = Ui.Kit("Row", body, it.color == Green ? "btn_green" : it.color == Amber ? "btn_gold" : it.color != null ? "btn_red" : it.fn != null ? "btn_wood" : "btn_wood_dark"); bg2.pixelsPerUnitMultiplier = 0.85f; if (it.on) bg2.Frame(Gold);
+            var bg2 = Ui.Kit("Row", body, it.off ? "btn_wood_dark" : it.color == Green ? "btn_green" : it.color == Amber ? "btn_gold" : it.color != null ? "btn_red" : it.fn != null ? "btn_wood" : "btn_wood_dark"); bg2.pixelsPerUnitMultiplier = 0.85f; if (it.on) bg2.Frame(Gold);
             var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(40, 46, 26, 32); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
             g.childControlWidth = g.childControlHeight = true; g.childForceExpandWidth = g.childForceExpandHeight = false;
             if (it.on) bg2.transform.Find("Frame").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -122,7 +122,7 @@ namespace Keepers.Game
             var col = Column(bg2.transform, 4); var le = col.gameObject.AddComponent<LayoutElement>(); le.flexibleWidth = 1; le.minWidth = 100; le.preferredWidth = 100; le.minHeight = 70;
             col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             bool lone = it.desc == null && it.icon == null && it.right == null;
-            var t = Para(col, it.title, lone ? 42 : 37, it.off ? Soft : Color.white, lone ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); t.Bold();
+            var t = Para(col, it.title, lone ? 42 : 37, it.off ? Cream : Color.white, lone ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); t.Bold();
             if (it.dots >= 0)
             {
                 var d = Sized(Ui.Rect("Dots", col), 0, 26);
@@ -138,7 +138,6 @@ namespace Keepers.Game
             if (it.rightIcon != null) { var slot = Sized(Ui.Rect("Cur", bg2.transform), 50, 50); var im = Ui.Img("I", slot, Color.white); im.rectTransform.Place(0, 0, 1, 1); im.preserveAspect = true; Art.Set(im, "Icons/" + it.rightIcon, Ui.Circle, Gold); if (it.off) im.color = new Color(1, 1, 1, 0.5f); }
             if (it.fn == null) return;
             var bt = Clickable(bg2, () => { sfx.Play("click"); it.fn(); }); bt.interactable = !it.off;
-            if (it.off) { var cg = bg2.gameObject.AddComponent<CanvasGroup>(); cg.alpha = 0.6f; }
         }
 
         /* ---------- Всплывающие сообщения ---------- */

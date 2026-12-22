@@ -63,8 +63,8 @@ namespace Keepers.Game
         public void Strike(Vector2 at, int elem, bool strong)
         {
             float size = strong ? 430 : 300; var c = Elem.Bright(elem);
-            Puff(at, Color.white, size * 0.7f, 0.16f);
-            for (int i = 0; i < (strong ? 3 : 2); i++) bits.Emit(Bit.Impact, i == 0 ? Color.Lerp(c, Color.white, 0.45f) : c, at + Any(0, size * 0.06f), Vector2.zero, size * (1 - 0.22f * i), 0.42f + 0.08f * i, Particles.Turn);
+            Puff(at, c, size * 0.8f, 0.2f);
+            for (int i = 0; i < (strong ? 3 : 2); i++) bits.Emit(Bit.Impact, Color.Lerp(Elem.Deep(elem), c, 0.3f * i), at + Any(0, size * 0.06f), Vector2.zero, size * (1 - 0.22f * i), 0.42f + 0.08f * i, Particles.Turn);
             Dust(at, new Color(0.55f, 0.5f, 0.45f, 0.45f), size * 0.42f, strong ? 3 : 2);
             Repeat(strong ? 18 : 9, () => Debris(at, elem, strong ? 1.6f : 1.25f));
             if (strong) bits.Emit(Bit.Ring, c, at, Vector2.zero, size * 0.95f, 0.42f, Particles.Turn);
@@ -328,10 +328,10 @@ namespace Keepers.Game
             var c = Elem.Bright(elem); var way = (b - a).normalized; var across = Vector2.Perpendicular(way); a -= way * size * 0.5f; b += way * size * 0.5f; float acc = 0;
             Tween(this, dur, t =>
             {
-                acc += Time.deltaTime; if (acc < 0.016f && t < 1) return;
+                acc += Time.deltaTime; if (acc < 0.03f && t < 1) return;
                 acc = 0; var at = Vector2.Lerp(a, b, t);
-                bits.Emit(Bit.Glow, Color.Lerp(c, Color.white, 0.5f), at, Vector2.zero, size * 1.5f, 0.16f);
-                bits.Emit(Bit.Impact, Color.Lerp(c, Color.white, 0.25f), at + across * Random.Range(-0.3f, 0.3f) * size, way * 160, size * Random.Range(0.9f, 1.4f), 0.32f, Particles.Turn);
+                bits.Emit(Bit.Glow, Fade(c, 0.7f), at, Vector2.zero, size * 1.7f, 0.16f);
+                bits.Emit(Bit.Impact, Elem.Deep(elem), at + across * Random.Range(-0.3f, 0.3f) * size, way * 160, size * Random.Range(0.9f, 1.4f), 0.32f, Particles.Turn);
                 Debris(at + across * Random.Range(-0.45f, 0.45f) * size, elem, 0.7f);
             });
         }

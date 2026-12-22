@@ -493,7 +493,7 @@ namespace Keepers.Game
             sfx.Play(dmg >= 40 ? "hitbig" : "hit");
             if (dmg >= 40) { sfx.Play("boom", 1.15f); vfx.HitStop(0.07f); Haptics.Heavy(); }
             vfx.Strike(at, elem, dmg >= 40);
-            vfx.Number(at + new Vector2(Random.Range(-60f, 60f), 20), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
+            vfx.Number(at + new Vector2(Random.Range(-30f, 30f), -40), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
             vfx.Shake(foeBody, dmg >= 40 ? 20 : 11, 0.26f);
             foe.Flash = 1; foe.Hurt();
         }
@@ -531,7 +531,7 @@ namespace Keepers.Game
             else if (s.dmg > 0)
             {
                 vfx.Claws(target, 300); vfx.Flash(Ui.Vignette, new Color(0.85f, 0.08f, 0.04f, 0.85f), 0.55f);
-                vfx.Number(target + Vector2.up * 20, "−" + Mathf.RoundToInt((float)s.dmg), new Color(1, 0.4f, 0.3f), 76);
+                vfx.Number(target + Vector2.down * 160, "−" + Mathf.RoundToInt((float)s.dmg), new Color(1, 0.4f, 0.3f), 76);
                 vfx.Shake(boardFrame, 15); vfx.Shake(heroRow.Root, 13);
                 shownParty = Mathf.Min(shownParty, b.party); Hud();
             }

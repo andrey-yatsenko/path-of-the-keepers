@@ -39,7 +39,7 @@ namespace Keepers.Game
             Set(Bit.Drop, new Look { sheet = "drops", cols = 4, rows = 4, bright = 1.25f, gravity = 1500, stretch = 0.018f, grow1 = 0.55f, fadeOut = 0.75f, max = 200 });
             Set(Bit.Swirl, new Look { sheet = "swirl", add = 0.85f, spin = 0, grow0 = 0.4f, grow1 = 1.25f, fadeIn = 0.15f, fadeOut = 0.4f });
             Set(Bit.Fire, new Look { sheet = "fire", cols = 8, rows = 8, film = true, add = 0.55f, bright = 1.25f, fadeIn = 0, fadeOut = 0.92f });
-            Set(Bit.Impact, new Look { sheet = "impact", cols = 6, rows = 6, film = true, add = 0.45f, bright = 1.5f, spin = 50, fadeIn = 0, fadeOut = 0.85f });
+            Set(Bit.Impact, new Look { sheet = "impact", cols = 6, rows = 6, film = true, add = 0.3f, bright = 1.15f, spin = 50, fadeIn = 0, fadeOut = 0.85f });
             Set(Bit.Blast, new Look { sheet = "blast", cols = 8, rows = 8, film = true, bright = 1.15f, fadeIn = 0, fadeOut = 0.95f, grow0 = 0.9f, grow1 = 1.1f, max = 40 });
             Set(Bit.Ring, new Look { sheet = "ring", add = 0.9f, grow0 = 0.15f, grow1 = 1.1f, fadeIn = 0, fadeOut = 0.2f });
             Set(Bit.Glow, new Look { sheet = "glow", add = 1, grow0 = 0.7f, grow1 = 1.3f, fadeIn = 0.08f, fadeOut = 0.25f });
