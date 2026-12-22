@@ -12,7 +12,7 @@ namespace Keepers.Game
     sealed class FoePanel
     {
         const int ChipCount = 2; const float ChipIcon = 66;
-        static readonly Color HpFill = new Color(0.8f, 0.24f, 0.15f), ShieldFill = new Color(0.36f, 0.6f, 0.82f);
+        static readonly Color HpFill = new Color(0.8f, 0.24f, 0.15f), ShieldFill = new Color(0.36f, 0.6f, 0.82f), HpLag = new Color(1, 0.85f, 0.6f), ShieldLag = new Color(0.75f, 0.9f, 1);
         const float HurtTime = 0.45f;
         static readonly Color Danger = new Color(1, 0.5f, 0.35f), BossRing = new Color(1, 0.55f, 0.42f);
 
@@ -44,7 +44,7 @@ namespace Keepers.Game
             var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>(); hl.spacing = 26; hl.childAlignment = TextAnchor.MiddleLeft;
             hl.childForceExpandWidth = hl.childForceExpandHeight = false; hl.childControlWidth = hl.childControlHeight = true;
             for (int i = 0; i < ChipCount; i++) chips.Add(Chip(row, i));
-            Bar = new Bar("Hp", foe.transform, HpFill, new Color(1, 0.85f, 0.6f), 55); Bar.root.rectTransform.Place(0.25f, 0.12f, 0.965f, 0.37f);
+            Bar = new Bar("Hp", foe.transform, HpFill, HpLag, 55); Bar.root.rectTransform.Place(0.25f, 0.12f, 0.965f, 0.37f);
             hpText = Ui.Label("HpText", Bar.root.transform, "", 30, Color.white).Shade(); hpText.fontStyle = FontStyle.Bold; hpText.rectTransform.Place(0, 0, 1, 1);
         }
 
@@ -63,7 +63,7 @@ namespace Keepers.Game
         {
             art = "Portraits/" + L.art; rage = false; hurt = 0;
             Art.Set(Face, art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
-            Shield.Show(L.goal); Bar.fill.color = L.goal != null ? ShieldFill : HpFill;
+            Shield.Show(L.goal); Bar.fill.color = L.goal != null ? ShieldFill : HpFill; Bar.lag.color = L.goal != null ? ShieldLag : HpLag;
             Face.rectTransform.localScale = Vector3.one; Face.color = Color.white;
             Ring.color = L.boss ? BossRing : Color.white;
             Bar.Reset(); Body.localRotation = Quaternion.identity;
