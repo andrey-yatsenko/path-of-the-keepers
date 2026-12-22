@@ -36,6 +36,10 @@ namespace Keepers.Core
             // Нижние совпадения чаще дают каскад.
             double score = b.Mult(t.c) + (double)c.y / b.H;
             if (t.sp != null) score += 8;
+            if (t.ghost) score += 10;
+            if (t.fade > 0) score += 3;
+            if (b.L.goal == Goal.Collect && t.c == b.L.collect) score += 4;
+            if (b.L.heat > 0 && t.c == Rune.Water) score += 1.5;
             if (t.mine > 0) score += 6 + Math.Max(0, 4 - t.mine) * 4;
             if (b.web[c.y, c.x] > 0) score += 1;
             if (b.shadow[c.y, c.x]) score += b.L.goal == Goal.Shadow ? 8 : 4;
@@ -44,6 +48,7 @@ namespace Keepers.Core
             foreach (var d in Battle.Dirs)
             {
                 var n = c.Step(d);
+                if (b.Inside(n.x, n.y) && b.Veiled(n)) score += 1.5;
                 if (!b.Inside(n.x, n.y) || !b.Hard(n.x, n.y)) continue;
                 var near = b.board[n.y, n.x];
                 score += near.pot > 0 || near.heart > 0 ? 5 : 2;

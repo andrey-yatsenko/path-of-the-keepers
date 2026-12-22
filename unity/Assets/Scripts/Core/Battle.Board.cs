@@ -62,7 +62,7 @@ namespace Keepers.Core
             EachTile((t, x, y) => copy[y, x] = t.Clone());
             return new Snapshot
             {
-                board = copy, shadow = (bool[,])shadow.Clone(), web = (int[,])web.Clone(),
+                board = copy, shadow = (bool[,])shadow.Clone(), veil = (bool[,])veil.Clone(), web = (int[,])web.Clone(),
                 spawn = spawn ?? new Dictionary<int, int>(), made = made ?? new Dictionary<int, int>(),
             };
         }
@@ -76,13 +76,13 @@ namespace Keepers.Core
         public bool Stuck(int x, int y) => Fixed(x, y) || Obj(board[y, x]) == Kind.Rock;
         /// <summary>Ломается совпадением рядом.</summary>
         public bool Hard(int x, int y) => Fixed(x, y) || Obj(board[y, x]) == Kind.Bone;
-        static bool Plain(Tile t) => t != null && t.c >= 0 && t.sp == null && t.ice == 0 && t.mine == 0 && t.root == 0;
-        bool PlainLit(Tile t, Cell c) => Plain(t) && !Dark(c);
+        static bool Plain(Tile t) => t != null && t.c >= 0 && t.sp == null && t.ice == 0 && t.mine == 0 && t.root == 0 && t.fade == 0 && !t.ghost;
+        bool PlainLit(Tile t, Cell c) => Plain(t) && !Dark(c) && !Veiled(c);
 
         /* ----- Начальная расстановка ----- */
         void Fill()
         {
-            board = new Tile[H, W]; shadow = new bool[H, W]; web = new int[H, W];
+            board = new Tile[H, W]; shadow = new bool[H, W]; veil = new bool[H, W]; lit = new int[H, W]; web = new int[H, W];
             columns = new int[W][];
             for (int x = 0; x < W; x++)
             {
@@ -107,15 +107,18 @@ namespace Keepers.Core
             Repeat(L.hearts, () => PlaceObject(new Tile { heart = L.heartHp }, 1, H - 2));
             Repeat(L.rootsStart, () => GrowRoot());
             SpawnRocks(1);
+            Repeat(L.fog, () => AddVeil());
+            SpawnGhosts();
             if (L.preset != null) foreach (string sp in L.preset) PlaceSpecial(sp);
             if (Has("dust")) PlaceSpecial(Sp.Star);
+            Repeat(TrophyN("star"), () => PlaceSpecial(Sp.Row));
             if (!HasMove()) Shuffle();
             goalMax = GoalLeft();
         }
 
         static void Repeat(int times, Action action) { for (int i = 0; i < times; i++) action(); }
 
-        /// <summary>Помехи, расставленные на карте уровня руками: i и I — лёд в 1 и 2 слоя, s — Тень, r — камень, w — паутина.</summary>
+        /// <summary>Помехи, расставленные на карте уровня руками: i и I — лёд в 1 и 2 слоя, s — Тень, r — камень, w — паутина, f — туман или темнота.</summary>
         void PlaceMap()
         {
             if (L.map == null) return;
@@ -127,6 +130,7 @@ namespace Keepers.Core
                     case 'I': t.ice = 2; break;
                     case 's': shadow[y, x] = true; break;
                     case 'w': web[y, x] = 1; break;
+                    case 'f': veil[y, x] = true; break;
                     case 'r': board[y, x] = new Tile { id = nextId++, c = Rune.None, rock = 1 }; rocksOut++; break;
                 }
             });
@@ -135,7 +139,7 @@ namespace Keepers.Core
         /* ----- Помехи и предметы: каждый метод ставит одну штуку в случайную клетку, null — места нет ----- */
         public void AddShadow()
         {
-            if (PickWhere((t, c) => !Dark(c) && t.sp != Sp.Star) is Cell cell) shadow[cell.y, cell.x] = true;
+            if (PickWhere((t, c) => !Dark(c) && !Veiled(c) && t.sp != Sp.Star) is Cell cell) shadow[cell.y, cell.x] = true;
         }
 
         void SpreadShadow()
@@ -151,14 +155,14 @@ namespace Keepers.Core
 
         public Cell? Freeze(int layers)
         {
-            var cell = PickWhere((t, c) => t.c >= 0 && t.sp == null && t.ice == 0 && !Dark(c));
+            var cell = PickWhere((t, c) => t.c >= 0 && t.sp == null && t.ice == 0 && !Dark(c) && !Veiled(c));
             if (cell is Cell c0) At(c0).ice = layers;
             return cell;
         }
 
         public Cell? AddWeb()
         {
-            var cell = PickWhere((t, c) => t.c >= 0 && web[c.y, c.x] == 0 && !Dark(c));
+            var cell = PickWhere((t, c) => t.c >= 0 && web[c.y, c.x] == 0 && !Dark(c) && !Veiled(c));
             if (cell is Cell c0) web[c0.y, c0.x] = 1;
             return cell;
         }

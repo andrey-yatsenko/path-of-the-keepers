@@ -12,10 +12,10 @@ namespace Keepers.Core
     public static class Sp { public const string Row = "row", Col = "col", Bomb = "bomb", Falcon = "falcon", Star = "star", Used = "used", Jeff = "jeff"; }
 
     /// <summary>Предметы и помехи на доске.</summary>
-    public static class Kind { public const string Rock = "rock", Pot = "pot", Heart = "heart", Bone = "bone", Ice = "ice", Web = "web", Root = "root"; }
+    public static class Kind { public const string Rock = "rock", Pot = "pot", Heart = "heart", Bone = "bone", Ice = "ice", Web = "web", Root = "root", Veil = "veil", Ghost = "ghost"; }
 
     /// <summary>Цели уровня. null — победить врага.</summary>
-    public static class Goal { public const string Ice = "ice", Shadow = "shadow", Rocks = "rocks"; }
+    public static class Goal { public const string Ice = "ice", Shadow = "shadow", Rocks = "rocks", Ghosts = "ghosts", Collect = "collect"; }
 
     /// <summary>Клетка доски: руна (c — цвет из Rune) или предмет (c = -1). sp — спецруна из Sp.</summary>
     public sealed class Tile
@@ -23,6 +23,8 @@ namespace Keepers.Core
         public int id, c;
         public string sp;
         public int ice, rock, pot, heart, bone, mine, root;
+        public bool ghost;   // в руне сидит призрак
+        public int fade;     // через сколько ходов руна погаснет и станет обломком, 0 — не гаснет
         public Tile Clone() => (Tile)MemberwiseClone();
     }
 
@@ -57,6 +59,7 @@ namespace Keepers.Core
     {
         public Dictionary<string, int> lv = new Dictionary<string, int>();
         public int[] sk = new int[5];
+        public string trophy;   // какой трофей с босса надет
         public int L(string id) => lv.TryGetValue(id, out var n) ? n : 0;
     }
 
@@ -72,7 +75,7 @@ namespace Keepers.Core
 
     public sealed class Snapshot
     {
-        public Tile[,] board; public bool[,] shadow; public int[,] web;
+        public Tile[,] board; public bool[,] shadow, veil; public int[,] web;
         public Dictionary<int, int> spawn = new Dictionary<int, int>();
         public Dictionary<int, int> made = new Dictionary<int, int>(); // новая спецруна → ряд, где она собралась (дальше падает со всеми)
     }
@@ -98,6 +101,7 @@ namespace Keepers.Core
         public List<string> msgs = new List<string>();
         public List<double> hits = new List<double>();
         public Snapshot swapped, back;
+        public PairDef pair;                       // парный приём, который сработал этим умением
     }
 
     public sealed class Strike { public double dmg; public bool blocked, mine, big; public double counter; }

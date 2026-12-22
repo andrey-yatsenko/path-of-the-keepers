@@ -608,7 +608,7 @@
    "target": 74,
    "art": "rat",
    "hp": 9999,
-   "moves": 26,
+   "moves": 27,
    "every": 3,
    "dmg": 17,
    "shadow": 0,
@@ -711,10 +711,41 @@
    }
   },
   {
+   "name": "Крыса-разбойник",
+   "target": 78,
+   "art": "rat",
+   "hp": 9999,
+   "moves": 17,
+   "every": 3,
+   "dmg": 23,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "map": [
+    ".......",
+    ".......",
+    ".......",
+    ".i.i.i.",
+    "I.I.I.I",
+    ".i.i.i.",
+    "I.I.I.I",
+    "##...##"
+   ],
+   "goal": "ice",
+   "mines": 1,
+   "mineT": 6,
+   "mineDmg": 10,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
    "name": "Болотная крыса-шаманка",
    "target": 60,
    "art": "shaman",
-   "hp": 640,
+   "hp": 605,
    "moves": 19,
    "every": 3,
    "dmg": 25,
@@ -803,7 +834,7 @@
    "name": "Каменный барсук-тролль",
    "target": 66,
    "art": "badger",
-   "hp": 265,
+   "hp": 275,
    "moves": 20,
    "every": 4,
    "dmg": 34,
@@ -832,6 +863,37 @@
     "title": "Броня",
     "text": "После каждого удара тролль на 2 хода закрывается бронёй: урон проходит только от рун его слабости и героя этого цвета. Копите нужный цвет к этому моменту."
    }
+  },
+  {
+   "name": "Ворон-разведчик",
+   "target": 82,
+   "art": "crow",
+   "hp": 575,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 4,
+   "map": [
+    "##...##",
+    "#.....#",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "#.....#",
+    "##...##"
+   ],
+   "preset": [
+    "bomb",
+    "row"
+   ],
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
   },
   {
    "name": "Шаманка с охраной",
@@ -884,7 +946,7 @@
    "name": "Крысиный вожак-сапёр",
    "target": 68,
    "art": "ratking",
-   "hp": 290,
+   "hp": 300,
    "moves": 21,
    "every": 3,
    "dmg": 26,
@@ -924,7 +986,7 @@
    "name": "Крысиный некромант",
    "target": 58,
    "art": "necro",
-   "hp": 770,
+   "hp": 790,
    "moves": 23,
    "every": 3,
    "dmg": 31,
@@ -968,7 +1030,7 @@
    "name": "Паучонок",
    "target": 78,
    "art": "spider",
-   "hp": 560,
+   "hp": 595,
    "moves": 19,
    "every": 3,
    "dmg": 25,
@@ -993,7 +1055,7 @@
    "name": "Паучиха-ткачиха",
    "target": 70,
    "art": "spider",
-   "hp": 440,
+   "hp": 460,
    "moves": 19,
    "every": 3,
    "dmg": 25,
@@ -1029,7 +1091,7 @@
    "name": "Древень-корень",
    "target": 60,
    "art": "oak",
-   "hp": 695,
+   "hp": 720,
    "moves": 20,
    "every": 4,
    "dmg": 29,
@@ -1056,13 +1118,45 @@
    }
   },
   {
+   "name": "Паучиха-ткачиха",
+   "target": 82,
+   "art": "spider",
+   "hp": 375,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "map": [
+    ".......",
+    ".......",
+    "..#.#..",
+    ".......",
+    ".......",
+    "..#.#..",
+    ".......",
+    "......."
+   ],
+   "webs": 4,
+   "preset": [
+    "col",
+    "bomb"
+   ],
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
    "name": "Нетопыри в паутине",
    "target": 80,
    "art": "bat",
    "hp": 9999,
    "moves": 19,
    "every": 3,
-   "dmg": 16,
+   "dmg": 15,
    "shadow": 0,
    "spread": true,
    "weak": 4,
@@ -1096,10 +1190,39 @@
    }
   },
   {
+   "name": "Иней на паутине",
+   "target": 76,
+   "art": "frost",
+   "hp": 9999,
+   "moves": 17,
+   "every": 3,
+   "dmg": 25,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "map": [
+    ".......",
+    ".......",
+    ".......",
+    ".i.i.i.",
+    "I.I.I.I",
+    ".i.i.i.",
+    "I.I.I.I",
+    "##...##"
+   ],
+   "goal": "ice",
+   "webs": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
    "name": "Старый древень",
    "target": 66,
    "art": "oak",
-   "hp": 480,
+   "hp": 470,
    "moves": 21,
    "every": 4,
    "dmg": 29,
@@ -1129,6 +1252,58 @@
    "boosters": true
   },
   {
+   "name": "Ворон-разведчик",
+   "target": 82,
+   "art": "crow",
+   "hp": 625,
+   "moves": 20,
+   "every": 3,
+   "dmg": 27,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 4,
+   "map": [
+    "##...##",
+    "#.....#",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "#.....#",
+    "##...##"
+   ],
+   "preset": [
+    "star"
+   ],
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Сонный древень",
+   "target": 64,
+   "art": "oak",
+   "hp": 620,
+   "moves": 20,
+   "every": 4,
+   "dmg": 28,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 0,
+   "armor": 1,
+   "hearts": 1,
+   "heartHp": 3,
+   "rootsStart": 3,
+   "rootEvery": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
    "name": "Паучиха на утёсе",
    "target": 56,
    "art": "spider",
@@ -1151,13 +1326,67 @@
    "rocksAt": 3
   },
   {
+   "name": "Пещерная шаманка",
+   "target": 62,
+   "art": "shaman",
+   "hp": 720,
+   "moves": 20,
+   "every": 3,
+   "dmg": 27,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 3,
+   "pots": 1,
+   "potHp": 3,
+   "potHeal": 7,
+   "webs": 5,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Пещерные нетопыри",
+   "target": 80,
+   "art": "bat",
+   "hp": 9999,
+   "moves": 15,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": true,
+   "weak": 4,
+   "resist": 1,
+   "map": [
+    ".......",
+    ".s...s.",
+    ".......",
+    "s..#..s",
+    "s..#..s",
+    ".......",
+    ".s...s.",
+    "......."
+   ],
+   "goal": "shadow",
+   "webs": 3,
+   "shadowOnStrike": 1,
+   "preset": [
+    "row"
+   ],
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
    "name": "Ткачиха и древень",
    "target": 78,
    "art": "spider",
    "hp": 225,
    "moves": 21,
    "every": 3,
-   "dmg": 27,
+   "dmg": 19,
    "shadow": 0,
    "spread": false,
    "weak": 2,
@@ -1194,7 +1423,7 @@
    "name": "Королева пауков",
    "target": 54,
    "art": "spider",
-   "hp": 680,
+   "hp": 725,
    "moves": 23,
    "every": 3,
    "dmg": 26,
@@ -1231,24 +1460,1869 @@
    }
   }
  ],
+ "chapter4": [
+  {
+   "name": "Блуждающий огонёк",
+   "target": 78,
+   "art": "wisp",
+   "hp": 560,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 0,
+   "fog": 10,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Туман",
+    "text": "Туман скрывает руны: спрятанную руну нельзя сдвинуть или собрать. Соберите руны рядом с туманом, и он рассеется.",
+    "pic": "Obj/fog"
+   }
+  },
+  {
+   "name": "Могильный ворон",
+   "target": 72,
+   "art": "crow",
+   "hp": 435,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 3,
+   "map": [
+    ".......",
+    ".......",
+    ".......",
+    "##...##",
+    "##...##",
+    ".......",
+    ".......",
+    "......."
+   ],
+   "fog": 6,
+   "fogOnStrike": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Призрак дозорного",
+   "target": 78,
+   "art": "ghost",
+   "hp": 9999,
+   "moves": 14,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "goal": "ghosts",
+   "ghosts": 5,
+   "ghostsAt": 1,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true,
+   "teach": {
+    "title": "Призраки",
+    "text": "Призрак сидит в руне и каждый ход перелетает в соседнюю. Соберите руну, пока призрак в ней. Поймайте всех.",
+    "pic": "Obj/ghost"
+   }
+  },
+  {
+   "name": "Костяной страж",
+   "target": 66,
+   "art": "boneguard",
+   "hp": 810,
+   "moves": 20,
+   "every": 3,
+   "dmg": 27,
+   "shadow": 0,
+   "spread": false,
+   "weak": 1,
+   "resist": 4,
+   "bonesStart": 3,
+   "bones": 1,
+   "fog": 5,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Холод кургана",
+   "target": 74,
+   "art": "frost",
+   "hp": 9999,
+   "moves": 14,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "map": [
+    ".......",
+    ".......",
+    ".......",
+    "#.....#",
+    "fI.f.If",
+    "iif.fii",
+    "fIIfIIf",
+    "#.....#"
+   ],
+   "goal": "ice",
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Призрак дозорного",
+   "target": 62,
+   "art": "ghost",
+   "hp": 9999,
+   "moves": 14,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "goal": "ghosts",
+   "ghosts": 8,
+   "ghostsAt": 2,
+   "ghostFog": true,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true,
+   "teach": {
+    "title": "Туманный след",
+    "text": "Эти призраки оставляют за собой туман.",
+    "quiet": true
+   }
+  },
+  {
+   "name": "Могильный ворон",
+   "target": 82,
+   "art": "crow",
+   "hp": 560,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 1,
+   "map": [
+    "##...##",
+    "#.....#",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "#.....#",
+    "##...##"
+   ],
+   "preset": [
+    "star"
+   ],
+   "fog": 4,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Костяной страж",
+   "target": 66,
+   "art": "boneguard",
+   "hp": 700,
+   "moves": 20,
+   "every": 4,
+   "dmg": 29,
+   "shadow": 0,
+   "spread": false,
+   "weak": 1,
+   "resist": 2,
+   "armor": 2,
+   "fog": 8,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Пещерные нетопыри",
+   "target": 72,
+   "art": "bat",
+   "hp": 9999,
+   "moves": 12,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": true,
+   "weak": 4,
+   "resist": 1,
+   "map": [
+    ".......",
+    ".s...s.",
+    ".......",
+    "s..#..s",
+    "s..#..s",
+    ".......",
+    ".s...s.",
+    "......."
+   ],
+   "goal": "shadow",
+   "fog": 6,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Блуждающий огонёк",
+   "target": 58,
+   "art": "wisp",
+   "hp": 600,
+   "moves": 20,
+   "every": 2,
+   "dmg": 17,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "fog": 6,
+   "fogOnStrike": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Костяной страж",
+   "target": 78,
+   "art": "boneguard",
+   "hp": 9999,
+   "moves": 23,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 4,
+   "goal": "rocks",
+   "rocks": 5,
+   "rocksAt": 2,
+   "fog": 6,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Призрак дозорного",
+   "target": 64,
+   "art": "ghost",
+   "hp": 9999,
+   "moves": 13,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "goal": "ghosts",
+   "ghosts": 9,
+   "ghostsAt": 2,
+   "bonesStart": 3,
+   "bones": 1,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Костяной страж",
+   "target": 70,
+   "art": "boneguard",
+   "hp": 365,
+   "moves": 20,
+   "every": 3,
+   "dmg": 19,
+   "shadow": 2,
+   "spread": true,
+   "weak": 1,
+   "resist": 0,
+   "map": [
+    ".......",
+    ".......",
+    ".fffff.",
+    ".f###f.",
+    ".f###f.",
+    ".fffff.",
+    ".......",
+    "......."
+   ],
+   "bonesStart": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Экзамен",
+    "text": "Туман, кости и Тень в одном бою.",
+    "quiet": true
+   }
+  },
+  {
+   "name": "Король кургана",
+   "target": 55,
+   "art": "barrow",
+   "hp": 1010,
+   "moves": 24,
+   "every": 3,
+   "dmg": 30,
+   "shadow": 2,
+   "spread": true,
+   "weak": 2,
+   "resist": 3,
+   "fog": 6,
+   "fogOnStrike": 2,
+   "bonesStart": 2,
+   "boss": true,
+   "embers": 22,
+   "big": {
+    "kind": "bone"
+   },
+   "phase2": {
+    "at": 0.66,
+    "weak": 1,
+    "resist": 2,
+    "fogOnStrike": 4,
+    "msg": "Король зовёт туман! <em>Слабость сменилась на Камень</em>, каждый удар скрывает 4 руны."
+   },
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Король кургана",
+    "text": "Каждым ударом Король прячет руны в туман. На двух третях жизней он меняет слабость, и туман становится гуще."
+   }
+  }
+ ],
+ "chapter5": [
+  {
+   "name": "Крот-рудокоп",
+   "target": 78,
+   "art": "mole",
+   "hp": 710,
+   "moves": 20,
+   "every": 3,
+   "dmg": 28,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "map": [
+    "fff.fff",
+    "ff...ff",
+    "f.....f",
+    ".......",
+    ".......",
+    "f.....f",
+    "ff...ff",
+    "fff.fff"
+   ],
+   "relight": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Темнота",
+    "text": "Собранные руны освещают клетки вокруг на 3 хода, потом темнота возвращается. Умение любого героя освещает всю пещеру.",
+    "pic": "Obj/dark"
+   }
+  },
+  {
+   "name": "Пещерные нетопыри",
+   "target": 70,
+   "art": "bat",
+   "hp": 620,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 2,
+   "spread": true,
+   "weak": 4,
+   "resist": 0,
+   "map": [
+    "fff....",
+    "fff....",
+    "fff....",
+    "fff....",
+    "....fff",
+    "....fff",
+    "....fff",
+    "....fff"
+   ],
+   "relight": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Каменный голем",
+   "target": 76,
+   "art": "golem",
+   "hp": 950,
+   "moves": 20,
+   "every": 4,
+   "dmg": 31,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "caveEvery": 4,
+   "caveDmg": 8,
+   "junk": "rubble",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Обвал",
+    "text": "Столбец в трещинах обвалится через 2 хода: завал засыплет руны и ранит отряд. Заденьте этот столбец спецруной, и свод устоит.",
+    "pic": "Obj/rubble"
+   }
+  },
+  {
+   "name": "Крыса-сапёр",
+   "target": 64,
+   "art": "rat",
+   "hp": 1375,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 2,
+   "mines": 1,
+   "mineT": 5,
+   "mineDmg": 12,
+   "mineOnStrike": 1,
+   "caveEvery": 5,
+   "caveDmg": 8,
+   "junk": "rubble",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Крот-рудокоп",
+   "target": 74,
+   "art": "mole",
+   "hp": 9999,
+   "moves": 19,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "map": [
+    "#.....#",
+    "#.....#",
+    ".......",
+    "ff...ff",
+    "ff...ff",
+    ".......",
+    "#.....#",
+    "#.....#"
+   ],
+   "goal": "rocks",
+   "rocks": 5,
+   "rocksAt": 2,
+   "relight": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Каменный голем",
+   "target": 60,
+   "art": "golem",
+   "hp": 870,
+   "moves": 20,
+   "every": 4,
+   "dmg": 31,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "armor": 2,
+   "caveEvery": 4,
+   "caveDmg": 8,
+   "junk": "rubble",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Пещерные нетопыри",
+   "target": 82,
+   "art": "bat",
+   "hp": 9999,
+   "moves": 12,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": true,
+   "weak": 4,
+   "resist": 0,
+   "map": [
+    "s..s..s",
+    ".s...s.",
+    "..s.s..",
+    "s.....s",
+    "s.....s",
+    "..s.s..",
+    ".s...s.",
+    "s..s..s"
+   ],
+   "goal": "shadow",
+   "preset": [
+    "row",
+    "bomb"
+   ],
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Барсук-тролль",
+   "target": 66,
+   "art": "badger",
+   "hp": 715,
+   "moves": 20,
+   "every": 4,
+   "dmg": 29,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 1,
+   "map": [
+    "#.....#",
+    "#.....#",
+    ".......",
+    "ff...ff",
+    "ff...ff",
+    ".......",
+    "#.....#",
+    "#.....#"
+   ],
+   "relight": 2,
+   "armor": 1,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Крот-рудокоп",
+   "target": 72,
+   "art": "mole",
+   "hp": 9999,
+   "moves": 12,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "map": [
+    ".......",
+    ".......",
+    "f.....f",
+    "fi...if",
+    "II.f.II",
+    "fi...if",
+    "#IfffI#",
+    "##iii##"
+   ],
+   "goal": "ice",
+   "relight": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Пещерная шаманка",
+   "target": 58,
+   "art": "shaman",
+   "hp": 980,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 2,
+   "map": [
+    "fff.fff",
+    "ff...ff",
+    "f.....f",
+    ".......",
+    ".......",
+    "f.....f",
+    "ff...ff",
+    "fff.fff"
+   ],
+   "relight": 3,
+   "pots": 1,
+   "potHp": 3,
+   "potHeal": 7,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Каменный голем",
+   "target": 80,
+   "art": "golem",
+   "hp": 915,
+   "moves": 20,
+   "every": 3,
+   "dmg": 29,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 4,
+   "map": [
+    "##...##",
+    "#.....#",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "#.....#",
+    "##...##"
+   ],
+   "preset": [
+    "star"
+   ],
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Крыса-сапёр",
+   "target": 62,
+   "art": "rat",
+   "hp": 1030,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 1,
+   "resist": 0,
+   "map": [
+    "##...##",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "##...##"
+   ],
+   "mines": 2,
+   "mineT": 5,
+   "mineDmg": 11,
+   "mineOnStrike": 1,
+   "bonesStart": 4,
+   "junk": "rubble",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Крот-рудокоп",
+   "target": 70,
+   "art": "mole",
+   "hp": 680,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "map": [
+    "fff....",
+    "fff....",
+    "fff....",
+    "fff....",
+    "....fff",
+    "....fff",
+    "....fff",
+    "....fff"
+   ],
+   "relight": 3,
+   "caveEvery": 5,
+   "caveDmg": 8,
+   "junk": "rubble",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Экзамен",
+    "text": "Темнота и обвалы в одном бою.",
+    "quiet": true
+   }
+  },
+  {
+   "name": "Хозяин Подгорья",
+   "target": 54,
+   "art": "deepking",
+   "hp": 1400,
+   "moves": 25,
+   "every": 4,
+   "dmg": 32,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "map": [
+    "fff.fff",
+    "ff...ff",
+    "f.....f",
+    ".......",
+    ".......",
+    "f.....f",
+    "ff...ff",
+    "fff.fff"
+   ],
+   "relight": 3,
+   "caveEvery": 5,
+   "caveDmg": 9,
+   "junk": "rubble",
+   "boss": true,
+   "embers": 24,
+   "big": {
+    "kind": "bone"
+   },
+   "phase2": {
+    "at": 0.66,
+    "weak": 2,
+    "resist": 3,
+    "armor": 1,
+    "caveEvery": 4,
+    "msg": "Гора дрожит! <em>Слабость сменилась на Пламя</em>, свод рушится чаще."
+   },
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Хозяин Подгорья",
+    "text": "За его спиной кто-то заперт. Освещайте пещеру умениями и держите свод спецрунами."
+   }
+  }
+ ],
+ "chapter6": [
+  {
+   "name": "Лунный мотылёк",
+   "target": 84,
+   "art": "moth",
+   "hp": 9999,
+   "moves": 15,
+   "every": 3,
+   "dmg": 20,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "goal": "collect",
+   "collect": 3,
+   "collectN": 36,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true,
+   "teach": {
+    "title": "Лунный свет",
+    "text": "Здесь собирают свет: соберите столько рун нужного цвета, сколько просит цель.",
+    "pic": "Gems/gem3"
+   }
+  },
+  {
+   "name": "Серебряная лиса",
+   "target": 84,
+   "art": "fox",
+   "hp": 810,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Вместе",
+    "text": "Отряд снова вместе! Примените умения двух героев в один ход, и некоторые пары добавят общий приём. Начните с Джефа и Сема.",
+    "pic": "Icons/paw"
+   }
+  },
+  {
+   "name": "Молодой олень",
+   "target": 74,
+   "art": "stag",
+   "hp": 865,
+   "moves": 20,
+   "every": 3,
+   "dmg": 30,
+   "shadow": 0,
+   "spread": false,
+   "weak": 1,
+   "resist": 0,
+   "rootsStart": 3,
+   "hearts": 1,
+   "heartHp": 3,
+   "rootEvery": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Лунный мотылёк",
+   "target": 78,
+   "art": "moth",
+   "hp": 9999,
+   "moves": 17,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 0,
+   "spread": false,
+   "weak": 4,
+   "resist": 1,
+   "map": [
+    "##...##",
+    "#.....#",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "#.....#",
+    "##...##"
+   ],
+   "goal": "collect",
+   "collect": 4,
+   "collectN": 36,
+   "webs": 4,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Сонный древень",
+   "target": 68,
+   "art": "oak",
+   "hp": 600,
+   "moves": 20,
+   "every": 4,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 0,
+   "map": [
+    ".......",
+    ".......",
+    ".......",
+    "##...##",
+    "##...##",
+    ".......",
+    ".......",
+    "......."
+   ],
+   "hearts": 1,
+   "heartHp": 4,
+   "rootsStart": 4,
+   "rootEvery": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Холод кургана",
+   "target": 80,
+   "art": "frost",
+   "hp": 9999,
+   "moves": 16,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "map": [
+    ".......",
+    ".......",
+    ".......",
+    ".i.i.i.",
+    "I.I.I.I",
+    ".i.i.i.",
+    "I.I.I.I",
+    "##...##"
+   ],
+   "goal": "ice",
+   "freeze": 1,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Серебряная лиса",
+   "target": 66,
+   "art": "fox",
+   "hp": 1150,
+   "moves": 20,
+   "every": 2,
+   "dmg": 18,
+   "shadow": 2,
+   "spread": true,
+   "weak": 1,
+   "resist": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Лунный мотылёк",
+   "target": 76,
+   "art": "moth",
+   "hp": 9999,
+   "moves": 14,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 3,
+   "goal": "collect",
+   "collect": 0,
+   "collectN": 39,
+   "fog": 8,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Блуждающий огонёк",
+   "target": 80,
+   "art": "wisp",
+   "hp": 9999,
+   "moves": 13,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "goal": "ghosts",
+   "ghosts": 8,
+   "ghostsAt": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Молодой олень",
+   "target": 62,
+   "art": "stag",
+   "hp": 410,
+   "moves": 20,
+   "every": 4,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "map": [
+    ".......",
+    ".......",
+    "..#.#..",
+    ".......",
+    ".......",
+    "..#.#..",
+    ".......",
+    "......."
+   ],
+   "armor": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Серебряная лиса",
+   "target": 72,
+   "art": "fox",
+   "hp": 9999,
+   "moves": 15,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 3,
+   "spread": true,
+   "weak": 4,
+   "resist": 0,
+   "goal": "collect",
+   "collect": 2,
+   "collectN": 39,
+   "shadowOnStrike": 1,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Серебряный Олень",
+   "target": 58,
+   "art": "stag",
+   "hp": 1470,
+   "moves": 24,
+   "every": 3,
+   "dmg": 30,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 4,
+   "rootsStart": 2,
+   "hearts": 1,
+   "heartHp": 4,
+   "rootEvery": 3,
+   "freeze": 1,
+   "boss": true,
+   "embers": 24,
+   "big": {
+    "kind": "ice"
+   },
+   "phase2": {
+    "at": 0.66,
+    "weak": 2,
+    "resist": 0,
+    "freeze": 2,
+    "msg": "Олень склоняет рога! <em>Слабость сменилась на Пламя</em>, удары замораживают 2 руны."
+   },
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Серебряный Олень",
+    "text": "Хранитель Чащи не враг. Он проверяет, как отряд играет вместе. Применяйте умения парами."
+   }
+  }
+ ],
+ "chapter7": [
+  {
+   "name": "Огненная саламандра",
+   "target": 76,
+   "art": "salamander",
+   "hp": 915,
+   "moves": 20,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "heat": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Жара",
+    "text": "Каждый ход без рун Воды жара ранит отряд. Собирайте Воду, чтобы остыть.",
+    "pic": "Gems/gem3"
+   }
+  },
+  {
+   "name": "Пепельный пёс",
+   "target": 70,
+   "art": "ashhound",
+   "hp": 800,
+   "moves": 20,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 2,
+   "spread": true,
+   "weak": 3,
+   "resist": 0,
+   "heat": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Пепельный ворон",
+   "target": 74,
+   "art": "crow",
+   "hp": 1020,
+   "moves": 20,
+   "every": 3,
+   "dmg": 30,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 1,
+   "fadeEvery": 1,
+   "fadeT": 4,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Пепел",
+    "text": "Руна в пепле гаснет: число показывает, сколько ходов осталось. Соберите её вовремя, иначе она станет углём. Уголь рассыпается от совпадения рядом.",
+    "pic": "Obj/ash"
+   }
+  },
+  {
+   "name": "Угольный голем",
+   "target": 62,
+   "art": "golem",
+   "hp": 965,
+   "moves": 20,
+   "every": 4,
+   "dmg": 30,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "armor": 2,
+   "fadeEvery": 1,
+   "fadeT": 4,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Огненная саламандра",
+   "target": 76,
+   "art": "salamander",
+   "hp": 9999,
+   "moves": 14,
+   "every": 3,
+   "dmg": 18,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "goal": "collect",
+   "collect": 3,
+   "collectN": 42,
+   "heat": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Пепельный пёс",
+   "target": 60,
+   "art": "ashhound",
+   "hp": 1275,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 0,
+   "resist": 3,
+   "mines": 1,
+   "mineT": 5,
+   "mineDmg": 12,
+   "mineOnStrike": 1,
+   "fadeEvery": 2,
+   "fadeT": 4,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Последний снег",
+   "target": 82,
+   "art": "frost",
+   "hp": 9999,
+   "moves": 17,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "map": [
+    ".......",
+    ".......",
+    "f.....f",
+    "fi...if",
+    "II.f.II",
+    "fi...if",
+    "#IfffI#",
+    "##iii##"
+   ],
+   "goal": "ice",
+   "relight": 0,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Огненная саламандра",
+   "target": 64,
+   "art": "salamander",
+   "hp": 955,
+   "moves": 20,
+   "every": 3,
+   "dmg": 23,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "heat": 3,
+   "fadeEvery": 1,
+   "fadeT": 3,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Угольный голем",
+   "target": 72,
+   "art": "golem",
+   "hp": 9999,
+   "moves": 19,
+   "every": 3,
+   "dmg": 20,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "goal": "rocks",
+   "rocks": 5,
+   "rocksAt": 2,
+   "heat": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Пепельный пёс",
+   "target": 56,
+   "art": "ashhound",
+   "hp": 1290,
+   "moves": 20,
+   "every": 2,
+   "dmg": 20,
+   "shadow": 0,
+   "spread": false,
+   "weak": 1,
+   "resist": 2,
+   "fadeEvery": 2,
+   "fadeT": 4,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Блуждающий огонёк",
+   "target": 80,
+   "art": "wisp",
+   "hp": 9999,
+   "moves": 13,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "goal": "ghosts",
+   "ghosts": 8,
+   "ghostsAt": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Крысиный некромант",
+   "target": 62,
+   "art": "necro",
+   "hp": 1070,
+   "moves": 20,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 2,
+   "spread": true,
+   "weak": 4,
+   "resist": 2,
+   "bonesStart": 4,
+   "bones": 2,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Пепельный ворон",
+   "target": 68,
+   "art": "crow",
+   "hp": 755,
+   "moves": 20,
+   "every": 3,
+   "dmg": 21,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 0,
+   "map": [
+    "##...##",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "##...##"
+   ],
+   "heat": 2,
+   "fadeEvery": 2,
+   "fadeT": 4,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Экзамен",
+    "text": "Жара и пепел в одном бою.",
+    "quiet": true
+   }
+  },
+  {
+   "name": "Пепельный Змей",
+   "target": 52,
+   "art": "ashdrake",
+   "hp": 1865,
+   "moves": 25,
+   "every": 3,
+   "dmg": 30,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "heat": 2,
+   "fadeEvery": 2,
+   "fadeT": 4,
+   "junk": "cinder",
+   "boss": true,
+   "embers": 26,
+   "big": {
+    "kind": "bone"
+   },
+   "phase2": {
+    "at": 0.66,
+    "weak": 1,
+    "resist": 3,
+    "heat": 3,
+    "armor": 1,
+    "msg": "Змей расправляет крылья! <em>Слабость сменилась на Камень</em>, жара растёт."
+   },
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Пепельный Змей",
+    "text": "Он сторожит дорогу на восток. Остужайте жар Водой и спасайте гаснущие руны."
+   }
+  }
+ ],
+ "chapter8": [
+  {
+   "name": "Тень-двойник",
+   "target": 74,
+   "art": "shade",
+   "hp": 1105,
+   "moves": 20,
+   "every": 3,
+   "dmg": 30,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "mirror": true,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Зеркало",
+    "text": "Двойник ударом повторяет против вас последнее умение героя. Думайте, какое умение применить последним.",
+    "pic": "Portraits/shade"
+   }
+  },
+  {
+   "name": "Костяной страж",
+   "target": 68,
+   "art": "boneguard",
+   "hp": 1005,
+   "moves": 20,
+   "every": 3,
+   "dmg": 30,
+   "shadow": 0,
+   "spread": false,
+   "weak": 1,
+   "resist": 4,
+   "fog": 8,
+   "fogOnStrike": 1,
+   "fadeEvery": 2,
+   "fadeT": 4,
+   "junk": "cinder",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Тень-двойник",
+   "target": 76,
+   "art": "shade",
+   "hp": 9999,
+   "moves": 15,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": true,
+   "weak": 4,
+   "resist": 0,
+   "map": [
+    "s..s..s",
+    ".s...s.",
+    "..s.s..",
+    "s.....s",
+    "s.....s",
+    "..s.s..",
+    ".s...s.",
+    "s..s..s"
+   ],
+   "goal": "shadow",
+   "shadowOnStrike": 1,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Каменный голем",
+   "target": 60,
+   "art": "golem",
+   "hp": 790,
+   "moves": 20,
+   "every": 4,
+   "dmg": 28,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 1,
+   "map": [
+    "fff.fff",
+    "ff...ff",
+    "f.....f",
+    ".......",
+    ".......",
+    "f.....f",
+    "ff...ff",
+    "fff.fff"
+   ],
+   "relight": 3,
+   "caveEvery": 5,
+   "caveDmg": 8,
+   "junk": "rubble",
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Лунный мотылёк",
+   "target": 80,
+   "art": "moth",
+   "hp": 9999,
+   "moves": 14,
+   "every": 3,
+   "dmg": 22,
+   "shadow": 0,
+   "spread": false,
+   "weak": 4,
+   "resist": 1,
+   "goal": "collect",
+   "collect": 4,
+   "collectN": 42,
+   "mines": 1,
+   "mineT": 6,
+   "mineDmg": 10,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Серые волки",
+   "target": 64,
+   "art": "wolf",
+   "hp": 895,
+   "moves": 20,
+   "every": 3,
+   "dmg": 28,
+   "shadow": 2,
+   "spread": true,
+   "weak": 2,
+   "resist": 3,
+   "ice": 5,
+   "iceLayers": 1,
+   "freeze": 2,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Призрак дозорного",
+   "target": 74,
+   "art": "ghost",
+   "hp": 9999,
+   "moves": 16,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "map": [
+    "#.....#",
+    "#.....#",
+    ".......",
+    "ff...ff",
+    "ff...ff",
+    ".......",
+    "#.....#",
+    "#.....#"
+   ],
+   "goal": "ghosts",
+   "ghosts": 9,
+   "ghostsAt": 2,
+   "ghostFog": true,
+   "relight": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Старое чучело",
+   "target": 82,
+   "art": "scarecrow",
+   "hp": 730,
+   "moves": 20,
+   "every": 3,
+   "dmg": 20,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 0,
+   "map": [
+    "##...##",
+    "#.....#",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "#.....#",
+    "##...##"
+   ],
+   "preset": [
+    "star",
+    "bomb"
+   ],
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Паучиха-ткачиха",
+   "target": 58,
+   "art": "spider",
+   "hp": 1240,
+   "moves": 20,
+   "every": 3,
+   "dmg": 31,
+   "shadow": 0,
+   "spread": false,
+   "weak": 2,
+   "resist": 3,
+   "webs": 6,
+   "webOnStrike": 2,
+   "hearts": 1,
+   "heartHp": 3,
+   "rootsStart": 3,
+   "rootEvery": 3,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Крыса-сапёр",
+   "target": 66,
+   "art": "rat",
+   "hp": 1115,
+   "moves": 20,
+   "every": 3,
+   "dmg": 31,
+   "shadow": 0,
+   "spread": false,
+   "weak": 1,
+   "resist": 0,
+   "mines": 1,
+   "mineT": 5,
+   "mineDmg": 12,
+   "mineOnStrike": 1,
+   "pots": 1,
+   "potHp": 3,
+   "potHeal": 7,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Костяной страж",
+   "target": 76,
+   "art": "boneguard",
+   "hp": 9999,
+   "moves": 22,
+   "every": 3,
+   "dmg": 26,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 4,
+   "goal": "rocks",
+   "rocks": 6,
+   "rocksAt": 2,
+   "fog": 8,
+   "embers": 9,
+   "heroes": true,
+   "relic": false,
+   "boosters": true
+  },
+  {
+   "name": "Тень-двойник",
+   "target": 56,
+   "art": "shade",
+   "hp": 1205,
+   "moves": 20,
+   "every": 3,
+   "dmg": 31,
+   "shadow": 2,
+   "spread": true,
+   "weak": 0,
+   "resist": 2,
+   "mirror": true,
+   "armor": 1,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true
+  },
+  {
+   "name": "Огненная саламандра",
+   "target": 66,
+   "art": "salamander",
+   "hp": 905,
+   "moves": 20,
+   "every": 3,
+   "dmg": 23,
+   "shadow": 0,
+   "spread": false,
+   "weak": 3,
+   "resist": 2,
+   "heat": 2,
+   "fog": 6,
+   "mines": 1,
+   "mineT": 6,
+   "mineDmg": 10,
+   "embers": 9,
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Последний подъём",
+    "text": "Всё, чему научила дорога.",
+    "quiet": true
+   }
+  },
+  {
+   "name": "Тот, кто держит",
+   "target": 50,
+   "art": "holder",
+   "hp": 1810,
+   "moves": 26,
+   "every": 3,
+   "dmg": 34,
+   "shadow": 3,
+   "spread": true,
+   "weak": 4,
+   "resist": 1,
+   "mirror": true,
+   "boss": true,
+   "embers": 40,
+   "relicStart": 50,
+   "big": {
+    "kind": "ice"
+   },
+   "phase2": {
+    "at": 0.66,
+    "weak": 2,
+    "resist": 4,
+    "fogOnStrike": 2,
+    "msg": "Тень шепчет: «Верни его силой». <em>Слабость сменилась на Пламя</em>, каждый удар приносит туман."
+   },
+   "heroes": true,
+   "relic": true,
+   "boosters": true,
+   "teach": {
+    "title": "Тот, кто держит",
+    "text": "Тень выросла из страха отпустить. Она повторяет ваши умения. Реликвия может удержать друга силой, но нужна ли она здесь?"
+   }
+  }
+ ],
  "chapters": [
   {
    "id": "chapter1",
    "title": "Глава 1: Лес волков",
    "bossStars": 26,
-   "allStarsEmbers": 40
+   "allStarsEmbers": 40,
+   "map": "#ffffff"
   },
   {
    "id": "chapter2",
    "title": "Глава 2: Крысиные топи",
-   "bossStars": 23,
-   "allStarsEmbers": 50
+   "bossStars": 27,
+   "allStarsEmbers": 50,
+   "map": "#8cada8"
   },
   {
    "id": "chapter3",
    "title": "Глава 3: Чаща Паучихи",
-   "bossStars": 15,
-   "allStarsEmbers": 50
+   "bossStars": 27,
+   "allStarsEmbers": 50,
+   "map": "#9980c2"
+  },
+  {
+   "id": "chapter4",
+   "title": "Глава 4: Курганы",
+   "bg": "chapter1",
+   "tint": "#7f9aa8",
+   "bossStars": 28,
+   "allStarsEmbers": 60,
+   "map": "#8fa9b8"
+  },
+  {
+   "id": "chapter5",
+   "title": "Глава 5: Подгорное Царство",
+   "bg": "chapter3",
+   "tint": "#a08a70",
+   "bossStars": 28,
+   "allStarsEmbers": 60,
+   "map": "#a5876a"
+  },
+  {
+   "id": "chapter6",
+   "title": "Глава 6: Серебряная Чаща",
+   "bg": "chapter1",
+   "tint": "#b9d6ff",
+   "bossStars": 23,
+   "allStarsEmbers": 60,
+   "map": "#c4dcff"
+  },
+  {
+   "id": "chapter7",
+   "title": "Глава 7: Пепельные Пустоши",
+   "bg": "chapter1",
+   "tint": "#c98468",
+   "bossStars": 28,
+   "allStarsEmbers": 60,
+   "map": "#d08a68"
+  },
+  {
+   "id": "chapter8",
+   "title": "Глава 8: Закатный Край",
+   "bg": "chapter3",
+   "tint": "#ffb487",
+   "bossStars": 28,
+   "allStarsEmbers": 60,
+   "map": "#ffb98e"
   }
  ],
  "skillCost": [
@@ -1488,6 +3562,97 @@
    }
   },
   {
+   "id": "ch4",
+   "name": "Глава 4 пройдена",
+   "desc": "Победить Короля кургана",
+   "stat": "ch4boss",
+   "need": 1,
+   "gems": 20,
+   "reward": {
+    "kind": "embers",
+    "n": 40,
+    "text": "40 медных монет"
+   }
+  },
+  {
+   "id": "ch5",
+   "name": "Глава 5 пройдена",
+   "desc": "Победить Хозяина Подгорья",
+   "stat": "ch5boss",
+   "need": 1,
+   "gems": 20,
+   "reward": {
+    "kind": "embers",
+    "n": 50,
+    "text": "50 медных монет"
+   }
+  },
+  {
+   "id": "ch6",
+   "name": "Глава 6 пройдена",
+   "desc": "Победить Серебряного Оленя",
+   "stat": "ch6boss",
+   "need": 1,
+   "gems": 20,
+   "reward": {
+    "kind": "embers",
+    "n": 60,
+    "text": "60 медных монет"
+   }
+  },
+  {
+   "id": "ch7",
+   "name": "Глава 7 пройдена",
+   "desc": "Победить Пепельного Змея",
+   "stat": "ch7boss",
+   "need": 1,
+   "gems": 20,
+   "reward": {
+    "kind": "embers",
+    "n": 70,
+    "text": "70 медных монет"
+   }
+  },
+  {
+   "id": "ch8",
+   "name": "Глава 8 пройдена",
+   "desc": "Победить Того, кто держит",
+   "stat": "ch8boss",
+   "need": 1,
+   "gems": 50,
+   "reward": {
+    "kind": "embers",
+    "n": 80,
+    "text": "80 медных монет"
+   }
+  },
+  {
+   "id": "ghosts",
+   "name": "Ловец призраков",
+   "desc": "Поймать 20 призраков",
+   "stat": "ghost",
+   "need": 20,
+   "gems": 10,
+   "reward": {
+    "kind": "embers",
+    "n": 20,
+    "text": "+20 меди"
+   }
+  },
+  {
+   "id": "pairs",
+   "name": "Вместе сильнее",
+   "desc": "Применить 15 парных приёмов",
+   "stat": "pairs",
+   "need": 15,
+   "gems": 10,
+   "reward": {
+    "kind": "embers",
+    "n": 20,
+    "text": "+20 меди"
+   }
+  },
+  {
    "id": "stars",
    "name": "Знаток тропы",
    "desc": "Собрать все 36 звёзд Главы 1",
@@ -1671,7 +3836,9 @@
    "level": 11
   },
   {
-   "hero": 4
+   "hero": 4,
+   "track": "chapter5",
+   "level": 13
   }
  ],
  "guests": [
@@ -1682,7 +3849,31 @@
    "art": "squirrel",
    "name": "Белка",
    "role": "лесная лазутчица",
-   "need": 10
+   "need": 10,
+   "act": "swap",
+   "n": 1
+  },
+  {
+   "id": "ghostdog",
+   "track": "chapter4",
+   "slot": 4,
+   "art": "ghostdog",
+   "name": "Старый Пёс",
+   "role": "хранитель курганов",
+   "need": 10,
+   "act": "reveal",
+   "n": 4
+  },
+  {
+   "id": "dachshund",
+   "track": "chapter5",
+   "slot": 4,
+   "art": "dachshund",
+   "name": "Такса",
+   "role": "рудокоп Подгорья",
+   "need": 10,
+   "act": "dig",
+   "n": 5
   }
  ],
  "startBoosters": {
@@ -1885,6 +4076,216 @@
     "die": [
      "Весна…"
     ]
+   },
+   "wisp": {
+    "start": [
+     "Иди на мой свет…"
+    ],
+    "half": [
+     "Слишком ярко!"
+    ],
+    "hit": [
+     "Пш-ш!"
+    ],
+    "die": [
+     "Гасну…"
+    ]
+   },
+   "ghost": {
+    "start": [
+     "Стой, кто идёт?"
+    ],
+    "half": [
+     "Мой дозор не окончен!"
+    ],
+    "hit": [
+     "У-у-у!"
+    ],
+    "die": [
+     "Можно отдохнуть…"
+    ]
+   },
+   "boneguard": {
+    "start": [
+     "Прохода нет."
+    ],
+    "half": [
+     "Мои рёбра!"
+    ],
+    "hit": [
+     "Клац!"
+    ],
+    "die": [
+     "Рассыпаюсь…"
+    ]
+   },
+   "barrow": {
+    "start": [
+     "Кто разбудил Короля?"
+    ],
+    "half": [
+     "Туман, ко мне!"
+    ],
+    "hit": [
+     "На колени!"
+    ],
+    "die": [
+     "Покой… наконец…"
+    ]
+   },
+   "mole": {
+    "start": [
+     "Свет режет! Гасите!"
+    ],
+    "half": [
+     "Мой тоннель!"
+    ],
+    "hit": [
+     "Копай!"
+    ],
+    "die": [
+     "Обратно под землю…"
+    ]
+   },
+   "golem": {
+    "start": [
+     "Гр-р-рум."
+    ],
+    "half": [
+     "Трещина…"
+    ],
+    "hit": [
+     "БУМ."
+    ],
+    "die": [
+     "Пыль…"
+    ]
+   },
+   "deepking": {
+    "start": [
+     "Пленник останется здесь."
+    ],
+    "half": [
+     "Гора моя!"
+    ],
+    "hit": [
+     "Раздавить!"
+    ],
+    "die": [
+     "Забирайте… его…"
+    ]
+   },
+   "moth": {
+    "start": [
+     "Помоги собрать свет."
+    ],
+    "half": [
+     "Ещё, ещё!"
+    ],
+    "hit": [
+     "Фр-р!"
+    ],
+    "die": [
+     "Как светло…"
+    ]
+   },
+   "fox": {
+    "start": [
+     "Догони меня!"
+    ],
+    "half": [
+     "Неплохо!"
+    ],
+    "hit": [
+     "Тяф!"
+    ],
+    "die": [
+     "Ваша взяла."
+    ]
+   },
+   "stag": {
+    "start": [
+     "Покажите ваш шаг."
+    ],
+    "half": [
+     "Вместе, вижу."
+    ],
+    "hit": [
+     "Топ!"
+    ],
+    "die": [
+     "Путь открыт."
+    ]
+   },
+   "salamander": {
+    "start": [
+     "Не жарко?"
+    ],
+    "half": [
+     "Только не вода!"
+    ],
+    "hit": [
+     "С-с-с!"
+    ],
+    "die": [
+     "Остываю…"
+    ]
+   },
+   "ashhound": {
+    "start": [
+     "Р-р. Назад."
+    ],
+    "half": [
+     "Пепел к пеплу!"
+    ],
+    "hit": [
+     "Р-р-раф!"
+    ],
+    "die": [
+     "Ветер…"
+    ]
+   },
+   "ashdrake": {
+    "start": [
+     "Дорога на восток закрыта."
+    ],
+    "half": [
+     "Гори!"
+    ],
+    "hit": [
+     "Р-Р-РА!"
+    ],
+    "die": [
+     "Идите… с ним…"
+    ]
+   },
+   "shade": {
+    "start": [
+     "Я это ты."
+    ],
+    "half": [
+     "Ты тоже боишься."
+    ],
+    "hit": [
+     "Вот так?"
+    ],
+    "die": [
+     "Ты… не я."
+    ]
+   },
+   "holder": {
+    "start": [
+     "Не отпускай."
+    ],
+    "half": [
+     "Верни его!"
+    ],
+    "hit": [
+     "Держи!"
+    ],
+    "die": [
+     "Отпусти…"
+    ]
    }
   },
   "heroes": {
@@ -1969,7 +4370,22 @@
   "bat": "squeak",
   "crow": "squeak",
   "oak": "roar",
-  "frost": "growl"
+  "frost": "growl",
+  "wisp": "hiss",
+  "ghost": "hiss",
+  "boneguard": "squeak",
+  "barrow": "roar",
+  "mole": "squeak",
+  "golem": "growl",
+  "deepking": "roar",
+  "moth": "squeak",
+  "fox": "squeak",
+  "stag": "growl",
+  "salamander": "hiss",
+  "ashhound": "growl",
+  "ashdrake": "roar",
+  "shade": "hiss",
+  "holder": "roar"
  },
  "sfx": {
   "swap": {
@@ -2283,6 +4699,121 @@
      "label": "×1,25"
     }
    ]
+  }
+ ],
+ "pairs": [
+  {
+   "id": "burning",
+   "heroes": [
+    0,
+    2
+   ],
+   "after": "chapter5",
+   "n": 4,
+   "name": "Горящая стрела",
+   "desc": "Джеф и Сем: ещё 4 стрелы по доске"
+  },
+  {
+   "id": "brothers",
+   "heroes": [
+    0,
+    1
+   ],
+   "after": "chapter5",
+   "n": 1,
+   "name": "Братская стойка",
+   "desc": "Джеф и Ник: щит держит на удар больше, и Ник сразу бьёт в ответ"
+  },
+  {
+   "id": "late",
+   "heroes": [
+    1,
+    2
+   ],
+   "after": "chapter5",
+   "n": 40,
+   "name": "Поздние друзья",
+   "desc": "Ник и Сем: оба снова заряжены на 40%"
+  },
+  {
+   "id": "mother",
+   "heroes": [
+    0,
+    3
+   ],
+   "after": "chapter5",
+   "n": 15,
+   "name": "Материнский щит",
+   "desc": "Джеф и Джессика: ещё 15 здоровья и щит от одного удара"
+  },
+  {
+   "id": "spark",
+   "heroes": [
+    2,
+    4
+   ],
+   "after": "chapter5",
+   "n": 1,
+   "name": "Звёздная искра",
+   "desc": "Сем и Чарльз: на доске появляется Звёздный Свет"
+  }
+ ],
+ "bossTrophies": [
+  {
+   "id": "fang",
+   "track": "chapter1",
+   "n": 10,
+   "name": "Клык Вожака",
+   "desc": "умение героя по слабости врага бьёт на 10 сильнее"
+  },
+  {
+   "id": "staff",
+   "track": "chapter2",
+   "n": 25,
+   "name": "Посох некроманта",
+   "desc": "Реликвия начинает бой с зарядом 25%"
+  },
+  {
+   "id": "silk",
+   "track": "chapter3",
+   "n": 15,
+   "name": "Шёлк Королевы",
+   "desc": "здоровье отряда +15"
+  },
+  {
+   "id": "lantern",
+   "track": "chapter4",
+   "n": 25,
+   "name": "Фонарь кургана",
+   "desc": "герои начинают бой с зарядом 25%"
+  },
+  {
+   "id": "pick",
+   "track": "chapter5",
+   "n": 1,
+   "name": "Кирка Подгорья",
+   "desc": "на один ход больше в каждом бою"
+  },
+  {
+   "id": "moonleaf",
+   "track": "chapter6",
+   "n": 10,
+   "name": "Лунный лист",
+   "desc": "Джессика лечит на 10 больше"
+  },
+  {
+   "id": "ember",
+   "track": "chapter7",
+   "n": 15,
+   "name": "Тёплый уголёк",
+   "desc": "удары врагов слабее на 15%"
+  },
+  {
+   "id": "star",
+   "track": "chapter8",
+   "n": 1,
+   "name": "Звёздный колокольчик",
+   "desc": "бой начинается со Стрелой на доске"
   }
  ]
 }

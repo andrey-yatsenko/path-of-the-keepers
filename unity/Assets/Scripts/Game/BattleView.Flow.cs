@@ -129,6 +129,7 @@ namespace Keepers.Game
             var L = b.L; var obj = (t["obj"] as JObject)?.Properties().FirstOrDefault()?.Name; var sp = (string)t["sp"];
             bool ice = (bool?)t["ice"] == true || L.goal == Goal.Ice, web = (bool?)t["web"] == true;
             if ((bool?)t["heroes"] == true) return null; // у окна героев свой список с портретами
+            if ((string)t["pic"] is string pic) return r => { Image im; if (pic.StartsWith("Portraits/")) { im = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); } else { im = Ui.Img("Pic", r, Color.white); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); } Art.Set(im, pic, Ui.Circle, Gold); };
             // Босс — его портрет; слабость — руна с ×2; первое окно — три руны в ряд; Реликвия — её камень.
             if (L.boss) return r => { var f = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); };
             if (sp == null && obj == null && !ice && !web && L.goal == null)
@@ -194,6 +195,7 @@ namespace Keepers.Game
         {
             var items = meta.Heroes.Select(i => SkillItem(i, () => Skills(back, true))).ToList();
             bool poor = items.All(x => x.fn == null || x.off) && items.Any(x => x.off);
+            items.AddRange(PartyExtras(() => Skills(back)));
             Window(Loc.T("ui.skills"), Loc.T("ui.skills.text", meta.embers) + (poor ? "\n" + Loc.T("ui.skills.poor") : ""), items, Loc.T(back != null ? "ui.back" : "ui.ok"), back ?? CloseModal, tapOut: true, keep: keep);
         }
 
@@ -371,7 +373,7 @@ namespace Keepers.Game
             if (w.gift > 0) s.Append("\n" + Loc.T("ui.win.gift", w.gift));
             string t = r.track; int i = r.level, gap = Meta.Info(t).bossStars - meta.Stars(t, true); var next = Meta.NextChapter(t);
             bool gate = !w.last && i + 1 == Meta.Count(t) - 1 && !meta.BossOpen(t);
-            if (w.last) s.Append("\n" + (next != null ? Loc.T("ui.win.chapter", Meta.Info(next).title) : Loc.T("ui.win.end")));
+            if (w.last) s.Append("\n" + (next != null ? Loc.T("ui.win.chapter", Meta.Info(next).title) : Loc.T(b.RelicSpent() ? "ui.end.dark" : "ui.end.light")));
             if (gate) s.Append("\n" + Loc.T("ui.win.gate", Meta.Info(t).bossStars, gap));
             // Навык предлагается один раз; окно навыков возвращает сюда же, кнопка следующего уровня остаётся.
             int? offer = meta.TakeSkillOffer(); SaveMeta();
@@ -399,7 +401,8 @@ namespace Keepers.Game
                 best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !Quiet(nl.teach) && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
             }
             if (best != null) items.Insert(0, best);
-            if (GrowthItem(offer, () => WinWindow(w, text, t, i, next, gate, offer, true)) is Item grow) items.Insert(best != null ? 1 : 0, grow);
+            items.InsertRange(0, Finds(w));
+            if (GrowthItem(offer, () => WinWindow(w, text, t, i, next, gate, offer, true)) is Item grow) items.Insert(best != null ? items.IndexOf(best) + 1 : 0, grow);
             if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = w.needHp > 0 ? Loc.T("ui.win.replay.hp", w.needHp) : Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
             Window(w.last ? Loc.T("ui.win.chapter.title", Meta.Number(t)) : Loc.T("ui.win"), text, items, Loc.T("ui.tomap"), () => MapScreen(true), w.stars, keep: again);
         }

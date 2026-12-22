@@ -16,11 +16,11 @@ namespace Keepers.Core
             public bool Line => shape != Shape.Square;
         }
 
-        /// <summary>Цвет для совпадений. Звёздный Свет и сработавшие спецруны не совпадают ни с чем.</summary>
+        /// <summary>Цвет для совпадений. Звёздный Свет, сработавшие спецруны и всё, что скрыто, не совпадают ни с чем.</summary>
         public int ColorAt(int x, int y)
         {
             var t = board[y, x];
-            return t == null || t.sp == Sp.Star || t.sp == Sp.Used ? Rune.None : t.c;
+            return t == null || veil[y, x] || t.sp == Sp.Star || t.sp == Sp.Used ? Rune.None : t.c;
         }
 
         bool Same(int x, int y, int color) => InGrid(x, y) && ColorAt(x, y) == color;
@@ -128,7 +128,7 @@ namespace Keepers.Core
                 if (!Inside(cell) || At(cell) == null || !hit.Add(cell)) continue;
                 order.Add(cell);
                 string sp = At(cell).sp;
-                if (sp == null || sp == Sp.Used) continue;
+                if (sp == null || sp == Sp.Used || Veiled(cell)) continue;
                 fired++; Tally(sp == Sp.Col ? Sp.Row : sp);
                 var f = new Fx { sp = sp, x = cell.x, y = cell.y, c = At(cell).c }; fx.Add(f);
                 switch (sp)
@@ -200,12 +200,14 @@ namespace Keepers.Core
                 case Goal.Ice: return t.ice > 0;
                 case Goal.Shadow: return Dark(c);
                 case Goal.Rocks: return UnderRock(c.x, c.y);
+                case Goal.Ghosts: return t.ghost;
+                case Goal.Collect: return t.c == L.collect && !Veiled(c);
                 default: return false;
             }
         }
 
         /// <summary>Вредит каждый ход или по таймеру: котёл, Сердце древня, мина.</summary>
-        static bool Dangerous(Tile t) => t.pot > 0 || t.heart > 0 || t.mine > 0;
+        static bool Dangerous(Tile t) => t.pot > 0 || t.heart > 0 || t.mine > 0 || t.fade > 0;
 
         int CommonColor()
         {
@@ -217,7 +219,7 @@ namespace Keepers.Core
         /* ----- Есть ли ход ----- */
         public void SwapRaw(int x1, int y1, int x2, int y2) => (board[y1, x1], board[y2, x2]) = (board[y2, x2], board[y1, x1]);
 
-        bool CanMove(int x, int y) => Inside(x, y) && !shadow[y, x] && !Stuck(x, y);
+        bool CanMove(int x, int y) => Inside(x, y) && !shadow[y, x] && !veil[y, x] && !Stuck(x, y);
 
         public bool HasMove()
         {

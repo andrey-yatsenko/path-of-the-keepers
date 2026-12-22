@@ -12,7 +12,7 @@ namespace Keepers.Game
     sealed class HeroCard
     {
         public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, act, info, pillText, tag; public Image icon, tagBg;
-        public Image por, panel; public string who; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
+        public Image por, panel; public string who; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint, pair; // pair — вместе с уже сработавшим умением выйдет парный приём
         /// <summary>Звёзды открытых навыков своей строкой внизу карточки, чтобы не закрывали имя; skill — сколько их горит сейчас.</summary>
         public readonly Image[] stars = new Image[SkillStars]; public int skill = -1;
         public const int SkillStars = 3;
@@ -24,11 +24,11 @@ namespace Keepers.Game
             shown = Mathf.MoveTowards(shown, charge, dt * 1.6f); ring.fillAmount = shown;
             ring.color = Color.Lerp(color, hurt ? new Color(0.2f, 0.18f, 0.18f) : Color.white, hurt ? 0.7f : 0.15f);
             pulse = Mathf.Min(1, pulse + dt / 0.25f);
-            hint &= ready;
-            float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * (hint ? 9 : 5)) : 0;
+            hint &= ready; bool call = hint || pair;
+            float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * (call ? 9 : 5)) : 0;
             // Подсказка: карточка мигает заметно сильнее обычной готовности.
-            ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + (hint ? 0.12f : 0.03f) * beat);
-            glow.color = Vfx.Fade(hint ? Color.Lerp(color, Color.white, 0.35f) : color, hint ? 0.55f + 0.45f * beat : ready ? 0.45f + 0.35f * beat : 0.35f * (1 - pulse));
+            ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + (call ? 0.12f : 0.03f) * beat);
+            glow.color = Vfx.Fade(call ? Color.Lerp(color, Color.white, 0.35f) : color, call ? 0.55f + 0.45f * beat : ready ? 0.45f + 0.35f * beat : 0.35f * (1 - pulse));
             frame.color = new Color(1, 1, 1, ready ? 0.8f + 0.2f * beat : 0); info.color = Ink;
             pill.rectTransform.localScale = Vector3.one * (1 + 0.05f * beat);
         }
@@ -88,6 +88,7 @@ namespace Keepers.Game
                 bool here = Shows(b, i); h.card.gameObject.SetActive(here); if (!here) { h.ready = false; continue; }
                 bool hurt = b.Wounded(i, shownParty), was = h.ready; h.ready = !hurt && b.charge[i] >= need && b.status == "play";
                 if (h.ready && !was) ready();
+                h.pair = h.ready && b.PairWith(i) != null;
                 h.charge = Mathf.Clamp01((float)b.charge[i] / need);
                 Identity(b, i, h);
                 bool number = !h.ready && !hurt;
@@ -131,7 +132,7 @@ namespace Keepers.Game
         }
 
         /// <summary>Сила умения числом; у лечения и времени с плюсом.</summary>
-        static string Power(Battle b, int i) => (i == Hero.Jessica || i == Hero.Charles ? "+" : "×") + b.HeroPower(i);
+        static string Power(Battle b, int i) => (i == Hero.Jessica || i == Hero.Charles && b.Guest(i) == null ? "+" : "×") + b.HeroPower(i);
 
         static void Stars(HeroCard h, int skill)
         {

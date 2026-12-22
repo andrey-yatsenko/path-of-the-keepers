@@ -21,6 +21,7 @@ namespace Keepers.Core
         public List<List<SkillDef>> HeroSkills;
         public Dictionary<string, List<Level>> Tracks = new Dictionary<string, List<Level>>();
         public List<JoinDef> Joins; public List<GuestDef> Guests;
+        public List<PairDef> Pairs; public List<BossTrophyDef> BossTrophies;
         public JObject Raw;
 
         public static GameData FromJson(string json)
@@ -35,6 +36,8 @@ namespace Keepers.Core
                 Boosters = o["boosters"].ToObject<List<BoosterDef>>(),
                 Joins = o["joins"].ToObject<List<JoinDef>>(),
                 Guests = o["guests"].ToObject<List<GuestDef>>(),
+                Pairs = o["pairs"].ToObject<List<PairDef>>(),
+                BossTrophies = o["bossTrophies"].ToObject<List<BossTrophyDef>>(),
                 StartBoosters = o["startBoosters"].ToObject<Dictionary<string, int>>(),
                 Boons = o["boons"].ToObject<List<BoonDef>>(),
                 Chapters = o["chapters"]?.ToObject<List<ChapterDef>>() ?? new List<ChapterDef>(),
@@ -84,7 +87,14 @@ namespace Keepers.Core
     public sealed class BoosterDef { public string id, name, desc, after; public int? hero; }
     /// <summary>heroes — чьи умения нужны Дару: без них его не предлагаем.</summary>
     public sealed class BoonDef { public string id, name, desc; public int[] heroes = new int[0]; }
-    public sealed class ChapterDef { public string id, title; public int bossStars, allStarsEmbers; }
+    /// <summary>bg и tint — чужой фон боя и его оттенок, пока у главы нет своей картинки. map — оттенок карты.</summary>
+    public sealed class ChapterDef { public string id, title, bg, tint, map; public int bossStars, allStarsEmbers; }
+
+    /// <summary>Парный приём: умения heroes подряд в один ход. Открыт после главы after. n — его сила.</summary>
+    public sealed class PairDef { public string id, name, desc, after; public int[] heroes; public int n; }
+
+    /// <summary>Трофей с босса главы track. Носить можно один, n — сила его эффекта.</summary>
+    public sealed class BossTrophyDef { public string id, track, name, desc; public int n; }
 
     public sealed class SkillDef { public string name, desc; }
     public sealed class UpgradeDef { public string id, name, desc; public int max; }
@@ -113,6 +123,15 @@ namespace Keepers.Core
         public int rocks, rocksAt = 2, armor;   // камни, которые надо сбросить вниз: всего и сколько лежит на доске сразу
         public List<string> map;       // форма доски и помехи, расставленные руками ('#' — дыра)
         public int shadowOnStrike;
+        public int fog, fogOnStrike;   // туман: сколько клеток закрыто сразу и сколько закрывает удар врага
+        public int relight;            // темнота: через сколько ходов освещённая клетка снова гаснет. 0 — это туман, он не возвращается
+        public int ghosts, ghostsAt = 1; public bool ghostFog;   // призраки: всего, сколько на доске сразу, оставляют ли туман
+        public int caveEvery, caveDmg = 10;   // обвал: раз во сколько ходов и урон отряду
+        public int fadeEvery, fadeT = 4;      // пепел: раз во сколько ходов гаснет руна и сколько ходов её можно спасти
+        public int heat;               // жара: урон за ход, в котором не собрали Воду
+        public int collect, collectN;  // цвет рун и сколько их собрать
+        public string junk = Kind.Bone;   // чем выглядят обломки на этом уровне: bone, rubble, cinder
+        public bool mirror;            // босс-зеркало повторяет последнее умение героя
         public BigStrike big;
         public JObject teach;
         public JObject phase2;

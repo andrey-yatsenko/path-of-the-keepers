@@ -51,6 +51,42 @@ namespace Keepers.Game
             Window(Loc.T("ui.party.title"), Loc.T("ui.party.text", meta.embers), items, btn, go, keep: keep);
         }
 
+        /* ---------- Трофеи с боссов и парные приёмы ---------- */
+        static string TrophyIcon(BossTrophyDef trophy) => "Portraits/" + Db.D.Track(trophy.track).Last().art; // пока трофеи не нарисованы, их хозяева
+
+        static string Sentence(string text) => char.ToUpper(text[0]) + text.Substring(1);
+
+        /// <summary>Строки под навыками: трофеи и парные приёмы. Пока их нет, игрок о них не знает.</summary>
+        IEnumerable<Item> PartyExtras(Action back)
+        {
+            if (meta.Worn is BossTrophyDef worn) yield return new Item { icon = TrophyIcon(worn), title = Loc.T("ui.trophies"), desc = Loc.T("ui.trophies.now", worn.name) + "\n" + Sentence(worn.desc), fn = () => Trophies(back) };
+            if (OpenPairs.Any()) yield return new Item { icon = "Icons/paw", title = Loc.T("ui.pairs"), desc = Loc.T("ui.pairs.text"), fn = () => Pairs(back) };
+        }
+
+        /// <summary>Выбор трофея: отряд носит один.</summary>
+        void Trophies(Action back, bool keep = false)
+        {
+            var items = Db.D.BossTrophies.Where(meta.HasTrophy).Select(x => new Item
+            {
+                icon = TrophyIcon(x), title = x.name, desc = Sentence(x.desc) + (meta.Worn == x ? $"\n<color=#8fe08a>{Loc.T("ui.trophies.worn")}</color>" : ""), on = meta.Worn == x, color = meta.Worn == x ? Green : (Color?)null,
+                fn = () => { meta.Wear(x); SaveMeta(); sfx.Play("made"); Trophies(back, true); },
+            }).ToList();
+            Window(Loc.T("ui.trophies"), Loc.T("ui.trophies.text"), items, Loc.T("ui.back"), back, tapOut: true, keep: keep);
+        }
+
+        /// <summary>Приёмы, открытые отрядом.</summary>
+        IEnumerable<PairDef> OpenPairs => Db.D.Pairs.Where(p => meta.Done(p.after) && p.heroes.All(meta.HasHero));
+
+        void Pairs(Action back) =>
+            Window(Loc.T("ui.pairs"), Loc.T("ui.pairs.text"), OpenPairs.Select(p => new Item { icon = "Portraits/" + Db.D.Heroes[p.heroes[0]].art, title = p.name, desc = p.desc }).ToList(), Loc.T("ui.back"), back, tapOut: true);
+
+        /// <summary>Что отряд нашёл в этом бою: друга и трофей с босса.</summary>
+        IEnumerable<Item> Finds(Meta.WinInfo w)
+        {
+            if (w.found is int hero) yield return new Item { icon = "Portraits/" + Db.D.Heroes[hero].art, title = Db.D.Heroes[hero].name, desc = Loc.T("ui.found." + hero), color = Amber, on = true };
+            if (w.trophy is BossTrophyDef trophy) yield return new Item { icon = TrophyIcon(trophy), title = Loc.T("ui.win.trophy", trophy.name), desc = Sentence(trophy.desc), color = Amber, on = true };
+        }
+
         /// <summary>Сколько навыков можно купить прямо сейчас (по одному на героя).</summary>
         int Learnable() { int n = 0; foreach (int i in meta.Heroes) if (meta.SkillPrice(i) is int p && meta.embers >= p) n++; return n; }
 

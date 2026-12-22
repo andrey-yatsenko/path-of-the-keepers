@@ -105,11 +105,6 @@ namespace Keepers.Game
         }
 
         /* ---------- Карта пути ---------- */
-        // Одна картинка на все главы, пока нет своих: главы 2 и 3 отличаются оттенком.
-        static readonly (string id, Color tint)[] Zones =
-        {
-            ("chapter1", Color.white), ("chapter2", new Color(0.55f, 0.68f, 0.66f)), ("chapter3", new Color(0.6f, 0.5f, 0.76f)),
-        };
         /// <summary>Каменные круги на map_forest (доли картинки, y снизу): старт и 12 уровней. Источник — Bg/map_forest_nodes.json.</summary>
         static readonly Vector2[] Stones =
         {
@@ -137,7 +132,7 @@ namespace Keepers.Game
             foreach (var ch in shown)
             {
                 bool locked = !meta.ChapterOpen(ch.id); float y0 = y; int count = Meta.Count(ch.id); y += MapH;
-                var Z = Zones.FirstOrDefault(z => z.id == ch.id); if (Z.id == null) Z = Zones[0];
+                var tint = Ui.Hex(ch.map); // одна картинка на все главы, пока нет своих: они отличаются оттенком
                 for (int i = 0; i < count; i++)
                 {
                     // Уровней не 12 — раскладываем их по кругам равномерно, последний всегда на верхнем.
@@ -145,7 +140,7 @@ namespace Keepers.Game
                     nodes.Add(new Node { t = ch.id, i = i, L = Db.D.Track(ch.id)[i], locked = locked, p = Vector2.Lerp(Stone(lo, y0), Stone(lo + 1, y0), k - lo), size = boss ? 150 : Mathf.Lerp(156, 116, (Stones[lo].y - 0.17f) / 0.55f) });
                 }
                 var zone = At(Ui.Img("Zone", col, Color.white), new Vector2(540 + (0.5f - 0.525f) * MapW, y0 + MapH / 2), new Vector2(MapW, MapH + 4)); Art.Set(zone, "Bg/map_forest", null, new Color(0.12f, 0.24f, 0.16f));
-                zone.color = locked ? Z.tint * new Color(0.35f, 0.35f, 0.38f, 1) : Z.tint;
+                zone.color = locked ? tint * new Color(0.35f, 0.35f, 0.38f, 1) : tint;
                 banners.Add(() =>
                 {
                     // Стык глав прячется в тумане под табличкой.

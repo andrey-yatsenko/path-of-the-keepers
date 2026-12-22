@@ -63,7 +63,7 @@ namespace Keepers.Game
         {
             art = "Portraits/" + L.art; rage = false; hurt = 0;
             Art.Set(Face, art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
-            Shield.Show(L.goal); Bar.fill.color = L.goal != null ? ShieldFill : HpFill; Bar.lag.color = L.goal != null ? ShieldLag : HpLag;
+            Shield.Show(L); Bar.fill.color = L.goal != null ? ShieldFill : HpFill; Bar.lag.color = L.goal != null ? ShieldLag : HpLag;
             Face.rectTransform.localScale = Vector3.one; Face.color = Color.white;
             Ring.color = L.boss ? BossRing : Color.white;
             Bar.Reset(); Body.localRotation = Quaternion.identity;
@@ -155,13 +155,22 @@ namespace Keepers.Game
             Glow.color = new Color(1, stun ? 0.8f : 0.25f, stun ? 0.3f : 0.1f, Mathf.MoveTowards(Glow.color.a, danger ? (stun ? 0.75f : 0.55f) + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
         }
 
-        /// <summary>Цель уровня словами: камни, лёд, Тень. Пусто — обычный бой.</summary>
-        public static string GoalText(Battle b) =>
-            b.L.goal == null ? "" : b.L.goal == Goal.Rocks ? Loc.T("ui.goal.rocks", b.L.rocks) : Loc.T(b.L.goal == Goal.Ice ? "ui.goal.ice" : "ui.goal.shadow");
+        /// <summary>Цель уровня словами. Пусто — обычный бой.</summary>
+        public static string GoalText(Battle b)
+        {
+            var L = b.L;
+            switch (L.goal)
+            {
+                case null: return "";
+                case Goal.Rocks: return Loc.T("ui.goal.rocks", L.rocks);
+                case Goal.Ghosts: return Loc.T("ui.goal.ghosts", L.ghosts);
+                case Goal.Collect: return Loc.T("ui.goal.collect", L.collectN, $"<color=#{Elem.Hex(L.collect)}><b>{Elem.Name(L.collect)}</b></color>");
+                default: return Loc.T("ui.goal." + L.goal);
+            }
+        }
 
         public static string GoalLeftText(Battle b) => GoalLeftText(b, (int)b.GoalLeft());
 
-        static string GoalLeftText(Battle b, int left) =>
-            b.L.goal == Goal.Rocks ? Loc.T("ui.left.rocks", left) : Loc.T(b.L.goal == Goal.Ice ? "ui.left.ice" : "ui.left.shadow", left);
+        static string GoalLeftText(Battle b, int left) => Loc.T("ui.left." + b.L.goal, left);
     }
 }
