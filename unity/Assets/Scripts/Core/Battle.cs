@@ -88,7 +88,8 @@ namespace Keepers.Core
         public int HealAmt() => Sk(Hero.Jessica) >= 1 ? 40 : 30;
         /// <summary>Сколько клеток Тени снимает Джессика. На уровне «выжечь Тень» навык не решает всё одним нажатием.</summary>
         public int BurnN() => Sk(Hero.Jessica) < 3 ? 4 : L.goal == Goal.Shadow ? 6 : W * H;
-        public int StealN() => Sk(Hero.Charles) >= 1 ? 3 : 2;
+        /// <summary>На сколько ходов Чарльз задерживает врага. Шёпот Тени мешает ему по-разному.</summary>
+        public int StealN() => run.whisper >= WhisperCharlesLost ? 3 : run.whisper >= WhisperCharlesTired ? 1 : Sk(Hero.Charles) >= 1 ? 3 : 2;
 
         /// <summary>Множитель урона руны: слабость, стойкость, броня врага.</summary>
         public double Mult(int color)
@@ -109,6 +110,17 @@ namespace Keepers.Core
                 case Goal.Shadow: return ShadowCount();
                 default: return Math.Max(0, foeHp);
             }
+        }
+
+        /// <summary>У уровня своя цель: враг под щитом, руны и герои его не ранят, победить можно только целью.</summary>
+        public bool Shielded => L.goal != null;
+
+        /// <summary>Удар по врагу. Возвращает урон, который прошёл: под щитом — 0.</summary>
+        double HitFoe(double damage)
+        {
+            if (Shielded) return 0;
+            foeHp -= damage;
+            return damage;
         }
 
         public bool Done() => GoalLeft() <= 0;

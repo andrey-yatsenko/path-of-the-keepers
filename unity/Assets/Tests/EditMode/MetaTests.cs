@@ -126,6 +126,18 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void GoalLevelsAreWonOnlyByTheGoal()
+        {
+            foreach (var c in Db.D.Chapters) for (int i = 0; i < Meta.Count(c.id); i++)
+                {
+                    if (Db.D.Track(c.id)[i].goal == null) continue;
+                    var b = new Battle(m.StartLevel(c.id, i), null, new Rng(6)); double hp = b.foeHp;
+                    Bot.PlayBattle(b, true, false, r => { if (r != null) { Assert.IsEmpty(r.hits); Assert.IsTrue(r.steps.All(s => s.dmg == 0)); } });
+                    Assert.AreEqual(hp, b.foeHp, "враг под щитом не теряет здоровья"); Assert.AreEqual(b.status == "win", b.GoalLeft() <= 0);
+                }
+        }
+
+        [Test]
         public void ShadowBitesParty()
         {
             var b = new Battle(m.StartLevel("chapter1", 6), null, new Rng(4)); int bites = 0;

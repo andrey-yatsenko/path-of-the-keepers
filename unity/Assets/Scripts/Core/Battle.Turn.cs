@@ -217,8 +217,8 @@ namespace Keepers.Core
             if (shield > 0)
             {
                 shield--; strike.blocked = !mined;
-                strike.counter = CounterDmg(); foeHp -= strike.counter;
-                msgs.Add(Loc.T("msg.block", L.name, strike.counter));
+                strike.counter = HitFoe(CounterDmg());
+                msgs.Add(Shielded ? Loc.T("msg.block.only", L.name) : Loc.T("msg.block", L.name, strike.counter));
             }
             else if (L.dmg != 0)
             {

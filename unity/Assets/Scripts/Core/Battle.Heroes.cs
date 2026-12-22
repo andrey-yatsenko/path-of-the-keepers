@@ -14,7 +14,7 @@ namespace Keepers.Core
         public string HeroDesc(int hero)
         {
             string text = HeroBase(hero);
-            if (L.weak != hero) return text;
+            if (L.weak != hero || Shielded) return text;
             return text + ". " + (hero == Hero.Jeff ? Loc.T("hero.weak.jeff") : Loc.T("hero.weak.other", R.weakHeroHit));
         }
 
@@ -33,6 +33,22 @@ namespace Keepers.Core
             }
         }
 
+        /// <summary>Что герой делает прямо сейчас, одной короткой фразой: для плашки при нажатии.</summary>
+        public string HeroAct(int hero) => Loc.T("hero.act." + hero, HeroPower(hero));
+
+        /// <summary>Сила умения одним числом: стрелы, удары щита, спецруны, лечение, ходы.</summary>
+        public int HeroPower(int hero)
+        {
+            switch (hero)
+            {
+                case Hero.Jeff: return JeffN();
+                case Hero.Nick: return NickShield();
+                case Hero.Sem: return SemN();
+                case Hero.Jessica: return HealAmt();
+                default: return StealN();
+            }
+        }
+
         public ActionResult UseHero(int hero)
         {
             if (status != "play" || !L.heroes || Wounded(hero) || charge[hero] < Need(hero)) return null;
@@ -48,9 +64,9 @@ namespace Keepers.Core
                 case Hero.Charles: StealTime(result); break;
             }
             PhaseCheck(result.msgs);
-            if (L.weak == hero && hero != Hero.Jeff)
+            if (L.weak == hero && hero != Hero.Jeff && !Shielded)
             {
-                foeHp -= R.weakHeroHit; result.hits.Add(R.weakHeroHit);
+                HitFoe(R.weakHeroHit); result.hits.Add(R.weakHeroHit);
                 result.msgs.Add(Loc.T("msg.weakhero", D.Heroes[hero].name, R.weakHeroHit));
             }
             CheckEnd();
@@ -108,28 +124,27 @@ namespace Keepers.Core
             Heal(HealAmt());
             var lit = CellsWhere((t, c) => Dark(c)).Take(BurnN()).ToList();
             foreach (var c in lit) shadow[c.y, c.x] = false;
-            result.steps.Add(new Step { snap = TakeSnapshot() });
+            result.steps.Add(new Step { burned = lit, snap = TakeSnapshot() });
             result.msgs.Add(Loc.T("msg.jessica", lit.Count));
         }
 
         /// <summary>Чарльз крадёт время у врага и дарит свободный обмен. Чем громче Шёпот Тени, тем хуже ему это даётся.</summary>
         void StealTime(ActionResult result)
         {
-            free = true;
+            free = true; timer += StealN();
             if (run.whisper >= WhisperCharlesLost)
             {
-                timer += 3; AddShadow();
+                AddShadow();
                 result.steps.Add(new Step { snap = TakeSnapshot() });
                 result.msgs.Add(Loc.T("msg.charles.w7"));
             }
             else if (run.whisper >= WhisperCharlesTired)
             {
-                timer += 1; charge[Hero.Jessica] = Math.Max(0, charge[Hero.Jessica] - JsMath.Ceil(Need(Hero.Jessica) * 0.2));
+                charge[Hero.Jessica] = Math.Max(0, charge[Hero.Jessica] - JsMath.Ceil(Need(Hero.Jessica) * 0.2));
                 result.msgs.Add(Loc.T("msg.charles.w4"));
             }
             else
             {
-                timer += StealN();
                 if (Sk(Hero.Charles) >= 3) moves++;
                 result.msgs.Add(Loc.T("msg.charles", StealN()));
             }
@@ -144,7 +159,7 @@ namespace Keepers.Core
             relic = 0; Tally("relic");
             run.whisper = Math.Min(WhisperMax, run.whisper + 1);
             shadow = new bool[H, W];
-            foeHp -= R.relicDamage;
+            HitFoe(R.relicDamage);
             var result = new ActionResult { msgs = { Loc.T("msg.relic", R.relicDamage, run.whisper) }, hits = { R.relicDamage } };
             if (RelicSpent()) result.msgs.Add(Loc.T("msg.relic.spent"));
             PhaseCheck(result.msgs);
@@ -195,7 +210,7 @@ namespace Keepers.Core
             {
                 shadow[c.y, c.x] = false;
                 result.msgs.Add(Loc.T("msg.hammer"));
-                result.steps.Add(new Step { snap = TakeSnapshot() });
+                result.steps.Add(new Step { burned = new List<Cell> { c }, snap = TakeSnapshot() });
             }
             else
             {
