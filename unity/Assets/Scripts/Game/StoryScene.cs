@@ -14,7 +14,8 @@ namespace Keepers.Game
     /// </summary>
     sealed class StoryScene
     {
-        const float CastY = 0.56f, RowWidth = 1000, FaceSize = 330, Spread = FaceSize * 1.15f, Quiet = 0.78f, MoveTime = 0.3f, TapPause = 0.25f;
+        const float CastY = 0.53f, RowWidth = 1040, FaceSize = 420, Spread = FaceSize, Quiet = 0.78f, MoveTime = 0.3f, TapPause = 0.25f;
+        const int TextSize = 42;
         static readonly Color Dimmed = new Color(0.45f, 0.45f, 0.5f);
 
         sealed class Actor
@@ -33,10 +34,10 @@ namespace Keepers.Game
             var touch = Ui.Img("Touch", column.parent, Color.clear); touch.rectTransform.Place(0, 0, 1, 1); touch.transform.SetAsFirstSibling();
             Clickable(touch, Tap).transition = Selectable.Transition.None;
 
-            table = Ui.Kit("Table", column, "btn_wood_dark", 150).rectTransform; table.Place(0.03f, 0.13f, 0.97f, 0.39f);
-            name = Ui.Label("Name", table, "", 46, Gold).Shade(); name.Bold(); name.rectTransform.Place(0.08f, 0.74f, 0.92f, 0.93f);
-            speech = Ui.Label("Speech", table, "", 38, Cream); speech.rectTransform.Place(0.08f, 0.2f, 0.92f, 0.73f);
-            narration = Ui.Label("Narration", table, "", 38, Cream); narration.rectTransform.Place(0.08f, 0.2f, 0.92f, 0.92f);
+            table = Ui.Kit("Table", column, "btn_wood_dark", 150).rectTransform; table.Place(0.03f, 0.09f, 0.97f, 0.36f);
+            name = Ui.Label("Name", table, "", 60, Gold).Shade(); name.Bold(); name.rectTransform.Place(0.08f, 0.74f, 0.92f, 0.93f);
+            speech = Ui.Label("Speech", table, "", TextSize, Cream); speech.rectTransform.Place(0.08f, 0.2f, 0.92f, 0.73f);
+            narration = Ui.Label("Narration", table, "", TextSize, Cream); narration.rectTransform.Place(0.08f, 0.2f, 0.92f, 0.92f);
             var hint = Ui.Label("Hint", table, Loc.T("ui.tap.next"), 28, Soft); hint.rectTransform.Place(0.08f, 0.06f, 0.92f, 0.2f);
 
             var skip = Ui.Kit("Skip", column, "btn_wood", 84); skip.rectTransform.Place(0.66f, 0.925f, 0.97f, 0.97f); Clickable(skip, Finish);
@@ -74,7 +75,7 @@ namespace Keepers.Game
         {
             var actor = new Actor { who = who, face = Portrait(column, out var holder), holder = holder };
             Art.Set(actor.face, "Portraits/" + who, Ui.Circle, Gold);
-            actor.ring = Ui.Kit("Ring", holder, "portrait_ring"); actor.ring.rectTransform.Place(-0.13f, -0.13f, 1.13f, 1.13f);
+            actor.ring = Ui.Img("Ring", holder, Gold, Ui.Ring); actor.ring.rectTransform.Place(0, 0, 1, 1);
             Square(holder, 0.5f, CastY, FaceSize); holder.localScale = Vector3.zero;
             return actor;
         }
@@ -96,7 +97,7 @@ namespace Keepers.Game
                     float k = Ease.Out(t);
                     holder.anchoredPosition = Vector2.Lerp(from, to, k);
                     holder.localScale = Vector3.one * Mathf.LerpUnclamped(size0, size1, entering ? Ease.Back(t) : k);
-                    actor.face.color = actor.ring.color = Color.Lerp(tint0, tint1, k);
+                    actor.face.color = Color.Lerp(tint0, tint1, k); actor.ring.color = Gold * actor.face.color;
                 });
             }
         }
