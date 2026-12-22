@@ -89,6 +89,7 @@ namespace Keepers.Core
         public List<Cell> burned = new List<Cell>();    // клетки, где сгорела Тень
         public List<Cracked> cracked = new List<Cracked>();
         public List<Fx> fx = new List<Fx>();
+        public List<Battle.RunLine> runs = new List<Battle.RunLine>(); // собранные линии и квадраты
         public List<ElemFx> elemFx = new List<ElemFx>();
         public bool convert;
         public Snapshot snap;

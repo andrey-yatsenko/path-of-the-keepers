@@ -292,11 +292,12 @@ namespace Keepers.Game
             }
 
             int orbs = 0; var by = new int[5]; var from = Vector2.zero; var heart = PopCenter(st); int sparks = st.pop.Count > 14 ? 4 : 8;
-            float last = 0;
+            float last = 0; var waves = Waves(st); if (waves.Count > 0) wait = Mathf.Max(wait, SurgeSeen);
             foreach (int id in st.pop)
             {
                 if (!board.TryFind(id, out int x, out int y, out int c)) continue;
-                var at = CellPos(x, y); float fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
+                var at = CellPos(x, y); bool surge = waves.TryGetValue(new Cell(x, y), out float fuse);
+                if (surge) vfx.Surge(at, c, board.CellSize * 1.3f, SurgeLife, fuse); else fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
                 board.Pop(id, fuse); last = Mathf.Max(last, fuse);
                 vfx.After(fuse, () => { vfx.Puff(at, Color.white, board.CellSize * 0.9f, 0.16f); vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.9f); vfx.Burst(at, c, sparks, 1.15f); });
                 if (c < 0) continue;
@@ -305,9 +306,9 @@ namespace Keepers.Game
                 {
                     var h = heroes[c];
                     // Пока нет героя Звезды, её руны заряжают Реликвию.
-                    if (c == Rune.Star && !b.InParty(c) && b.L.relic) { vfx.Shot(at, vfx.At(relicIcon), Elem.Bright(c), 30, 0.42f, null, 0.05f + orbs * 0.02f, false); continue; }
+                    if (c == Rune.Star && !b.InParty(c) && b.L.relic) { vfx.Shot(at, vfx.At(relicIcon), Elem.Bright(c), 30, 0.42f, null, 0.05f + fuse + orbs * 0.02f, false); continue; }
                     if (!HeroRow.Shows(b, c)) continue;
-                    vfx.Shot(at, vfx.At(h.face), Elem.Bright(c), 30, 0.42f, () => h.Pulse(), 0.05f + orbs * 0.02f, false);
+                    vfx.Shot(at, vfx.At(h.face), Elem.Bright(c), 30, 0.42f, () => h.Pulse(), 0.05f + fuse + orbs * 0.02f, false);
                 }
             }
             int n = by.Sum();
@@ -327,6 +328,21 @@ namespace Keepers.Game
         }
 
         const float PopWave = 0.1f; // на столько последняя руна отстаёт от первой
+
+        const float SurgeStep = 0.085f, SurgeLife = 0.55f, SurgeSeen = 0.3f; // шаг волны от руны к руне, сколько она видна и сколько ждут падения
+
+        /// <summary>Волна по собранным фигурам: через сколько секунд она дойдёт до каждой клетки. Ряд бежит слева направо, столбец — снизу вверх.</summary>
+        static Dictionary<Cell, float> Waves(Step st)
+        {
+            var at = new Dictionary<Cell, float>();
+            foreach (var run in st.runs)
+                for (int i = 0; i < run.cells.Count; i++)
+                {
+                    float t = SurgeStep * (run.shape == Battle.Shape.Vertical ? run.cells.Count - 1 - i : i);
+                    if (!at.TryGetValue(run.cells[i], out float was) || t < was) at[run.cells[i]] = t;
+                }
+            return at;
+        }
 
         /// <summary>Середина взрыва: отсюда расходится волна.</summary>
         Vector2 PopCenter(Step st)

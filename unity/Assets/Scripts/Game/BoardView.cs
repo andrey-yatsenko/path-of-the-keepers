@@ -63,7 +63,8 @@ namespace Keepers.Game
             holes = Ui.Rect("Holes", top); holes.Place(0, 0, 1, 1);
             gash = Ui.Img("Gash", top, Color.white); gash.enabled = false;
             markFrame = Ui.Img("MarkFrame", top, new Color(1, 0.5f, 0.2f), Ui.Outline); markFrame.pixelsPerUnitMultiplier = 0.55f; markFrame.enabled = false;
-            aimFrame = Ui.Img("AimFrame", top, new Color(1, 0.8f, 0.3f), Ui.Outline); aimFrame.pixelsPerUnitMultiplier = 0.55f; aimFrame.enabled = false;
+            aimFrame = Ui.Img("AimFrame", top, new Color(1, 0.8f, 0.3f), Ui.Outline); aimFrame.pixelsPerUnitMultiplier = 0.35f;
+            Ui.Img("Fill", aimFrame.transform, new Color(1, 0.75f, 0.3f, 0.2f), Ui.Rounded).rectTransform.Place(0, 0, 1, 1); aimFrame.gameObject.SetActive(false);
             cursor = Ui.Img("Cursor", top, new Color(1, 0.85f, 0.4f), Ui.Outline); cursor.pixelsPerUnitMultiplier = 0.75f; cursor.enabled = false;
         }
 
@@ -275,7 +276,7 @@ namespace Keepers.Game
         public void Aim(Cell? c, int radius)
         {
             if (aimFrame == null) return;
-            aimFrame.enabled = c != null; if (!(c is Cell a)) return;
+            aimFrame.gameObject.SetActive(c != null); if (!(c is Cell a)) return;
             int x0 = Mathf.Max(0, a.x - radius), x1 = Mathf.Min(W, a.x + radius + 1), y0 = Mathf.Max(0, a.y - radius), y1 = Mathf.Min(H, a.y + radius + 1);
             var r = aimFrame.rectTransform; r.anchorMin = new Vector2((float)x0 / W, 1 - (float)y1 / H); r.anchorMax = new Vector2((float)x1 / W, 1 - (float)y0 / H); r.offsetMin = Vector2.one * -4; r.offsetMax = Vector2.one * 4;
         }
@@ -374,7 +375,7 @@ namespace Keepers.Game
                     Approach(veil[y, x], veilA[y, x], dt);
                 }
             TickGash(dt, now); TickBoulders(dt);
-            if (aimFrame.enabled) { var c = aimFrame.color; c.a = 0.7f + 0.3f * Mathf.Sin(now * 9); aimFrame.color = c; }
+            if (aimFrame.gameObject.activeSelf) { var c = aimFrame.color; c.a = 0.7f + 0.3f * Mathf.Sin(now * 9); aimFrame.color = c; }
             if (cursor.enabled) { var c = cursor.color; c.a = 0.75f + 0.25f * Mathf.Sin(now * 8); cursor.color = c; }
         }
 

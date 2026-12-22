@@ -297,6 +297,24 @@ namespace Keepers.Game
             }
         }
 
+        static readonly string[] Surges = { "Kit/Fx/vine", "Kit/Fx/spikes", null, "Kit/Fx/wave", "Kit/Fx/nova" }; // по стихиям; огонь горит языками
+
+        /// <summary>Волна стихии прошла через клетку: из неё вырастают побеги, каменные шипы, пламя, гребень воды или звёздная вспышка.</summary>
+        public void Surge(Vector2 at, int elem, float size, float life, float delay)
+        {
+            if (elem == Rune.Flame) { Flame(at, size, life, delay); return; }
+            if (elem < 0 || elem >= Surges.Length) return;
+            var im = Temp("Surge", Art.Get(Surges[elem]) ?? Ui.Glow, Color.clear, at, Vector2.one * size); var r = im.rectTransform; bool star = elem == Rune.Star, water = elem == Rune.Water;
+            Tween(im, life, t =>
+            {
+                float rise = t < 0.3f ? Ease.Out(t / 0.3f) * 1.12f : Mathf.Lerp(1.12f, 1, (t - 0.3f) * 4), fall = Mathf.Clamp01((t - 0.6f) / 0.4f), k = rise * (1 - 0.7f * fall * fall);
+                r.localScale = star ? Vector3.one * k : new Vector3(Mathf.Lerp(0.7f, 1, rise), k, 1);
+                r.localRotation = Quaternion.Euler(0, 0, star ? 110 * t : elem == Rune.Leaf ? 9 * Mathf.Sin(t * 12) : 0);
+                r.anchoredPosition = at + new Vector2(water ? size * 0.35f * (t - 0.3f) : 0, star ? 0 : (k - 1) * size * 0.42f); // растёт от низа клетки
+                im.color = Fade(Color.white, 1 - fall);
+            }, () => Give(spareFlat, im), delay);
+        }
+
         public void Ember(Vector2 at, float spread) =>
             Emit(Ui.Spark, Color.Lerp(new Color(1, 0.45f, 0.1f), new Color(1, 0.9f, 0.4f), Random.value), at + Random.insideUnitCircle * spread, new Vector2(Random.Range(-70f, 70f), Random.Range(160f, 380f)), Random.Range(14f, 30f), Random.Range(0.35f, 0.7f), -80, 1);
 

@@ -13,6 +13,8 @@ namespace Keepers.Core
             public List<Cell> cells;
             public List<Cell> matched = new List<Cell>();
             public List<Special> specials = new List<Special>();
+            /// <summary>Собранные фигуры: по ним на экране бежит волна.</summary>
+            public List<RunLine> runs = new List<RunLine>();
             /// <summary>Клетки, в которые попал Джеф.</summary>
             public List<Cell> arrows = new List<Cell>();
             /// <summary>Молот: помеха в клетке удара ломается сразу целиком, сколько бы слоёв ни было.</summary>
@@ -38,7 +40,7 @@ namespace Keepers.Core
             var runs = FindRuns();
             if (runs.Count == 0) return null;
             var cells = runs.SelectMany(r => r.cells).ToList();
-            return new Blast { cells = cells, matched = cells, specials = PlanSpecials(runs, prefer) };
+            return new Blast { cells = cells, matched = cells, specials = PlanSpecials(runs, prefer), runs = runs };
         }
 
         /// <summary>Один шаг каскада: собирает урон и трещины, затем меняет доску.</summary>
@@ -93,7 +95,7 @@ namespace Keepers.Core
                 {
                     pop = popped.Where(id => !survivors.Contains(id)).Concat(broken).ToList(),
                     dmg = damage, wk = weakDamage, cascade = number, cracked = cracked, fx = b.fx, elemFx = elemFx,
-                    dropped = dropped, burned = burned, snap = b.TakeSnapshot(spawn, made),
+                    dropped = dropped, burned = burned, snap = b.TakeSnapshot(spawn, made), runs = blast.runs,
                 };
                 b.fx = new List<Fx>();
                 return step;
