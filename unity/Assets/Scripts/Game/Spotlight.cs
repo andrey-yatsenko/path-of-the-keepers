@@ -23,7 +23,7 @@ namespace Keepers.Game
 
         public Spotlight(Transform parent)
         {
-            var back = Ui.Img("Spotlight", parent, Color.clear); root = back.rectTransform; root.Place(0, 0, 1, 1);
+            var back = Ui.Img("Spotlight", parent, Color.clear).Alone(true); root = back.rectTransform; root.Place(0, 0, 1, 1);
             Clickable(back, Close).transition = Selectable.Transition.None;
             for (int i = 0; i < shades.Length; i++) shades[i] = Ui.Img("Shade" + i, root, Dark);
             frame = Ui.Img("Frame", root, Gold, Ui.Outline); frame.pixelsPerUnitMultiplier = 0.55f;

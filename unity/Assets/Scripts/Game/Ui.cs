@@ -93,6 +93,18 @@ namespace Keepers.Game
             return (RectTransform)go.transform;
         }
 
+        /// <summary>
+        /// Свой холст внутри общего. Когда на холсте что-то шевельнулось, Unity заново собирает его весь,
+        /// поэтому то, что движется каждый кадр, живёт отдельно от неподвижного. Порядок рисования не меняется.
+        /// </summary>
+        /// <param name="touch">Внутри есть что нажимать.</param>
+        public static T Alone<T>(this T c, bool touch = false) where T : Component
+        {
+            c.gameObject.AddComponent<Canvas>();
+            if (touch) c.gameObject.AddComponent<GraphicRaycaster>();
+            return c;
+        }
+
         /// <summary>Привязка к доле родителя: (x0,y0)–(x1,y1) от 0 до 1, низ-лево = 0.</summary>
         public static RectTransform Place(this RectTransform r, float x0, float y0, float x1, float y1)
         {

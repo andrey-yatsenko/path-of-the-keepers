@@ -25,7 +25,7 @@ namespace Keepers.Game
 
         void BuildModal(Transform parent)
         {
-            modalDim = Ui.Img("Window", parent, new Color(0.01f, 0.03f, 0.02f, 0.8f)); modalDim.rectTransform.Place(0, 0, 1, 1);
+            modalDim = Ui.Img("Window", parent, new Color(0.01f, 0.03f, 0.02f, 0.8f)); modalDim.Alone(true); modalDim.rectTransform.Place(0, 0, 1, 1);
             Clickable(modalDim, () => modalOut?.Invoke());
             modalDim.GetComponent<Button>().transition = Selectable.Transition.None;
             modalDim.gameObject.SetActive(false);
@@ -157,7 +157,7 @@ namespace Keepers.Game
         void Bark(int who, string text)
         {
             if (string.IsNullOrEmpty(text) || Overlay || (who >= 0 && !b.InParty(who))) return;
-            var im = Ui.Img("Bark", root, Color.clear); var bub = Ui.Kit("Bubble", im.transform, "speech_bubble"); bub.rectTransform.Place(0, 0, 1, 1); bub.rectTransform.offsetMin = new Vector2(-6, -26); bub.rectTransform.offsetMax = new Vector2(6, 6);
+            var im = Ui.Img("Bark", root, Color.clear).Alone(); var bub = Ui.Kit("Bubble", im.transform, "speech_bubble"); bub.rectTransform.Place(0, 0, 1, 1); bub.rectTransform.offsetMin = new Vector2(-6, -26); bub.rectTransform.offsetMax = new Vector2(6, 6);
             if (who < 0) { bub.rectTransform.offsetMin = new Vector2(-6, -6); bub.rectTransform.offsetMax = new Vector2(6, 26); bub.rectTransform.localScale = new Vector3(1, -1, 1); } // враг сверху: хвостик вверх
             var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
             var t = Para(r, text, 32, new Color(0.13f, 0.1f, 0.05f), TextAnchor.MiddleCenter); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(20, 10); t.rectTransform.offsetMax = new Vector2(-20, -10);

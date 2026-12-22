@@ -15,17 +15,21 @@ namespace Keepers.Game
         RectTransform screens, screenSafe; string screen = ""; // "", title, map
         bool Overlay => screen != "" || ModalOpen || spotlight.Open;
         readonly List<(Text star, Text life, Image heart, Text copper, Text gold)> bars = new List<(Text, Text, Image, Text, Text)>();
-        string mapAt; float autoAt; Action autoGo; float metaTick;
+        MapZones zones; string mapAt; float autoAt; Action autoGo; float metaTick;
 
-        void ClearScreen()
+        /// <summary>Закрывает экран и возвращает бой под ним.</summary>
+        void ClearScreen() { DropScreen(); battle.gameObject.SetActive(true); }
+
+        void DropScreen()
         {
             foreach (Transform c in screens) { c.gameObject.SetActive(false); Destroy(c.gameObject); }
-            bars.Clear(); screen = ""; autoGo = null; screens.gameObject.SetActive(false);
+            bars.Clear(); screen = ""; autoGo = null; zones = null; screens.gameObject.SetActive(false);
         }
 
         RectTransform OpenScreen(string name)
         {
-            ClearScreen(); CloseModal(); screen = name; screens.gameObject.SetActive(true);
+            DropScreen(); CloseModal(); screen = name; screens.gameObject.SetActive(true);
+            battle.gameObject.SetActive(false); // боя под экраном не видно, рисовать его незачем
             var back = Ui.Img("Block", screens, new Color(0.03f, 0.07f, 0.055f)); back.rectTransform.Place(0, 0, 1, 1); back.raycastTarget = true;
             return screens;
         }
@@ -117,11 +121,12 @@ namespace Keepers.Game
         {
             OpenScreen("map");
             var view = Ui.Img("View", screens, Color.clear); view.rectTransform.Place(0, 0, 1, 1); view.raycastTarget = true; view.gameObject.AddComponent<RectMask2D>();
-            var body = Ui.Rect("Body", view.transform); body.anchorMin = Vector2.zero; body.anchorMax = new Vector2(1, 0); body.pivot = new Vector2(0.5f, 0);
+            var body = Ui.Rect("Body", view.transform).Alone(true); body.anchorMin = Vector2.zero; body.anchorMax = new Vector2(1, 0); body.pivot = new Vector2(0.5f, 0);
             var scroll = view.gameObject.AddComponent<ScrollRect>(); scroll.viewport = view.rectTransform; scroll.content = body; scroll.horizontal = false; scroll.scrollSensitivity = 60; scroll.movementType = ScrollRect.MovementType.Clamped;
             var col = Ui.Rect("Center", body); col.anchorMin = new Vector2(0.5f, 0); col.anchorMax = new Vector2(0.5f, 0); col.pivot = Vector2.zero; col.anchoredPosition = new Vector2(-540, 0); col.sizeDelta = new Vector2(1080, 0);
             T At<T>(T c, Vector2 p, Vector2 size) where T : Component { var r = (RectTransform)c.transform; r.anchorMin = r.anchorMax = Vector2.zero; r.pivot = Vector2.one / 2; r.sizeDelta = size; r.anchoredPosition = p; return c; }
 
+            float vh = ((RectTransform)canvas.transform).rect.height; zones = new MapZones(body, vh);
             // Главы снизу вверх; закрытую показываем одну, как заманку.
             var shown = Db.D.Chapters.Where(c => meta.ChapterOpen(c.id)).ToList(); if (shown.Count < Db.D.Chapters.Count) shown.Add(Db.D.Chapters[shown.Count]);
             var nodes = new List<Node>(); float y = 0; var home = Vector2.zero; var banners = new List<Action>();
@@ -134,8 +139,7 @@ namespace Keepers.Game
                     var p = trail.Level(i, count); bool boss = Db.D.Track(ch.id)[i].boss == true;
                     nodes.Add(new Node { t = ch.id, i = i, L = Db.D.Track(ch.id)[i], locked = locked, p = p, size = boss ? 150 : Mathf.Lerp(156, 116, ((p.y - y0) / MapH - 0.17f) / 0.55f) });
                 }
-                var zone = At(Ui.Img("Zone", col, Color.white), OnMap(Vector2.one / 2, y0), new Vector2(MapW, MapH + 4)); Art.Set(zone, "Bg/map_" + ch.id, null, new Color(0.12f, 0.24f, 0.16f));
-                if (locked) zone.color *= new Color(0.35f, 0.35f, 0.38f, 1);
+                var zone = At(Ui.Img("Zone", col, Color.white), OnMap(Vector2.one / 2, y0), new Vector2(MapW, MapH + 4)); zones.Add(zone, ch.id, locked ? new Color(0.35f, 0.35f, 0.38f) : Color.white, y0, MapH);
                 banners.Add(() =>
                 {
                     // Стык глав прячется в тумане под табличкой.
@@ -159,7 +163,7 @@ namespace Keepers.Game
                 bool boss = nd.L.boss == true, open = !nd.locked && meta.LevelOpen(nd.t, nd.i), gate = boss && open && !meta.BossOpen(nd.t), isCur = nd.t == cur.t && nd.i == cur.i;
                 int st = nd.locked ? 0 : meta.StarsAt(nd.t, nd.i); float size = nd.size;
                 if (isCur) here = nd; if (nd.t + ":" + nd.i == mapAt) from = nd;
-                if (isCur && !allDone) { var gl = At(Ui.Img("Glow", col, Gold, Ui.Glow), nd.p, Vector2.one * size * 2.1f); vfx.Tween(gl, 600, t => gl.color = Vfx.Fade(Gold, 0.45f + 0.25f * Mathf.Sin(Time.time * 4))); }
+                if (isCur && !allDone) { var gl = At(Ui.Img("Glow", col, Gold, Ui.Glow).Alone(), nd.p, Vector2.one * size * 2.1f); vfx.Tween(gl, 600, t => gl.color = Vfx.Fade(Gold, 0.45f + 0.25f * Mathf.Sin(Time.time * 4))); }
                 // Невидимый круг ловит касание, картинка внутри может быть шире: флаг, лавры, корона.
                 var im = At(Ui.Img("Node", col, Color.clear), nd.p, Vector2.one * size);
                 string kit = gate ? "boss_gate" : boss ? "boss_node" : !open ? "node_locked" : isCur && !allDone ? "node_current" : st > 0 ? "node_done" : "node_open";
@@ -181,12 +185,12 @@ namespace Keepers.Game
             var ft = Ui.Label("T", sign.transform, Loc.T("ui.map.fog"), 36, Cream); ft.rectTransform.Place(0, 0, 1, 1); ft.Inside();
 
             // Отряд стоит у текущего узла; после победы идёт к нему от прошлого.
-            var tok = At(Ui.Img("Token", col, Color.clear), Vector2.zero, Vector2.one * 108); var tf = Portrait(tok.transform, out var th); th.Place(0, 0, 1, 1); Art.Set(tf, "Portraits/" + Db.D.Heroes[0].art, Ui.Circle, Gold);
+            var tok = At(Ui.Img("Token", col, Color.clear).Alone(), Vector2.zero, Vector2.one * 108); var tf = Portrait(tok.transform, out var th); th.Place(0, 0, 1, 1); Art.Set(tf, "Portraits/" + Db.D.Heroes[0].art, Ui.Circle, Gold);
             var tr = Ui.Img("Ring", th, Gold); Art.Set(tr, "UI/token_ring", Ui.Ring, Gold); tr.color = Gold; tr.rectTransform.Place(-0.04f, -0.04f, 1.04f, 1.04f);
             var up = new Vector2(0, here.size / 2 + 52); void Put(Vector2 p) { tok.rectTransform.anchoredPosition = p + up; }
-            float vh = ((RectTransform)canvas.transform).rect.height; float ScrollOf(Vector2 p) => -Mathf.Clamp(p.y - vh * 0.42f, 0, Mathf.Max(0, height - vh));
-            bool move = walk && from != null && from != here; Put(move ? from.p : here.p); body.anchoredPosition = new Vector2(0, ScrollOf(move ? from.p : here.p));
-            if (move) { float s0 = body.anchoredPosition.y, s1 = ScrollOf(here.p); vfx.Tween(tok, 1.1f, t => { float k = Ease.InOut(t); Put(Curve(from.p, here.p, k) + Vector2.up * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 4)) * 26); if (autoGo != null || go == null) body.anchoredPosition = new Vector2(0, Mathf.Lerp(s0, s1, k)); }, () => sfx.Play("ready", 0.8f), 0.35f); }
+            float ScrollOf(Vector2 p) => -Mathf.Clamp(p.y - vh * 0.42f, 0, Mathf.Max(0, height - vh));
+            bool move = walk && from != null && from != here; Put(move ? from.p : here.p); body.anchoredPosition = new Vector2(0, ScrollOf(move ? from.p : here.p)); zones.Tick();
+            if (move) { Pace.Move(2); float s0 = body.anchoredPosition.y, s1 = ScrollOf(here.p); vfx.Tween(tok, 1.1f, t => { float k = Ease.InOut(t); Put(Curve(from.p, here.p, k) + Vector2.up * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 4)) * 26); if (autoGo != null || go == null) body.anchoredPosition = new Vector2(0, Mathf.Lerp(s0, s1, k)); }, () => sfx.Play("ready", 0.8f), 0.35f); }
             else { var basePos = here.p; vfx.Tween(tok, 600, t => Put(basePos + Vector2.up * Mathf.Abs(Mathf.Sin(Time.time * 2.4f)) * 12)); }
             mapAt = here.t + ":" + here.i;
 
@@ -199,6 +203,7 @@ namespace Keepers.Game
 
         void TickScreens()
         {
+            zones?.Tick(); if (screen == "map" && autoGo != null) Pace.Move(); // отряд идёт по тропе
             if (autoGo != null)
             {
                 if (Input.GetMouseButtonDown(0) || Input.mouseScrollDelta.y != 0 || ModalOpen) autoGo = null;

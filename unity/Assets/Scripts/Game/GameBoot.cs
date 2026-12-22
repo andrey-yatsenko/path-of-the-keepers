@@ -20,7 +20,7 @@ namespace Keepers.Game
             Time.timeScale = AnimSpeed;
             LoadTexts();
 #if !UNITY_WEBGL || UNITY_EDITOR
-            Application.targetFrameRate = 60; // в браузере частоту задаёт сама страница
+            new GameObject("Pace", typeof(Pace)); // в браузере частоту задаёт сама страница
 #endif
             if (Object.FindAnyObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));

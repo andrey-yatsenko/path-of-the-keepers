@@ -38,7 +38,7 @@ namespace Keepers.Game
             half = low = false; hintTurn = -99; foreach (var h in heroes) h.hint = false;
             var L = b.L; PickTheme();
             var place = run.track != null ? Meta.Info(run.track) : Db.D.Chapters[run.level % Db.D.Chapters.Count];
-            Art.Set(bg, "Bg/" + place.id + "_art", null, new Color(0.07f, 0.12f, 0.09f));
+            Backdrop("Bg/" + place.id + "_art");
             title.text = $"{run.level + 1}/{Meta.Count(run.track)}"; // глава видна на карте, здесь только номер уровня
             foe.Show(L);
             shownHp = b.foeHp; shownParty = b.party; shownLeft = GoalCount();
@@ -49,6 +49,18 @@ namespace Keepers.Game
             if (mode == BoardView.Move.Fall) for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
             StartCoroutine(Intro(board.Show(s, mode)));
             Hud();
+        }
+
+        string backdrop;
+
+        /// <summary>Фон главы. Фон прошлой главы, её карты и титул больше не нужны: освобождаем память.</summary>
+        void Backdrop(string art)
+        {
+            if (art == backdrop) return;
+            bool moved = backdrop != null; if (moved) Art.Forget(backdrop);
+            backdrop = art; Art.Set(bg, art, null, new Color(0.07f, 0.12f, 0.09f));
+            if (!moved) return;
+            Art.Forget("Bg/title_village"); vfx.After(0.01f, Art.Sweep); // экран карты Unity удалит в конце кадра
         }
 
         IEnumerator Intro(float wait) { busy = true; yield return new WaitForSeconds(wait); busy = false; Hud(); AnnounceSkills(); }
@@ -564,6 +576,7 @@ namespace Keepers.Game
         void Update()
         {
             FitSafeArea(); TickScreens(); music.Play(Theme());
+            if (busy || toasting) Pace.Move(0.5f);
             if (b == null || screen != "") return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time;
             foe.Tick(b, dt, now); partyBar.Tick(dt); boostRow.RelicBar.Tick(dt);

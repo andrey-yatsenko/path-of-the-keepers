@@ -11,7 +11,7 @@ namespace Keepers.Game
     /// <summary>Интерфейс боя: раскладка, полоски, карточки героев. Собирается из кода, чтобы жить в git текстом.</summary>
     public sealed partial class BattleView
     {
-        Canvas canvas; RectTransform safe, root, topCol, boardFrame, noteLayer; Rect lastSafe;
+        Canvas canvas; RectTransform battle, safe, root, topCol, boardFrame, noteLayer; Rect lastSafe;
         Image bg;
         Text title, movesText, partyText, shieldText, copperText, goldText;
         Bar partyBar; Spotlight spotlight;
@@ -149,17 +149,18 @@ namespace Keepers.Game
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1080, 1920); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
-            var back = Ui.Img("Back", go.transform, new Color(0.03f, 0.06f, 0.045f)); back.rectTransform.Place(0, 0, 1, 1);
-            bg = Ui.Img("Bg", go.transform, Color.white); bg.rectTransform.Place(0, 0, 1, 1);
+            battle = Ui.Rect("Battle", go.transform); battle.Place(0, 0, 1, 1);
+            var back = Ui.Img("Back", battle, new Color(0.03f, 0.06f, 0.045f)); back.rectTransform.Place(0, 0, 1, 1);
+            bg = Ui.Img("Bg", battle, Color.white); bg.rectTransform.Place(0, 0, 1, 1);
             var bf = bg.gameObject.AddComponent<AspectRatioFitter>(); bf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; bf.aspectRatio = 1080f / 1920;
-            var dim = Ui.Img("Dim", go.transform, new Color(0.02f, 0.05f, 0.035f, 0.35f)); dim.rectTransform.Place(0, 0, 1, 1);
+            var dim = Ui.Img("Dim", battle, new Color(0.02f, 0.05f, 0.035f, 0.35f)); dim.rectTransform.Place(0, 0, 1, 1);
 
             // Верх темнее: луна с фона не просвечивает между панелями.
-            var shade = Ui.Img("TopShade", go.transform, new Color(0.03f, 0.05f, 0.04f, 0.5f), Ui.FadeUp); shade.rectTransform.Place(0, 0.62f, 1, 0.8f); shade.rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
-            var topFill = Ui.Img("TopFill", go.transform, new Color(0.03f, 0.05f, 0.04f, 0.5f)); topFill.rectTransform.Place(0, 0.8f, 1, 1);
+            var shade = Ui.Img("TopShade", battle, new Color(0.03f, 0.05f, 0.04f, 0.5f), Ui.FadeUp); shade.rectTransform.Place(0, 0.62f, 1, 0.8f); shade.rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
+            var topFill = Ui.Img("TopFill", battle, new Color(0.03f, 0.05f, 0.04f, 0.5f)); topFill.rectTransform.Place(0, 0.8f, 1, 1);
 
             // Портретная колонка 9:16 внутри безопасной зоны экрана.
-            safe = Ui.Rect("Safe", go.transform); safe.Place(0, 0, 1, 1);
+            safe = Ui.Rect("Safe", battle); safe.Place(0, 0, 1, 1);
             root = Ui.Rect("Column", safe); root.anchorMin = new Vector2(0.5f, 0); root.anchorMax = new Vector2(0.5f, 1); root.sizeDelta = new Vector2(1080, 0);
             topCol = Ui.Rect("Top", root); topCol.anchorMin = new Vector2(0, 1); topCol.anchorMax = Vector2.one; topCol.pivot = new Vector2(0.5f, 1); topCol.sizeDelta = new Vector2(0, 1920);
 
@@ -168,14 +169,14 @@ namespace Keepers.Game
             BuildParty(); BuildBoard();
             heroRow = new HeroRow(root, UseHero);
             boostRow = new BoostRow(root, UseRelic, UseBooster);
-            noteLayer = Ui.Rect("Notes", root); noteLayer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false; // заметка не мешает нажимать героев и бустеры
+            noteLayer = Ui.Rect("Notes", root).Alone(); noteLayer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false; // заметка не мешает нажимать героев и бустеры
 
-            screens = Ui.Rect("Screens", go.transform); screens.Place(0, 0, 1, 1); screens.gameObject.SetActive(false);
+            screens = Ui.Rect("Screens", go.transform).Alone(true); screens.Place(0, 0, 1, 1); screens.gameObject.SetActive(false);
             BuildModal(go.transform); spotlight = new Spotlight(go.transform);
             // Слой эффектов выше всего: искры и звёзды видны и поверх окна итога.
-            var fx = Ui.Rect("Vfx", go.transform); fx.Place(0, 0, 1, 1); vfx = fx.gameObject.AddComponent<Vfx>();
+            var fx = Ui.Rect("Vfx", go.transform).Alone(); fx.Place(0, 0, 1, 1); vfx = fx.gameObject.AddComponent<Vfx>();
             board.onMade = (x, y, c) => { sfx.Play("forge"); vfx.Gather(CellPos(x, y), Color.Lerp(Elem.Bright(c), Gold, 0.5f), 12, board.CellSize * 1.4f); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };
-            toastLayer = Ui.Rect("Toasts", go.transform); toastLayer.Place(0, 0, 1, 1);
+            toastLayer = Ui.Rect("Toasts", go.transform).Alone(); toastLayer.Place(0, 0, 1, 1);
             FitSafeArea(); Canvas.ForceUpdateCanvases();
         }
 
@@ -215,7 +216,7 @@ namespace Keepers.Game
         void BuildBoard()
         {
             const int W = 7, H = 8; const float cell = 118;
-            var fr = Ui.Kit("BoardFrame", root, "board"); fr.pixelsPerUnitMultiplier = 0.95f; boardFrame = fr.rectTransform;
+            var fr = Ui.Kit("BoardFrame", root, "board").Alone(true); fr.pixelsPerUnitMultiplier = 0.95f; boardFrame = fr.rectTransform;
             boardFrame.anchorMin = boardFrame.anchorMax = new Vector2(0.5f, 0.5f); boardFrame.sizeDelta = new Vector2(W * cell + 40, H * cell + 40); // размер и место задаёт Arrange
             var inner = Ui.Img("Inner", fr.transform, new Color(0.09f, 0.055f, 0.03f), Ui.Rounded); inner.rectTransform.Place(0, 0, 1, 1); inner.rectTransform.offsetMin = Vector2.one * 17; inner.rectTransform.offsetMax = Vector2.one * -17;
             var r = Ui.Rect("Board", inner.transform); r.Place(0, 0, 1, 1); r.offsetMin = Vector2.one * 3; r.offsetMax = Vector2.one * -3;

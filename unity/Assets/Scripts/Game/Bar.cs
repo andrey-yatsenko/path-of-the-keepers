@@ -6,7 +6,7 @@ namespace Keepers.Game
     /// <summary>Полоска: значение едет плавно, светлый «хвост» догоняет позже и показывает размер удара.</summary>
     sealed class Bar
     {
-        public Image root, fill, lag; public float target, v, tail, hold; bool fresh = true;
+        public Image root, fill, lag; public float target, v, tail, hold; bool fresh = true; float fillAt = -1, lagAt = -1;
         public Bar(string name, Transform parent, Color c, Color lagColor, float h)
         {
             root = Ui.Kit(name, parent, "btn_wood_dark", h);
@@ -26,8 +26,12 @@ namespace Keepers.Game
             v = Mathf.Lerp(v, target, 1 - Mathf.Exp(-14 * dt)); if (Mathf.Abs(v - target) < 0.0005f) v = target;
             if ((hold -= dt) <= 0) tail = Mathf.MoveTowards(tail, v, dt * 0.7f);
             if (tail < v) tail = v;
-            One(fill, v); One(lag, tail);
+            One(fill, v, ref fillAt); One(lag, tail, ref lagAt);
         }
-        static void One(Image im, float k) { im.enabled = k > 0.004f; im.rectTransform.Place(0, 0, k, 1); for (int i = 0; i < im.transform.childCount; i++) im.transform.GetChild(i).gameObject.SetActive(k > 0.004f); }
+        static void One(Image im, float k, ref float at)
+        {
+            if (k == at) return; // стоячая полоска не заставляет Unity пересобирать холст
+            at = k; im.enabled = k > 0.004f; im.rectTransform.Place(0, 0, k, 1); for (int i = 0; i < im.transform.childCount; i++) im.transform.GetChild(i).gameObject.SetActive(k > 0.004f);
+        }
     }
 }

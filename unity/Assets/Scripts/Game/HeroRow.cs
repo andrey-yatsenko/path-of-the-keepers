@@ -48,7 +48,7 @@ namespace Keepers.Game
 
         public HeroRow(Transform parent, Action<int> use)
         {
-            Root = Ui.Rect("Heroes", parent);
+            Root = Ui.Rect("Heroes", parent).Alone(true);
             for (int i = 0; i < Hero.Count; i++) Cards.Add(Card(i, use));
         }
 

@@ -26,7 +26,7 @@ namespace Keepers.Game
 
         public BoostRow(Transform parent, Action useRelic, Action<string> useBoost)
         {
-            Root = Ui.Rect("Boosts", parent);
+            Root = Ui.Rect("Boosts", parent).Alone(true);
             var relic = Ui.Kit("Relic", Root, "btn_wood", 100); relic.rectTransform.Place(0, 0, RelicW - 0.006f, 1); RelicButton = Clickable(relic, useRelic);
             RelicGlow = Ui.Img("Glow", relic.transform, Color.clear, Ui.Glow); RelicGlow.rectTransform.Place(-0.1f, -0.5f, 1.1f, 1.5f);
             // На картинке под камнем нарисована своя полоска: показываем только камень.
