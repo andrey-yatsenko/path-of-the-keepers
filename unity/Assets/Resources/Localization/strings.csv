@@ -180,7 +180,6 @@ ui.map.home;Haven: the corgi village;Убежище: деревня корги;�
 ui.map.locked;Opens after the boss of chapter {0};Откроется после босса главы {0};Відкриється після боса розділу {0};
 ui.map.stars;Stars: {0} of {1};Звёзд: {0} из {1};Зірок: {0} із {1};
 ui.map.done;Complete · stars: {0} of {1};Пройдена · звёзд: {0} из {1};Пройдено · зірок: {0} із {1};
-ui.map.new;new;новое;нове;
 ui.map.fog;The path ahead is hidden in fog…;Дальше тропа скрыта туманом…;Далі стежка схована туманом…;
 ui.tomap;To the map;К карте;До карти;
 ui.tomap.hint;Leaving a started battle costs 1 life if you begin another;Если начать другой бой, за этот спишется 1 жизнь;Якщо почати інший бій, за цей буде списано 1 життя;
