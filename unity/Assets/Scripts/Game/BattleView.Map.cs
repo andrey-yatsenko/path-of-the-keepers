@@ -53,7 +53,7 @@ namespace Keepers.Game
                 var im = Ui.Img("I", p.transform, Cream); Art.Set(im, "Icons/" + icon, Ui.Gear, Cream); Square(im.rectTransform, 0.5f, 0.5f, 46);
             }
             float x = back != null ? 0.12f : 0.02f; if (back != null) Icon("back", 0.02f, 0.11f, back);
-            float w = 0.875f - x; float[] cut = { 0, 0.2f, 0.47f, 0.735f, 1 }; float X(int i) => x + w * cut[i];
+            float w = 0.875f - x; float[] cut = { 0, 0.235f, 0.49f, 0.745f, 1 }; float X(int i) => x + w * cut[i];
             var s = Chip("star_on", X(0), X(1) - 0.01f, null); var l = Chip("life", X(1), X(2) - 0.01f, LivesInfo); var c = Chip("copper", X(2), X(3) - 0.01f, () => Shop()); var g = Chip("gold", X(3), X(4) - 0.01f, () => Shop());
             Icon("gear", 0.885f, 0.98f, Settings);
             bars.Add((s.Item1, l.Item1, l.Item2, c.Item1, g.Item1)); MetaHud();
@@ -170,13 +170,15 @@ namespace Keepers.Game
                 if (boss && !open && !nd.locked) { var lk = Ui.Img("Lock", im.transform, Color.white); Art.Set(lk, "Map/lock", Ui.Circle, Gold); Square(lk.rectTransform, 0.84f, 0.2f, 58); }
                 if (gate) { var g = At(Ui.Kit("Gate", col, "btn_wood_dark", 62), nd.p + new Vector2(0, -size / 2 - 22), new Vector2(190, 62)); var gt = Ui.Label("T", g.transform, $"{meta.Stars(nd.t, true)}/{Meta.Info(nd.t).bossStars}", 34, Gold); gt.Bold(); gt.rectTransform.Place(0.12f, 0.1f, 0.66f, 0.92f); var gs = Ui.Img("S", g.transform, Color.white); Art.Set(gs, "Icons/star_on", Ui.Star, Gold); Square(gs.rectTransform, 0.77f, 0.5f, 38); }
                 else if (st > 0) for (int s = 0; s < 3; s++) { var si = At(Ui.Img("S", col, Color.white), nd.p + new Vector2((s - 1) * size * 0.3f, -size / 2 - (s == 1 ? 12 : 5)), Vector2.one * size * 0.32f); Art.Set(si, s < st ? "Kit/star_on2" : "Kit/star_off2", Ui.Star, Gold); }
-                if (nd.L.teach != null && !Quiet(nd.L.teach) && open && st == 0) { var bg2 = At(Ui.Img("New", col, new Color(0.78f, 0.26f, 0.22f), Ui.Rounded), nd.p + new Vector2(size * 0.52f, size * 0.42f), new Vector2(130, 48)); bg2.pixelsPerUnitMultiplier = 1.6f; var nt = Ui.Label("T", bg2.transform, Loc.T("ui.map.new"), 28, Color.white); nt.Bold(); nt.rectTransform.Place(0.05f, 0, 0.95f, 1); }
+                if (nd.L.teach != null && !Quiet(nd.L.teach) && open && st == 0) { var bg2 = At(Ui.Img("New", col, new Color(0.78f, 0.26f, 0.22f), Ui.Rounded), new Vector2(Mathf.Min(nd.p.x + size * 0.52f, 1080 - 75), nd.p.y + size * 0.42f), new Vector2(130, 48)); bg2.pixelsPerUnitMultiplier = 1.6f; var nt = Ui.Label("T", bg2.transform, Loc.T("ui.map.new"), 28, Color.white); nt.Bold(); nt.rectTransform.Place(0.05f, 0, 0.95f, 1); }
                 if (!open) continue;
                 var target = nd; Clickable(im, () => { sfx.Play("click"); if (meta.test) TestMenu(target.t, target.i); else StartLevel(target.t, target.i); });
             }
 
             var fog = Ui.Img("Fog", body, Color.white); fog.rectTransform.anchorMin = new Vector2(0, 1); fog.rectTransform.anchorMax = Vector2.one; fog.rectTransform.pivot = new Vector2(0.5f, 1); fog.rectTransform.sizeDelta = new Vector2(0, Fog + 40); fog.rectTransform.anchoredPosition = Vector2.zero; Art.Set(fog, "Map/fog", Ui.FadeUp, new Color(0.03f, 0.07f, 0.055f));
-            var ft = Ui.Label("T", fog.transform, Loc.T("ui.map.fog"), 38, Cream).Shade(); ft.rectTransform.anchorMin = new Vector2(0.5f, 0.5f); ft.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); ft.rectTransform.sizeDelta = new Vector2(900, 100);
+            // Табличка правее кнопки «Герои»: иначе та закрывает её начало.
+            var sign = At(Ui.Kit("Sign", body, "btn_wood_dark", 84), new Vector2(150, height - 278), new Vector2(740, 84)); sign.rectTransform.anchorMin = sign.rectTransform.anchorMax = new Vector2(0.5f, 0);
+            var ft = Ui.Label("T", sign.transform, Loc.T("ui.map.fog"), 36, Cream); ft.rectTransform.Place(0, 0, 1, 1); ft.Inside();
 
             // Отряд стоит у текущего узла; после победы идёт к нему от прошлого.
             var tok = At(Ui.Img("Token", col, Color.clear), Vector2.zero, Vector2.one * 108); var tf = Portrait(tok.transform, out var th); th.Place(0, 0, 1, 1); Art.Set(tf, "Portraits/" + Db.D.Heroes[0].art, Ui.Circle, Gold);
