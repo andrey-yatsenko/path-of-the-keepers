@@ -61,6 +61,9 @@ namespace Keepers.Game
             if (h == null || h.Value.screen == "title") TitleScreen();
             else if (h.Value.screen == "map" || b == null) MapScreen();
             Rewards(); SaveMeta();
+#if KEEPERS_SPEEDTEST
+            if (h == null) MeasureSpeed();
+#endif
         }
 
         void Rewards()
