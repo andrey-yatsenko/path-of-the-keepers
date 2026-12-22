@@ -8,7 +8,7 @@ namespace Keepers.Game
     public sealed class Sfx : MonoBehaviour
     {
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-        readonly AudioSource[] pool = new AudioSource[8]; // у каждого звука своя высота, поэтому источников несколько
+        readonly AudioSource[] pool = new AudioSource[16]; // у каждого звука своя высота, поэтому источников несколько
         int next;
         public bool muted;
 

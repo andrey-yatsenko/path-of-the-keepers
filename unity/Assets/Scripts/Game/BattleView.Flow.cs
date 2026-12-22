@@ -48,7 +48,7 @@ namespace Keepers.Game
 
         void Start()
         {
-            sfx = GetComponent<Sfx>(); meta = LoadMeta();
+            sfx = GetComponent<Sfx>(); music = FindAnyObjectByType<Music>(); meta = LoadMeta();
             BuildUi();
             var h = handover; handover = null;
             if (h?.b is Battle old)
@@ -222,6 +222,7 @@ namespace Keepers.Game
         void Settings()
         {
             var items = new List<Item> { new Item { title = Loc.T(sfx.muted ? "ui.sound.off" : "ui.sound.on"), color = sfx.muted ? (Color?)null : Green, fn = () => { sfx.SetMuted(!sfx.muted); sfx.Play("click"); Settings(); } } };
+            items.Add(new Item { title = Loc.T(music.Muted ? "ui.music.off" : "ui.music.on"), color = music.Muted ? (Color?)null : Green, fn = () => { music.SetMuted(!music.Muted); sfx.Play("click"); Settings(); } });
             foreach (var code in Loc.Langs) { var c = code; bool cur = c == Loc.Lang; items.Add(new Item { title = Loc.LangName(c), color = cur ? Green : (Color?)null, on = cur, fn = () => { if (cur) CloseModal(); else GameBoot.SetLanguage(c); } }); }
             items.Add(new Item { icon = "Icons/gear", title = Loc.T("ui.log"), desc = Loc.T("ui.log.hint"), fn = FightLog });
             if (meta.test && screen == "" && b.status == "play") items.Insert(0, new Item { icon = "Icons/star_on", title = Loc.T("ui.test.win"), fn = SkipLevel });
@@ -400,7 +401,7 @@ namespace Keepers.Game
                 best = new Item { icon = "Portraits/" + nl.art, title = Loc.T("ui.win.next", i + 2), desc = nl.name + (nl.teach != null && !Quiet(nl.teach) && !meta.seen.Contains(t + ":" + (i + 1)) ? " · " + Loc.T("ui.win.new", (string)nl.teach["title"]) : ""), color = Green, fn = () => GoNext(t, i + 1) };
             }
             if (best != null) items.Insert(0, best);
-            items.InsertRange(0, Finds(w));
+            items.InsertRange(0, Finds(w, () => WinWindow(w, text, t, i, next, gate, offer, true)));
             if (GrowthItem(offer, () => WinWindow(w, text, t, i, next, gate, offer, true)) is Item grow) items.Insert(best != null ? items.IndexOf(best) + 1 : 0, grow);
             if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = w.needHp > 0 ? Loc.T("ui.win.replay.hp", w.needHp) : Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
             Window(w.last ? Loc.T("ui.win.chapter.title", Meta.Number(t)) : Loc.T("ui.win"), text, items, Loc.T("ui.tomap"), () => MapScreen(true), w.stars, keep: again);

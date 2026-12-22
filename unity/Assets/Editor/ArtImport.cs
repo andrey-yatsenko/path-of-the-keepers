@@ -46,13 +46,5 @@ namespace Keepers.EditorTools
                 format = !photo || hero ? TextureImporterFormat.ASTC_6x6 : assetPath.Contains("/chapter") ? TextureImporterFormat.ASTC_12x12 : TextureImporterFormat.ASTC_8x8, compressionQuality = 100,
             });
         }
-
-        /// <summary>Звуки короткие и играют из телефона: моно и среднее качество весят вдвое меньше.</summary>
-        void OnPreprocessAudio()
-        {
-            if (!assetPath.StartsWith("Assets/Resources/sfx/")) return;
-            var ai = (AudioImporter)assetImporter; ai.forceToMono = true;
-            var set = ai.defaultSampleSettings; set.quality = 0.4f; set.compressionFormat = UnityEngine.AudioCompressionFormat.AAC; ai.defaultSampleSettings = set;
-        }
     }
 }

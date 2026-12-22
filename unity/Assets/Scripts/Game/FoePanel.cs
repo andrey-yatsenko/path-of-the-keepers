@@ -36,15 +36,15 @@ namespace Keepers.Game
             Ring = Ui.Kit("Ring", Body, "portrait_ring"); Ring.rectTransform.Place(-0.13f, -0.13f, 1.13f, 1.13f);
             Shield = new FoeShield(Body);
             name = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); name.Bold();
-            name.rectTransform.Place(0.25f, 0.66f, 0.62f, 0.95f); name.resizeTextMinSize = 24; // длинные имена вроде «Нетопырь у старого колодца»
+            name.rectTransform.Place(0.25f, 0.65f, 0.62f, 0.91f); name.resizeTextMinSize = 24; // длинные имена вроде «Нетопырь у старого колодца»
             timer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight);
-            timer.rectTransform.Place(0.63f, 0.66f, 0.965f, 0.95f); timer.resizeTextMinSize = 20; // «Ударит после хода!» длиннее, чем «Удар через 4»
+            timer.rectTransform.Place(0.63f, 0.65f, 0.945f, 0.91f); timer.resizeTextMinSize = 20; // «Ударит после хода!» длиннее, чем «Удар через 4»
             goal = Ui.Label("Goal", foe.transform, "", 29, Soft, TextAnchor.MiddleLeft); goal.supportRichText = true; goal.rectTransform.Place(0.25f, 0.41f, 0.965f, 0.66f);
             var row = Ui.Rect("Chips", foe.transform); row.Place(0.25f, 0.4f, 0.965f, 0.67f);
             var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>(); hl.spacing = 26; hl.childAlignment = TextAnchor.MiddleLeft;
             hl.childForceExpandWidth = hl.childForceExpandHeight = false; hl.childControlWidth = hl.childControlHeight = true;
             for (int i = 0; i < ChipCount; i++) chips.Add(Chip(row, i));
-            Bar = new Bar("Hp", foe.transform, HpFill, HpLag, 55); Bar.root.rectTransform.Place(0.25f, 0.12f, 0.965f, 0.37f);
+            Bar = new Bar("Hp", foe.transform, HpFill, HpLag, 55); Bar.root.rectTransform.Place(0.25f, 0.13f, 0.955f, 0.37f);
             hpText = Ui.Label("HpText", Bar.root.transform, "", 30, Color.white).Shade(); hpText.Bold(); hpText.rectTransform.Place(0, 0, 1, 1);
         }
 

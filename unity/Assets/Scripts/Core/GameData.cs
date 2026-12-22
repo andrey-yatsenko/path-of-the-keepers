@@ -88,7 +88,7 @@ namespace Keepers.Core
     /// <summary>heroes — чьи умения нужны Дару: без них его не предлагаем.</summary>
     public sealed class BoonDef { public string id, name, desc; public int[] heroes = new int[0]; }
     /// <summary>bg и tint — чужой фон боя и его оттенок, пока у главы нет своей картинки. map — оттенок карты.</summary>
-    public sealed class ChapterDef { public string id, title, bg, tint, map; public int bossStars, allStarsEmbers; }
+    public sealed class ChapterDef { public string id, title, bg, tint, map, music; public int bossStars, allStarsEmbers; }
 
     /// <summary>Парный приём: умения heroes подряд в один ход. Открыт после главы after. n — его сила.</summary>
     public sealed class PairDef { public string id, name, desc, after; public int[] heroes; public int n; }

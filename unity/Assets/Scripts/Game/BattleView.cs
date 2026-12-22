@@ -20,7 +20,7 @@ namespace Keepers.Game
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
         bool busy, hammerMode, hinted;
         Cell? selected;
-        bool half, low; double shownHp; int shownParty, shownLeft; float idle; int flying, broken, propped, wounds, hintTurn = -99;
+        bool half, low; double shownHp; int shownParty, shownLeft; float idle, glint; int flying, broken, propped, wounds, hintTurn = -99;
 
         Coroutine turn;
 
@@ -36,7 +36,7 @@ namespace Keepers.Game
         {
             busy = false; hammerMode = false; flying = 0; Deselect();
             half = low = false; hintTurn = -99; foreach (var h in heroes) h.hint = false;
-            var L = b.L;
+            var L = b.L; PickTheme();
             var place = run.track != null ? Meta.Info(run.track) : Db.D.Chapters[run.level % Db.D.Chapters.Count];
             if (Art.Set(bg, "Bg/" + (place.bg ?? place.id) + "_art", null, new Color(0.07f, 0.12f, 0.09f)) && place.tint != null) bg.color = Ui.Hex(place.tint); // у новых глав пока чужой фон с оттенком
             title.text = $"{run.level + 1}/{Meta.Count(run.track)}"; // глава видна на карте, здесь только номер уровня
@@ -85,7 +85,11 @@ namespace Keepers.Game
         }
 
         /// <summary>Отметка на доске: удар босса или трещина в своде. Вместе их не бывает.</summary>
-        void ShowMark() => board.Mark(b.tele ?? b.cave, b.tele == null);
+        void ShowMark()
+        {
+            bool fresh = board.Marked().Count == 0; board.Mark(b.tele ?? b.cave, b.tele == null);
+            if (fresh && b.tele != null) { sfx.Play("rip"); vfx.Shake(boardFrame, 10); Haptics.Medium(); } else if (fresh && b.cave != null) sfx.Play("rockhit");
+        }
 
         /// <summary>События прошлого хода не должны проиграться ещё раз.</summary>
         void Clean() { b.strike = null; b.heal = 0; b.bite = 0; b.burn = 0; b.booms.Clear(); }
@@ -171,7 +175,9 @@ namespace Keepers.Game
                 if (act) yield return new WaitForSeconds(Explode(st));
                 float d = board.Show(st.snap, i == 0 && swap ? BoardView.Move.Swap : BoardView.Move.Fall);
                 if (st.convert) { sfx.Play("made"); d = Mathf.Max(d, 0.35f); }
-                yield return new WaitForSeconds(d + (act ? 0.05f : 0));
+                yield return new WaitForSeconds(d);
+                if (act && d > 0) sfx.Play("land");
+                if (act) yield return new WaitForSeconds(0.05f);
             }
             // Ждём, пока долетят снаряды.
             for (float w = 0; flying > 0 && w < 1.5f; w += Time.deltaTime) yield return null;
@@ -289,8 +295,8 @@ namespace Keepers.Game
         float Explode(Step st)
         {
             float wait = 0.2f;
-            if (st.pop.Count > 0) sfx.Play("pop", 1 + 0.07f * Mathf.Clamp(st.cascade - 1, 0, 6));
-            foreach (string sp in st.fx.Select(f => f.sp == "row" || f.sp == "col" || f.sp == "jeff" ? "arrow" : f.sp).Distinct()) sfx.Play(sp);
+            if (st.pop.Count > 0) PopSound(st);
+            SpecialSound(st);
             foreach (var f in st.fx) wait = Mathf.Max(wait, FxOf(f));
 
             foreach (var kind in st.cracked.Select(c => c.kind).Distinct())
@@ -304,13 +310,14 @@ namespace Keepers.Game
                 board.Bump(c.x, c.y);
             }
 
-            int orbs = 0; var by = new int[5]; var from = Vector2.zero;
+            int orbs = 0; var by = new int[5]; var from = Vector2.zero; var heart = PopCenter(st); int sparks = st.pop.Count > 14 ? 4 : 8;
+            float last = 0;
             foreach (int id in st.pop)
             {
                 if (!board.TryFind(id, out int x, out int y, out int c)) continue;
-                var at = CellPos(x, y); board.Pop(id);
-                vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.7f);
-                vfx.Burst(at, c, st.pop.Count > 14 ? 3 : 6);
+                var at = CellPos(x, y); float fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
+                board.Pop(id, fuse); last = Mathf.Max(last, fuse);
+                vfx.After(fuse, () => { vfx.Puff(at, Color.white, board.CellSize * 0.9f, 0.16f); vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.9f); vfx.Burst(at, c, sparks, 1.15f); });
                 if (c < 0) continue;
                 by[c]++; from += at;
                 if (b.L.heroes != false && orbs++ < 9)
@@ -332,9 +339,20 @@ namespace Keepers.Game
 
             if (b.Shielded && GoalPieces(st) == 0 && n > 0) vfx.Shot(from / n, vfx.At(foeFace), Elem.Bright(System.Array.IndexOf(by, by.Max())), 36, ShotTime, ShieldHold, 0.06f);
             for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
-            if (st.cascade >= 2) CascadeBanner(st.cascade);
-            if (st.pop.Count >= 9 || st.fx.Any(f => f.sp == "bomb" || f.sp == "star")) vfx.Shake(boardFrame, Mathf.Min(20, 7 + st.pop.Count * 0.5f), 0.3f);
-            return wait;
+            if (st.cascade >= 2) { CascadeBanner(st.cascade); vfx.Punch(boardFrame, Mathf.Min(0.035f, 0.012f * st.cascade)); }
+            if (st.fx.Any(Blast)) { vfx.HitStop(0.06f); vfx.Punch(boardFrame, 0.03f); }
+            if (st.pop.Count >= 9 || st.fx.Any(Blast)) vfx.Shake(boardFrame, Mathf.Min(20, 7 + st.pop.Count * 0.5f), 0.3f);
+            return wait + last;
+        }
+
+        const float PopWave = 0.1f; // на столько последняя руна отстаёт от первой
+
+        /// <summary>Середина взрыва: отсюда расходится волна.</summary>
+        Vector2 PopCenter(Step st)
+        {
+            var sum = Vector2.zero; int n = 0;
+            foreach (int id in st.pop) if (board.TryFind(id, out int x, out int y, out _)) { sum += CellPos(x, y); n++; }
+            return n > 0 ? sum / n : sum;
         }
 
         /// <summary>Сколько цели осталось: камни, лёд, Тень, призраки, руны. На обычном уровне не показывается.</summary>
@@ -452,6 +470,7 @@ namespace Keepers.Game
             var at = vfx.At(foeFace);
             shownHp = System.Math.Max(0, shownHp - dmg); Hud();
             sfx.Play(dmg >= 40 ? "hitbig" : "hit");
+            if (dmg >= 40) { sfx.Play("boom", 1.15f); vfx.HitStop(0.07f); Haptics.Heavy(); }
             vfx.Burst(at, elem, dmg >= 40 ? 18 : 9, 1.3f); vfx.Shock(at, Elem.Bright(elem), dmg >= 40 ? 340 : 230);
             vfx.Number(at + new Vector2(Random.Range(-60f, 60f), 20), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
             vfx.Shake(foeBody, dmg >= 40 ? 20 : 11, 0.26f);
@@ -477,9 +496,9 @@ namespace Keepers.Game
             if (s.big && b.L.big != null)
             {
                 foreach (var c in board.Marked()) { vfx.Shock(CellPos(c.x, c.y), new Color(1, 0.4f, 0.15f), board.CellSize * 1.8f); vfx.Burst(CellPos(c.x, c.y), b.L.big.kind == "ice" ? Elem.Frost : b.L.big.kind == "web" ? 4 : 1, 6); }
-                board.Mark(null); sfx.Play("bomb"); vfx.Shake(boardFrame, 24, 0.4f);
+                board.Rip(); sfx.Play("rip"); sfx.Play("boom"); Haptics.Heavy(); vfx.HitStop(0.08f); vfx.Shake(boardFrame, 24, 0.4f);
             }
-            sfx.Play(s.blocked ? "block" : "claw");
+            sfx.Play(s.blocked ? "block" : "claw"); Haptics.Medium();
             if (!s.mine && Random.value < 0.35f) FoeBark("hit"); else if (!s.blocked && s.dmg >= 12 && Random.value < 0.3f) Later(0.4f, () => HeroBark("hurt"));
             if (s.blocked)
             {
@@ -520,12 +539,13 @@ namespace Keepers.Game
         /* ---------- Каждый кадр ---------- */
         void Update()
         {
-            FitSafeArea(); TickScreens();
+            FitSafeArea(); TickScreens(); music.Play(Theme());
             if (b == null || screen != "") return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f), now = Time.time;
             foe.Tick(b, dt, now); partyBar.Tick(dt); boostRow.RelicBar.Tick(dt);
             heroRow.Tick(dt, now);
             boostRow.Tick(b, now);
+            if (!busy && !Overlay && (glint -= dt) <= 0) { glint = Random.Range(0.5f, 1.3f); var at = new Cell(Random.Range(0, b.W), Random.Range(0, b.H)); if (b.Inside(at.x, at.y)) vfx.Glint(CellPos(at.x, at.y) + Random.insideUnitCircle * board.CellSize * 0.25f, board.CellSize * 0.42f); }
             if (!busy && !Overlay && b.status == "play" && !hinted && selected == null && !hammerMode && (idle += dt) > HintAfter)
             {
                 hinted = true;

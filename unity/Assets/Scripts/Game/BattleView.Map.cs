@@ -44,8 +44,8 @@ namespace Keepers.Game
             (Text, Image) Chip(string icon, float x0, float x1, Action fn)
             {
                 var p = Ui.Kit("Chip", bar, "btn_wood_dark", 92); p.rectTransform.Place(x0, 0, x1, 1); if (fn != null) Clickable(p, () => { sfx.Play("click"); fn(); });
-                var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 50; r.anchoredPosition = new Vector2(44, 0);
-                var t = Ui.Label("T", p.transform, "", 34, Cream); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(70, 0); t.Inside(); return (t, im);
+                var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 44; r.anchoredPosition = new Vector2(52, 0);
+                var t = Ui.Label("T", p.transform, "", 34, Cream); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(78, 0); t.Inside(); return (t, im);
             }
             void Icon(string icon, float x0, float x1, Action fn)
             {
@@ -53,7 +53,7 @@ namespace Keepers.Game
                 var im = Ui.Img("I", p.transform, Cream); Art.Set(im, "Icons/" + icon, Ui.Gear, Cream); Square(im.rectTransform, 0.5f, 0.5f, 46);
             }
             float x = back != null ? 0.12f : 0.02f; if (back != null) Icon("back", 0.02f, 0.11f, back);
-            float w = 0.875f - x; float[] cut = { 0, 0.2f, 0.52f, 0.76f, 1 }; float X(int i) => x + w * cut[i];
+            float w = 0.875f - x; float[] cut = { 0, 0.225f, 0.53f, 0.765f, 1 }; float X(int i) => x + w * cut[i];
             var s = Chip("star_on", X(0), X(1) - 0.01f, null); var l = Chip("life", X(1), X(2) - 0.01f, LivesInfo); var c = Chip("copper", X(2), X(3) - 0.01f, () => Shop()); var g = Chip("gold", X(3), X(4) - 0.01f, () => Shop());
             Icon("gear", 0.885f, 0.98f, Settings);
             bars.Add((s.Item1, l.Item1, l.Item2, c.Item1, g.Item1)); MetaHud();
@@ -64,7 +64,7 @@ namespace Keepers.Game
             foreach (var x in bars)
             {
                 x.star.text = meta.AllStars().ToString(); x.copper.text = meta.embers.ToString(); x.gold.text = meta.gems.ToString();
-                x.life.text = $"{meta.lives}/{Db.R.livesMax}" + (meta.lives < Db.R.livesMax ? "  <size=26>" + meta.NextLife() + "</size>" : "");
+                x.life.text = $"{meta.lives}/{Db.R.livesMax}" + (meta.lives < Db.R.livesMax ? " <size=26>" + meta.NextLife() + "</size>" : "");
                 Art.Set(x.heart, meta.lives > 0 ? "Icons/life" : "Icons/life_empty", Ui.Circle, Color.red);
             }
         }

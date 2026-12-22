@@ -82,7 +82,8 @@ namespace Keepers.Game
             // заголовок только на ровной части ленты, не на завитках
             var head = Ui.Label("Title", modalCard, title, 40, Ink); head.Bold(); var hr = head.rectTransform; hr.anchorMin = new Vector2(0.25f, 1); hr.anchorMax = new Vector2(0.75f, 1); head.resizeTextMinSize = 26; hr.offsetMin = new Vector2(0, -86); hr.offsetMax = new Vector2(0, -16);
             if (pic != null) pic(Sized(Ui.Rect("Pic", body), 0, 170));
-            modalText = Para(body, OnPaper(text), 36, Ink, TextAnchor.MiddleCenter); modalText.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            var words = Column(body, 0); words.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(26, 26, 0, 0); words.gameObject.SetActive(!string.IsNullOrEmpty(text)); // не на узоре пергамента
+            modalText = Para(words, OnPaper(text), 36, Ink, TextAnchor.MiddleCenter);
             if (items != null) foreach (var it in items) Row(body, it);
             if (btn != null)
             {
@@ -105,7 +106,7 @@ namespace Keepers.Game
         void Row(Transform body, Item it)
         {
             var bg2 = Ui.Kit("Row", body, it.color == Green ? "btn_green" : it.color == Amber ? "btn_gold" : it.color != null ? "btn_red" : it.fn != null ? "btn_wood" : "btn_wood_dark"); bg2.pixelsPerUnitMultiplier = 0.85f; if (it.on) bg2.Frame(Gold);
-            var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(32, 32, 24, 24); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
+            var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(40, 46, 24, 24); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
             g.childControlWidth = g.childControlHeight = true; g.childForceExpandWidth = g.childForceExpandHeight = false;
             if (it.on) bg2.transform.Find("Frame").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             if (it.icon != null)
@@ -146,8 +147,8 @@ namespace Keepers.Game
         {
             toasting = toasts.Count > 0; if (!toasting) return;
             var im = Ui.Kit("Toast", toastLayer, "btn_wood", 110); var r = im.rectTransform;
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(880, 130);
-            var t = Ui.Label("T", r, toasts.Dequeue(), 34, Cream); t.supportRichText = true; t.rectTransform.Place(0.06f, 0.14f, 0.94f, 0.86f);
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(920, 156);
+            var t = Ui.Label("T", r, toasts.Dequeue(), 34, Cream); t.supportRichText = true; t.rectTransform.Place(0.075f, 0.17f, 0.925f, 0.83f);
             vfx.Tween(im, 2.6f * GameBoot.AnimSpeed, k => r.anchoredPosition = new Vector2(0, Mathf.Lerp(160, -130, Ease.Out(Mathf.Clamp01(k * 9))) + (k > 0.92f ? (k - 0.92f) / 0.08f * 290 : 0)), () => { Destroy(im.gameObject); NextToast(); });
         }
 
