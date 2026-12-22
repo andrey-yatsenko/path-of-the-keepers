@@ -19,6 +19,7 @@ namespace Keepers.Game
             { "Obj/fog", "Obj/fog" }, { "Obj/dark", "Obj/dark" }, { "Obj/ghost", "Obj/ghost" }, { "Obj/rubble", "Obj/rubble" }, { "Obj/cinder", "Obj/cinder" }, { "Obj/ash", "Obj/ash" },
             { "Icons/copper", "Currency/copper" }, { "Icons/gold", "Currency/gold" }, { "Icons/life", "Currency/life" }, { "Icons/life_empty", "Currency/life_empty" },
             { "Icons/torch", "Icons/torch" }, { "Icons/banner", "Icons/banner" }, { "Icons/elixir", "Icons/elixir" }, { "Icons/hammer", "Icons/hammer" }, { "Icons/staff", "Icons/wind_staff" }, { "Icons/breath", "Icons/breath" }, { "Icons/moves5", "Icons/moves5" },
+            { "Icons/star_on", "star_on" }, { "Icons/star_off", "star_off" },
         };
 
         /// <summary>Значки Даров, Убежища и достижений: номер файла Kit/Badges.</summary>

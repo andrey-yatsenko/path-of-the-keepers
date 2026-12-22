@@ -194,7 +194,7 @@ namespace Keepers.Game
             var l = Ui.Label("L", mv.transform, Loc.T("ui.moves"), 30, Soft, TextAnchor.MiddleLeft); l.rectTransform.Place(0, 0, 0.62f, 1); l.Inside();
             movesText = Ui.Label("N", mv.transform, "", 46, Color.white, TextAnchor.MiddleRight); movesText.Bold(); movesText.rectTransform.Place(0.55f, 0, 1, 1); movesText.Inside();
             var gear = Ui.Kit("Settings", topCol, "btn_wood", 77); gear.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f);
-            var icon = Ui.Img("I", gear.transform, Cream, Ui.Gear); Square(icon.rectTransform, 0.5f, 0.5f, 46);
+            var icon = Ui.Img("I", gear.transform, Cream); Art.Set(icon, "Icons/gear", Ui.Gear, Cream); Square(icon.rectTransform, 0.5f, 0.5f, 46);
             Clickable(gear, () => { if (!busy) { sfx.Play("click"); Settings(); } });
         }
 
