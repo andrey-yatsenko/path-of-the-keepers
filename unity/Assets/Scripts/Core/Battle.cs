@@ -78,7 +78,6 @@ namespace Keepers.Core
 
         /// <summary>Герой или попутчик на этом месте есть и сражается.</summary>
         public bool InParty(int hero) => L.heroes && inParty[hero];
-        /// <summary>Попутчик на этом месте. null — здесь свой герой или никого.</summary>
         GuestDef FindGuest() => D.Guests.Find(g => g.track == run.track);
 
         /// <summary>Язык сменили посреди боя: имена и подсказки берём из заново загруженных данных.</summary>
@@ -89,6 +88,7 @@ namespace Keepers.Core
             guest = FindGuest();
         }
 
+        /// <summary>Попутчик на этом месте. null — здесь свой герой или никого.</summary>
         public GuestDef Guest(int hero) => guest != null && guest.slot == hero ? guest : null;
         public string NameOf(int hero) => Guest(hero)?.name ?? D.Heroes[hero].name;
         /// <summary>Кто выбывает от ран, по порядку: только те, кто в отряде.</summary>
