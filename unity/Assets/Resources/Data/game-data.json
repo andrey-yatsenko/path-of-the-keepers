@@ -3275,7 +3275,7 @@
   {
    "id": "chapter3",
    "title": "Глава 3: Чаща Паучихи",
-   "bossStars": 27,
+   "bossStars": 26,
    "allStarsEmbers": 50,
    "map": "#9980c2"
   },
@@ -3284,7 +3284,7 @@
    "title": "Глава 4: Курганы",
    "bg": "chapter1",
    "tint": "#7f9aa8",
-   "bossStars": 28,
+   "bossStars": 25,
    "allStarsEmbers": 60,
    "map": "#8fa9b8"
   },
@@ -3293,7 +3293,7 @@
    "title": "Глава 5: Подгорное Царство",
    "bg": "chapter3",
    "tint": "#a08a70",
-   "bossStars": 28,
+   "bossStars": 26,
    "allStarsEmbers": 60,
    "map": "#a5876a"
   },
@@ -3302,7 +3302,7 @@
    "title": "Глава 6: Серебряная Чаща",
    "bg": "chapter1",
    "tint": "#b9d6ff",
-   "bossStars": 23,
+   "bossStars": 22,
    "allStarsEmbers": 60,
    "map": "#c4dcff"
   },
@@ -3311,7 +3311,7 @@
    "title": "Глава 7: Пепельные Пустоши",
    "bg": "chapter1",
    "tint": "#c98468",
-   "bossStars": 28,
+   "bossStars": 26,
    "allStarsEmbers": 60,
    "map": "#d08a68"
   },
@@ -3320,7 +3320,7 @@
    "title": "Глава 8: Закатный Край",
    "bg": "chapter3",
    "tint": "#ffb487",
-   "bossStars": 28,
+   "bossStars": 26,
    "allStarsEmbers": 60,
    "map": "#ffb98e"
   }
