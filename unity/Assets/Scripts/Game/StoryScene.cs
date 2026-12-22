@@ -14,7 +14,7 @@ namespace Keepers.Game
     /// </summary>
     sealed class StoryScene
     {
-        const float CastY = 0.53f, RowWidth = 1040, FaceSize = 420, Spread = FaceSize, Quiet = 0.78f, MoveTime = 0.3f, TapPause = 0.25f;
+        const float CastY = 0.53f, RowWidth = 1040, FaceSize = 420, Spread = FaceSize, Quiet = 0.78f, MoveTime = 0.3f, TapPause = 0.25f, LeaveTime = 1.6f, LeaveRise = 220;
         const int TextSize = 42;
         static readonly Color Dimmed = new Color(0.45f, 0.45f, 0.5f);
 
@@ -67,6 +67,7 @@ namespace Keepers.Game
             name.text = told ? "" : nameOf(line.who); speech.text = told ? "" : line.text; narration.text = told ? line.text : "";
             var shown = told ? narration : speech; var color = shown.color;
             vfx.Tween(shown, MoveTime, t => { color.a = t; shown.color = color; });
+            if (cast.Find(a => a.who == line.leaves) is Actor gone) Leave(gone);
             if (!told && !cast.Exists(a => a.who == line.who)) cast.Add(Enter(line.who));
             Arrange(line.who);
         }
@@ -78,6 +79,15 @@ namespace Keepers.Game
             actor.ring = Ui.Img("Ring", holder, Gold, Ui.Ring); actor.ring.rectTransform.Place(0, 0, 1, 1);
             Square(holder, 0.5f, CastY, FaceSize); holder.localScale = Vector3.zero;
             return actor;
+        }
+
+        /// <summary>Уходящий поднимается к свету и тает.</summary>
+        void Leave(Actor actor)
+        {
+            cast.Remove(actor);
+            var holder = actor.holder; var from = holder.anchoredPosition; var fade = holder.gameObject.AddComponent<CanvasGroup>();
+            Pace.Move(LeaveTime);
+            vfx.Tween(holder, LeaveTime, t => { holder.anchoredPosition = from + Vector2.up * (LeaveRise * Ease.InOut(t)); fade.alpha = 1 - t; }, () => UnityEngine.Object.Destroy(holder.gameObject));
         }
 
         /// <summary>Портреты расходятся по ряду; говорящий вырастает, остальные уходят в тень.</summary>

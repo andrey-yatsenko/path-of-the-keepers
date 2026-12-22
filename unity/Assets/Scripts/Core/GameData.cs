@@ -101,8 +101,8 @@ namespace Keepers.Core
         public List<SceneLine> intro, outro, outroDark;
     }
 
-    /// <summary>Реплика сценки. who — картинка портрета говорящего; без неё это слова рассказчика.</summary>
-    public sealed class SceneLine { public string who, text; }
+    /// <summary>Реплика сценки. who — картинка портрета говорящего; без неё это слова рассказчика. leaves — кто уходит из сценки перед этой репликой.</summary>
+    public sealed class SceneLine { public string who, text, leaves; }
 
     /// <summary>Парный приём: умения heroes подряд в один ход. Открыт после главы after. n — его сила.</summary>
     public sealed class PairDef { public string id, name, desc, after; public int[] heroes; public int n; }

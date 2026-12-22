@@ -229,6 +229,7 @@ namespace Keepers.Tests
                 {
                     Assert.IsNotEmpty(line.text);
                     if (line.who != null) Assert.IsNotNull(Db.D.NameOf(line.who, chapter.id), line.who);
+                    if (line.leaves != null) Assert.IsNotNull(Db.D.NameOf(line.leaves, chapter.id), line.leaves);
                 }
             }
             string last = Db.D.Chapters.Last().id; Assert.AreSame(Meta.Info(last).outroDark, m.TakeOutro(last, true));
