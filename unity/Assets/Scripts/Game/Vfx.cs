@@ -64,7 +64,15 @@ namespace Keepers.Game
         void Leaf(Vector2 at, float power) => bits.Emit(Bit.Leaf, Color.Lerp(Color.white, new Color(0.8f, 1, 0.5f), Random.value), at + Any(0, 24), Any(160, 520) * power + Vector2.up * 140, Random.Range(34f, 62f), Random.Range(0.7f, 1.2f), Particles.Turn);
         void Stone(Vector2 at, float power) => bits.Emit(Bit.Rock, Color.Lerp(new Color(0.8f, 0.78f, 0.75f), Color.white, Random.value), at + Any(0, 22), Any(90, 380) * power + Up(0, 180, 480) * power, Random.Range(18f, 48f), Random.Range(0.5f, 0.85f), Particles.Turn);
         void Drop(Vector2 at, float power) => bits.Emit(Bit.Drop, Color.Lerp(new Color(0.35f, 0.72f, 1), new Color(0.85f, 0.97f, 1), Random.value), at + Any(0, 20), Any(60, 300) * power + Up(0, 200, 560) * power, Random.Range(12f, 26f), Random.Range(0.4f, 0.7f));
-        void Spark(Vector2 at, Color c, float power) => bits.Emit(Bit.Streak, c, at, Any(260, 980) * power, Random.Range(12f, 24f), Random.Range(0.3f, 0.6f));
+        void Spark(Vector2 at, Color c, float power) => bits.Emit(Bit.Streak, c, at, Any(260, 980) * power, Random.Range(18f, 36f), Random.Range(0.3f, 0.6f));
+
+        /// <summary>Взрыв: огненный шар чернеет и рвётся, бежит кольцо удара, разлетаются угли и камни.</summary>
+        public void Blast(Vector2 at, float size, Color ring)
+        {
+            Puff(at, new Color(1, 0.6f, 0.25f), size * 1.5f, 0.3f); bits.Emit(Bit.Ring, ring, at, Vector2.zero, size * 1.25f, 0.5f, Particles.Turn);
+            for (int i = 0; i < 3; i++) bits.Emit(Bit.Blast, Color.white, at + Any(0, size * 0.12f), Any(0, 60), size * Random.Range(0.6f, 0.95f), Random.Range(0.7f, 0.95f), Particles.Turn);
+            Repeat(26, () => Spark(at, Color.Lerp(new Color(1, 0.4f, 0.08f), new Color(1, 0.85f, 0.4f), Random.value), 1.2f)); Repeat(8, () => Stone(at, 1.3f));
+        }
 
         /// <summary>Клубы пыли, дыма или мороза: раздуваются и тают.</summary>
         public void Dust(Vector2 at, Color c, float size, int n) => Repeat(n, () => bits.Emit(Bit.Smoke, c, at + Any(0, size * 0.25f), Any(20, size * 1.4f) + Vector2.up * 40, size * Random.Range(0.8f, 1.2f), Random.Range(0.55f, 0.95f), Particles.Turn));
@@ -293,7 +301,7 @@ namespace Keepers.Game
 
         /// <summary>Искра от огня: яркий росчерк, который несёт вверх.</summary>
         public void Ember(Vector2 at, float spread) =>
-            bits.Emit(Bit.Streak, Color.Lerp(new Color(1, 0.38f, 0.08f), new Color(1, 0.85f, 0.35f), Random.value), at + Random.insideUnitCircle * spread, Up(170, 260, 720), Random.Range(9f, 18f), Random.Range(0.4f, 0.9f));
+            bits.Emit(Bit.Streak, Color.Lerp(new Color(1, 0.38f, 0.08f), new Color(1, 0.85f, 0.35f), Random.value), at + Random.insideUnitCircle * spread, Up(200, 260, 820), Random.Range(16f, 32f), Random.Range(0.4f, 0.9f));
 
         /// <summary>Порыв ветра: вихрь, светлые росчерки и листья летят по кругу.</summary>
         public void Gust(Vector2 center, float radius)

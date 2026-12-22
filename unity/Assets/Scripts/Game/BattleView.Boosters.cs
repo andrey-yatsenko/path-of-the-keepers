@@ -54,7 +54,7 @@ namespace Keepers.Game
         IEnumerator Strike(string id, Cell c, List<Cell> cells, ActionResult r)
         {
             busy = true; Hud();
-            if (id == "hammer") yield return HammerBlow(c); else yield return Burn(c, cells);
+            if (id == "hammer") yield return HammerBlow(c, r.steps.Count > 0 && r.steps[0].cracked.Any(k => k.kind == Kind.Ice) ? Elem.Frost : Rune.Stone); else yield return Burn(c, cells);
             yield return PlayResult(r, null, false);
         }
 
@@ -75,7 +75,8 @@ namespace Keepers.Game
         Vector2 BoardCenter => vfx.At(boardFrame);
 
         /* ----- Молот: взлетает с кнопки, замахивается и бьёт по клетке ----- */
-        IEnumerator HammerBlow(Cell c)
+        /// <param name="debris">Что летит из-под бойка: лёд или камень.</param>
+        IEnumerator HammerBlow(Cell c, int debris)
         {
             const float Size = 3.4f, Raised = -48, Hit = 74, FaceX = 0.27f, FaceY = 0.7f; // где у молота боёк: доли картинки от конца рукояти
             float u = board.CellSize, size = u * Size, side = c.x >= b.W / 2 ? -1 : 1; var at = CellPos(c.x, c.y);
@@ -89,7 +90,7 @@ namespace Keepers.Game
             yield return Over(0.09f, t => hammer.localRotation = Quaternion.Euler(0, 0, side * Mathf.Lerp(Raised, Hit, t * t)));
 
             Haptics.Heavy(); vfx.HitStop(0.08f); vfx.Shake(boardFrame, 22, 0.32f); vfx.Punch(boardFrame, 0.035f);
-            vfx.Decal("Fx/cracks", at, u * 2.4f, 0.9f); vfx.Shock(at, new Color(1, 0.93f, 0.75f), u * 2.8f); vfx.Burst(at, Rune.Stone, 22, 1.6f); vfx.Burst(at, Rune.Star, 14, 1.1f); vfx.Dust(at, new Color(0.7f, 0.62f, 0.52f, 0.7f), u * 2, 4);
+            vfx.Decal("Fx/cracks", at, u * 2.4f, 0.9f); vfx.Shock(at, new Color(1, 0.93f, 0.75f), u * 2.8f); vfx.Burst(at, debris, 24, 1.6f); vfx.Burst(at, Rune.Star, 14, 1.1f); vfx.Dust(at, new Color(0.6f, 0.53f, 0.45f, 0.45f), u * 1.8f, 4);
             vfx.Tween(hammer, 0.34f, t => { hammer.localRotation = Quaternion.Euler(0, 0, side * (Hit - 26 * Mathf.Sin(t * Mathf.PI * 0.6f))); vfx.SetAlpha(hammer, 1 - Ease.In(t)); }, () => Destroy(hammer.gameObject), 0.06f);
             vfx.After(0.12f, Haptics.Light);
             yield return new WaitForSeconds(0.1f);

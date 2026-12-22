@@ -453,7 +453,7 @@ namespace Keepers.Game
                     vfx.Beam(p0, p1, at, col, u * 1.25f);
                     return 0.24f;
                 }
-                case "bomb": vfx.Shock(at, col, u * 3.6f); vfx.Burst(at, f.c, 14, 1.7f); return 0.26f;
+                case "bomb": vfx.Blast(at, u * 3.6f, col); return 0.3f;
                 case "jeff": return 0.12f; // стрела уже попала, см. Volley
                 case "star": vfx.Flash(null, new Color(1, 0.97f, 0.8f, 0.5f), 0.4f); vfx.Shock(at, Elem.Bright(4), u * 7); vfx.Burst(at, 4, 26, 2.2f); return 0.32f;
                 case "falcon":
@@ -461,7 +461,7 @@ namespace Keepers.Game
                     vfx.Shock(at, col, u * 3);
                     if (f.tx == null) return 0.24f;
                     var to = CellPos(f.tx.Value, f.ty ?? f.y);
-                    vfx.Shot(at, to, Color.white, 70, 0.3f, () => { vfx.Shock(to, col, u * 3); vfx.Burst(to, f.c, 10, 1.3f); });
+                    vfx.Shot(at, to, Color.white, 70, 0.3f, () => { vfx.Blast(to, u * 2.2f, col); });
                     return 0.36f;
                 }
             }
@@ -496,7 +496,7 @@ namespace Keepers.Game
             if (b.booms.Count > 0)
             {
                 sfx.Play("mine");
-                foreach (var c in b.booms) { var p = CellPos(c.x, c.y); vfx.Shock(p, new Color(1, 0.6f, 0.2f), board.CellSize * 3); vfx.Burst(p, 2, 18, 1.6f); }
+                foreach (var c in b.booms) { var p = CellPos(c.x, c.y); vfx.Blast(p, board.CellSize * 3.6f, new Color(1, 0.6f, 0.2f)); }
                 vfx.Shake(boardFrame, 18); yield return new WaitForSeconds(0.28f);
             }
             var target = vfx.At(partyBar.root);

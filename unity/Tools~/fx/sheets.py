@@ -93,6 +93,24 @@ def fire():
     save('fire', sheet(frames, 8))
 
 
+def blast():
+    """Взрыв: клубы раздуваются из точки, в щелях между ними светится жар, снаружи они чернеют и рвутся. 8×8 кадров."""
+    n, rng = 256, np.random.default_rng(17); y, x = np.mgrid[0:n, 0:n].astype(float); k = 80; frames = []
+    d = rng.normal(size=(k, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; far = rng.uniform(.25, 1, k) ** .6; big = rng.uniform(.7, 1.25, k) * (1.25 - .55 * far); rough = [noise(n, 10, rng), noise(n, 22, rng)]
+    for f in range(64):
+        t = f / 63; R = 82 * (1 - np.exp(-t * 7.5)) + 10 * t; size = 9 + 24 * (1 - np.exp(-t * 6)) + 7 * t; top = np.full((n, n), -999.)
+        warp = 1 + .34 * (np.roll(rough[0], int(-t * 50), 0) - .5) + .30 * (np.roll(rough[1], int(-t * 80), 0) - .5)
+        for i in range(k):
+            px, py, pz = n / 2 + d[i, 0] * R * far[i], n / 2 + d[i, 1] * R * far[i] - 16 * t, d[i, 2] * R * far[i]; r = size * big[i]; q = ((x - px) ** 2 + (y - py) ** 2) * warp ** 2
+            top = np.maximum(top, np.where(q < r * r, pz + np.sqrt(np.clip(r * r - q, 0, None)), -999.))
+        body = top > -900; z = np.where(body, top, -R); deep = np.clip((gaussian_filter(z, 7) - z) / (size * .55), 0, 1); light, _, nz = lit(gaussian_filter(z, .8), .8); light = np.clip(.45 + .6 * light, .25, 1)
+        heat = np.clip(1.5 * np.exp(-t * 4.2) + (deep * 1.25 + .35 * (rough[1] - .5)) * np.exp(-t * 2.4) - .28 * smooth(.05, .3, t), 0, 1.4)
+        glow = ramp(heat, [(0, (.10, .04, .02)), (.18, (.55, .09, .01)), (.38, (.96, .33, .03)), (.65, (1, .70, .16)), (1.0, (1, .95, .62)), (1.3, (1, 1, .92))]); hot = smooth(.08, .4, heat)[..., None]
+        soot = np.array([.34, .28, .25]) * light[..., None] * (1 - .25 * t); hole = smooth(1.02 - 1.15 * smooth(.42, 1, t), 1.22 - 1.15 * smooth(.42, 1, t), 1 - rough[0] * .55 - rough[1] * .45)
+        a = gaussian_filter(body.astype(float), 1.1) * (1 - hole) * (1 - .35 * smooth(.3, .9, t)) * (1 - smooth(.85, 1, t)) * smooth(0, 12, np.minimum.reduce([x, n - 1 - x, y, n - 1 - y])); frames.append(half(np.dstack([np.clip(glow * hot + soot * (1 - hot), 0, 1), a])))
+    save('blast', sheet(frames, 8))
+
+
 def half(c):
     """Вдвое меньше с учётом прозрачности."""
     p = c.copy(); p[..., :3] *= p[..., 3:]; p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
@@ -126,11 +144,11 @@ def lit(height, scale, light=(-0.45, -0.6, 0.66)):
 
 def splash():
     """Всплеск: корона воды поднимается, рвётся на капли и падает. 6×6 кадров."""
-    n, rng = 256, np.random.default_rng(11); y, x = np.mgrid[0:n, 0:n].astype(float); k = 520
+    n, rng = 256, np.random.default_rng(11); y, x = np.mgrid[0:n, 0:n].astype(float); k = 300
     ang = rng.uniform(0, 2 * np.pi, k); ring = rng.uniform(0.55, 1, k); up = rng.gamma(5, 0.2, k) * (0.65 + 0.35 * np.abs(np.sin(ang * 4)))
-    vx, vz, vy = np.cos(ang) * ring * 88, np.sin(ang) * ring * 26, -up * 215; size = rng.uniform(2.6, 7.6, k) * (1.2 - 0.35 * up); frames = []
+    vx, vz, vy = np.cos(ang) * ring * 88, np.sin(ang) * ring * 26, -up * 215; size = rng.uniform(3.6, 10.5, k) * (1.2 - 0.35 * up); frames = []
     for f in range(36):
-        t = 0.10 + f / 35 * 0.95; field = np.zeros((n, n)); px = n / 2 + vx * t * 1.35; py = 206 + vz * t + vy * t + 0.5 * 400 * t * t
+        t = 0.08 + f / 35 * 0.72; field = np.zeros((n, n)); px = n / 2 + vx * t * 1.35; py = 206 + vz * t + vy * t + 0.5 * 400 * t * t
         for i in np.nonzero(py < 226 + vz * 0.4)[0]:
             s = size[i] * (1 - 0.45 * t); stretch = np.array([vx[i] * 1.35, vy[i] + 400 * t]); v = np.hypot(*stretch); ux, uy = stretch / (v + 1e-6); long = 1 + v / 190
             x0, x1, y0, y1 = [int(np.clip(q, 0, n)) for q in (px[i] - 4 * s * long, px[i] + 4 * s * long + 1, py[i] - 4 * s * long, py[i] + 4 * s * long + 1)]
@@ -139,7 +157,7 @@ def splash():
             field[y0:y1, x0:x1] += np.exp(-(a * a + b * b) / (s * s))
         body = smooth(0.42, 0.62, field); h = np.sqrt(np.clip(field - 0.4, 0, 2.2)); d, spec, nz = lit(gaussian_filter(h, 1), 9)
         rim = 1 - nz; col = ramp(np.clip(0.05 + 0.6 * d + 0.55 * rim + 0.25 * (206 - y) / 206, 0, 1), [(0, (.02, .18, .50)), (.45, (.08, .46, .86)), (.75, (.36, .78, 1)), (1, (.86, .98, 1))]) + (spec ** 34)[..., None] * 0.95
-        a = body * (0.80 + 0.2 * rim) * (1 - smooth(0.72, 1, f / 35)) * smooth(0, 6, np.minimum.reduce([x, n - 1 - x, y, n - 1 - y])); frames.append(half(np.dstack([np.clip(col, 0, 1), a])))
+        a = body * (0.80 + 0.2 * rim) * (1 - smooth(0.6, 1, f / 35)) * smooth(0, 6, np.minimum.reduce([x, n - 1 - x, y, n - 1 - y])); frames.append(half(np.dstack([np.clip(col, 0, 1), a])))
     save('splash', sheet(frames, 6))
 
 
@@ -220,7 +238,7 @@ def cracks(n):
     a = np.clip(line * .95 + light * .5 + dent * (1 - line), 0, 1) * fade; col = np.where((light > .3)[..., None], np.array([1, .86, .62]), np.array([.05, .03, .02])); save('cracks', half(np.dstack([col, a])))
 
 
-JOBS = {'fire': fire, 'smoke': smoke, 'splash': splash, 'leaves': leaves, 'lights': lights,
+JOBS = {'fire': fire, 'blast': blast, 'smoke': smoke, 'splash': splash, 'leaves': leaves, 'lights': lights,
         'rocks': lambda: shards('rocks', (.62, .60, .58), .5, False, [.7, .6, .5]), 'ice': lambda: shards('ice', (.62, .86, 1), .12, True, [.85, .34, .22])}
 
 
