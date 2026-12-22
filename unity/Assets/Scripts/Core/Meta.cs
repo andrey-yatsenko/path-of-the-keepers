@@ -55,8 +55,7 @@ namespace Keepers.Core
 
         public static Meta Load(string json)
         {
-            Meta m = null;
-            if (!string.IsNullOrEmpty(json)) try { m = Json.Parse<Meta>(json); } catch (JsonException) { }
+            var m = Parse(json);
             if (m == null) return New();
             if (m.skills == null || m.skills.Length != 5) m.skills = new int[5];
             if (m.v < 33) m.ShiftProgress(Inserted33);
@@ -67,6 +66,15 @@ namespace Keepers.Core
             return m;
         }
         public string Save() => Json.Save(this);
+
+        /// <summary>Сохранение есть, но прочитать его нельзя: игра начнётся заново, поэтому запись надо отложить.</summary>
+        public static bool Broken(string json) => !string.IsNullOrEmpty(json) && Parse(json) == null;
+
+        static Meta Parse(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            try { return Json.Parse<Meta>(json); } catch (JsonException) { return null; }
+        }
 
         /* ---------- Счётчики ---------- */
         public int Stat(string k) => stats.TryGetValue(k, out var n) ? n : 0;

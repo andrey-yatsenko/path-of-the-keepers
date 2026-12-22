@@ -17,7 +17,7 @@ namespace Keepers.Game
     /// </summary>
     public sealed partial class BattleView
     {
-        const string MetaKey = "keepers.meta";
+        const string MetaKey = "keepers.meta", BackupKey = "keepers.meta.backup";
         Meta meta; Action waitLife; float t0;
         Economy Eco => Db.D.Economy;
         int Seconds => Mathf.RoundToInt(Time.realtimeSinceStartup - t0);
@@ -29,9 +29,13 @@ namespace Keepers.Game
 
         void SaveMeta() { PlayerPrefs.SetString(MetaKey, meta.Save()); PlayerPrefs.Save(); MetaHud(); }
 
+        /// <summary>Копия прогресса перед тем, как его сотрёт «Новая игра» или заменит испорченная запись.</summary>
+        static void Backup(string json) { PlayerPrefs.SetString(BackupKey, json); PlayerPrefs.Save(); }
+
         static Meta LoadMeta()
         {
             var json = PlayerPrefs.GetString(MetaKey, ""); var m = Meta.Load(json);
+            if (Meta.Broken(json)) Backup(json);
             // Прогресс первых сборок, где была только текущая глава и уровень: пройденное не теряем.
             if (json == "" && PlayerPrefs.HasKey("keepers.level"))
             {
