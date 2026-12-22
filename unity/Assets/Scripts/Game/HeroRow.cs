@@ -128,7 +128,8 @@ namespace Keepers.Game
             if (who == h.who) return;
             h.who = who;
             Art.Set(h.por, "Portraits/" + (guest?.art ?? Db.D.Heroes[i].art), Ui.Circle, Elem.Main(i));
-            h.name.text = b.NameOf(i); h.act.text = b.HeroTag(i);
+            string name = b.NameOf(i); h.name.text = name.Substring(name.LastIndexOf(' ') + 1); // «Старый Пёс» на ленте — просто «Пёс»: целиком вышло бы слишком мелко
+            h.act.text = b.HeroTag(i);
             foreach (var star in h.stars) star.gameObject.SetActive(guest == null);
         }
 
