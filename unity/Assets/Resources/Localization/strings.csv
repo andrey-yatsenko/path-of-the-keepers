@@ -194,7 +194,6 @@ ui.party.next;Next: {0};Дальше: {0};Далі: {0};
 ui.party.go;To chapter {0};В главу {0};До розділу {0};
 ui.party.look;Skills of all five heroes;Навыки всех пяти героев;Навички всіх п'яти героїв;
 ui.boosters;Boosters;Бустеры;Бустери;
-ui.boost.early;This booster works only before the first move.;Этот бустер работает только до первого хода.;Цей бустер працює лише до першого ходу.;
 ui.boost.use;Use;Применить;Застосувати;button in the booster window
 boost.tag.torch;Specials;Спецруны;Спецруни;what the booster does, one short word under its icon
 boost.tag.banner;Charge;Заряд;Заряд;

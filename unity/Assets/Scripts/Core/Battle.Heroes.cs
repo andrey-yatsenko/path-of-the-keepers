@@ -171,13 +171,9 @@ namespace Keepers.Core
         }
 
         /* ----- Бустеры ----- */
-        /// <summary>Бустер работает только до первого хода, а бой уже идёт.</summary>
-        public bool BoostLate(string id) => !fresh && D.Boosters.Any(x => x.id == id && x.pre);
-
         public bool CanBoost(string id)
         {
-            var booster = D.Boosters.FirstOrDefault(x => x.id == id);
-            return booster != null && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0 && !BoostLate(id);
+            return D.Boosters.Any(x => x.id == id) && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0;
         }
 
         public ActionResult UseBooster(string id)
@@ -197,7 +193,7 @@ namespace Keepers.Core
                     Repeat(2, () => PlaceSpecial(rand.Pick(new[] { Sp.Row, Sp.Col, Sp.Bomb })));
                     return Loc.T("msg.torch");
                 case "banner":
-                    int least = Enumerable.Range(0, Hero.Count).OrderBy(i => (double)charge[i] / Need(i)).First();
+                    int least = Enumerable.Range(0, Hero.Count).OrderBy(i => Wounded(i)).ThenBy(i => (double)charge[i] / Need(i)).First();
                     charge[least] = Need(least);
                     return Loc.T("msg.banner", D.Heroes[least].name);
                 case "elixir": AddBonusMoves(ElixirMoves); return Loc.T("msg.elixir", ElixirMoves);

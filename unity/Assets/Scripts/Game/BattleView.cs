@@ -137,7 +137,6 @@ namespace Keepers.Game
         {
             if (busy || b.status != "play") return;
             Deselect();
-            if (b.BoostLate(id)) { var def = Db.D.Boosters.Find(x => x.id == id); sfx.Play("bad"); Say($"{def.name}: {def.desc}. {Loc.T("ui.boost.early")}"); return; }
             if (run.Boost(id) <= 0) { sfx.Play("click"); BuyBoosters(); return; }
             if (!b.CanBoost(id)) return;
             if (!meta.seen.Contains(BoostSeen + id)) { sfx.Play("click"); BoostInfo(id); return; }

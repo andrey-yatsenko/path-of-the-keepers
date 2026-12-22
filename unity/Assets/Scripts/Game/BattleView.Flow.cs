@@ -297,7 +297,7 @@ namespace Keepers.Game
         void BoostInfo(string id)
         {
             var def = Db.D.Boosters.Find(x => x.id == id);
-            Window(def.name, def.desc + (def.pre ? "\n" + Loc.T("ui.boost.early") : ""), null, Loc.T("ui.boost.use"), () => { meta.seen.Add(BoostSeen + id); SaveMeta(); CloseModal(); UseBooster(id); }, tapOut: true, pic: r => { var im = Ui.Img("Boost", r, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + id, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 170); });
+            Window(def.name, def.desc, null, Loc.T("ui.boost.use"), () => { meta.seen.Add(BoostSeen + id); SaveMeta(); CloseModal(); UseBooster(id); }, tapOut: true, pic: r => { var im = Ui.Img("Boost", r, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + id, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 170); });
             modalOut = CloseModal; // мимо окна — закрыть, а не потратить бустер
         }
 

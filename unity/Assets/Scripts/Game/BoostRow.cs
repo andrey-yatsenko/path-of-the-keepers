@@ -9,13 +9,13 @@ using static Keepers.Game.Widgets;
 
 namespace Keepers.Game
 {
-    sealed class BoostBtn { public Button button; public Image icon, frame, locked; public Text count, name; public RectTransform rt; }
+    sealed class BoostBtn { public Button button; public Image icon, frame; public Text count, name; public RectTransform rt; }
 
     /// <summary>Ряд под полем: Реликвия слева, за ней пять бустеров.</summary>
     sealed class BoostRow
     {
         static readonly string[] Ids = { "torch", "banner", "elixir", "hammer", "staff" };
-        const float RelicW = 0.27f, MaxStep = 0.185f, Faded = 0.4f;
+        const float RelicW = 0.27f, MaxStep = 0.185f;
 
         public readonly RectTransform Root;
         public readonly Button RelicButton;
@@ -46,7 +46,6 @@ namespace Keepers.Game
             // Под значком — что бустер делает; имя и подробности видны в его окне.
             x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.fontStyle = FontStyle.Bold; x.name.resizeTextMinSize = 24; x.name.rectTransform.Place(0.03f, 0.04f, 0.97f, 0.29f);
             var c = Ui.Kit("N", p.transform, "round_dark"); Square(c.rectTransform, 0.84f, 0.86f, 52);
-            x.locked = Ui.Img("Lock", c.transform, Soft); Art.Set(x.locked, "Kit/Icons/w_lock", Ui.Circle, Soft); x.locked.color = Soft; x.locked.preserveAspect = true; x.locked.rectTransform.Place(0.22f, 0.22f, 0.78f, 0.78f);
             x.count = Ui.Label("T", c.transform, "", 27, Gold); x.count.fontStyle = FontStyle.Bold; x.count.Shade(); x.count.rectTransform.Place(0, 0, 1, 1);
             return x;
         }
@@ -64,20 +63,18 @@ namespace Keepers.Game
             foreach (var kv in Boosts)
             {
                 kv.Value.button.gameObject.SetActive(L.boosters);
-                int n = run.Boost(kv.Key); bool late = b.BoostLate(kv.Key);
-                kv.Value.count.text = late ? "" : n > 0 ? n.ToString() : "+"; kv.Value.locked.enabled = late;
+                int n = run.Boost(kv.Key); kv.Value.count.text = n > 0 ? n.ToString() : "+";
             }
         }
 
-        /// <summary>Пока идёт ход, кнопки не нажимаются; бустер, чьё время прошло, бледнее и с замком; выбранный молот в рамке.</summary>
-        public void Buttons(Battle b, bool busy, bool hammerMode)
+        /// <summary>Пока идёт ход, кнопки не нажимаются; выбранный молот в рамке.</summary>
+        public void Buttons(bool busy, bool hammerMode)
         {
             RelicButton.interactable = !busy;
             foreach (var kv in Boosts)
             {
-                float a = b.BoostLate(kv.Key) ? Faded : 1; var x = kv.Value; bool on = hammerMode && kv.Key == "hammer";
-                x.button.interactable = !busy;
-                x.icon.color = Vfx.Fade(Color.white, a); x.name.color = Vfx.Fade(Cream, a); x.frame.color = on ? Gold : Color.clear;
+                var x = kv.Value; bool on = hammerMode && kv.Key == "hammer";
+                x.button.interactable = !busy; x.frame.color = on ? Gold : Color.clear;
             }
         }
 

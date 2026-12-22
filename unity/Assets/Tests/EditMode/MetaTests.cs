@@ -155,6 +155,18 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void EveryBoosterWorksAfterTheFirstMove()
+        {
+            foreach (var booster in Db.D.Boosters.Where(x => x.id != "breath"))
+            {
+                var run = m.StartLevel("chapter1", 10); run.boost[booster.id] = 1;
+                var b = new Battle(run, null, new Rng(3)); var move = Bot.BestMove(b).Value; b.Swap(move.Item1, move.Item2);
+                Assert.IsFalse(b.fresh); Assert.IsTrue(b.CanBoost(booster.id), booster.id);
+                Assert.IsNotNull(booster.id == "hammer" ? b.Hammer(new Cell(3, 3)) : b.UseBooster(booster.id));
+            }
+        }
+
+        [Test]
         public void ShadowBitesParty()
         {
             var b = new Battle(m.StartLevel("chapter1", 6), null, new Rng(4)); int bites = 0;

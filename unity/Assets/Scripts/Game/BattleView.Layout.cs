@@ -70,7 +70,7 @@ namespace Keepers.Game
         void Buttons()
         {
             heroRow.Interactable(!busy);
-            boostRow.Buttons(b, busy, hammerMode);
+            boostRow.Buttons(busy, hammerMode);
         }
 
         void FitSafeArea()
