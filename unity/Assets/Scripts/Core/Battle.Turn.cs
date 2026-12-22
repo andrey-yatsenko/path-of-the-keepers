@@ -29,7 +29,7 @@ namespace Keepers.Core
             return distance == 1 || free && distance > 0 && !MovesRock(a, b) ? null : "far"; // свободный обмен не переносит камень через доску
         }
 
-        /// <summary>Камень толкают на соседнюю клетку и без совпадения: это тоже ход.</summary>
+        /// <summary>Камень двигают, как руну, но всегда только на соседнюю клетку и только ради совпадения, иначе его просто довели бы до края.</summary>
         bool MovesRock(Cell a, Cell b) => Rock(a) || Rock(b);
 
         public ActionResult Swap(Cell a, Cell b)
@@ -42,7 +42,7 @@ namespace Keepers.Core
             var runs = FindRuns(); var msgs = new List<string>();
             var swipe = new List<Cell> { a, b };
             var struck = SpecialSwap(a, b, msgs);
-            if (struck == null && runs.Count == 0 && !free && !MovesRock(a, b))
+            if (struck == null && runs.Count == 0 && (!free || MovesRock(a, b)))
             {
                 SwapRaw(a.x, a.y, b.x, b.y);
                 return new ActionResult { ok = false, reason = "nomatch", swapped = swapped, back = TakeSnapshot() };

@@ -8,23 +8,23 @@ namespace Keepers.Core
     public static class Bot
     {
         const int TurnLimit = 200, NoviceChoices = 3;
-        const double SpecialPairScore = 40, StarScore = 30, RockPushScore = 4, RockOutScore = 14;
+        const double SpecialPairScore = 40, StarScore = 30, RockDownScore = 4;
 
         /// <summary>Насколько хорош обмен. 0 — совпадения нет.</summary>
         public static double ScoreSwap(Battle b, Cell from, Cell to)
         {
             var first = b.board[from.y, from.x]; var second = b.board[to.y, to.x];
-            if (b.Rock(from) || b.Rock(to)) return ScorePush(b, from, to) + ScoreMatch(b, from, to);
+            if (b.Rock(from) || b.Rock(to)) return ScoreRock(b, from, to);
             if (first.sp != null && second.sp != null) return SpecialPairScore;
             if (first.sp == Sp.Star || second.sp == Sp.Star) return StarScore;
             return ScoreMatch(b, from, to);
         }
 
-        /// <summary>Камень толкают вниз: у нижнего края он выпадает.</summary>
-        static double ScorePush(Battle b, Cell from, Cell to)
+        /// <summary>Совпадение, которое заодно опускает камень, выгоднее обычного.</summary>
+        static double ScoreRock(Battle b, Cell from, Cell to)
         {
-            if (!b.Rock(from) || b.Rock(to) || to.y <= from.y) return 0;
-            return b.AtEdge(to) ? RockOutScore : RockPushScore;
+            double match = ScoreMatch(b, from, to);
+            return match > 0 && b.Rock(from) && to.y > from.y ? match + RockDownScore : match;
         }
 
         static double ScoreMatch(Battle b, Cell from, Cell to)
