@@ -15,7 +15,7 @@ namespace Keepers.Game
     sealed class BoostRow
     {
         static readonly string[] Ids = { "torch", "banner", "elixir", "hammer", "staff" };
-        const float RelicW = 0.27f, MaxStep = 0.185f;
+        const float RelicW = 0.27f, MaxStep = 0.185f, Caption = 0.25f; // нижняя часть ряда — подписи под плашками
 
         public readonly RectTransform Root;
         public readonly Button RelicButton;
@@ -42,9 +42,9 @@ namespace Keepers.Game
         {
             var p = Ui.Kit("Boost_" + id, Root, "btn_wood", 100);
             var x = new BoostBtn { button = Clickable(p, () => use(id)), frame = p.Frame(Line), rt = p.rectTransform };
-            x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.5f, 0.6f, 118);
-            // Под значком — что бустер делает; имя и подробности видны в его окне.
-            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.Bold(); x.name.resizeTextMinSize = 24; x.name.rectTransform.Place(0.03f, 0.04f, 0.97f, 0.29f);
+            x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.5f, 0.5f, 112);
+            // Под плашкой — что бустер делает; имя и подробности видны в его окне. На самой плашке слову тесно: оно задевало бы рамку.
+            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.Bold(); x.name.resizeTextMinSize = 24; x.name.rectTransform.Place(-0.03f, -Caption / (1 - Caption), 1.03f, 0);
             var c = Ui.Kit("N", p.transform, "round_dark"); Square(c.rectTransform, 0.84f, 0.86f, 52);
             x.count = Ui.Label("T", c.transform, "", 27, Gold); x.count.Bold(); x.count.Shade(); x.count.rectTransform.Place(0, 0, 1, 1);
             return x;
@@ -61,7 +61,7 @@ namespace Keepers.Game
             foreach (var kv in Boosts) { bool on = L.boosters && b.BoostOpen(kv.Key); kv.Value.button.gameObject.SetActive(on); if (on) open++; }
             step = Mathf.Min(MaxStep, (1 - from) / Boosts.Count);
             from += (1 - from - open * step) / 2;
-            foreach (var x in Boosts.Values) if (x.button.gameObject.activeSelf) { float x0 = from + bi++ * step; x.rt.Place(x0 + 0.003f, 0, x0 + step - 0.003f, 1); }
+            foreach (var x in Boosts.Values) if (x.button.gameObject.activeSelf) { float x0 = from + bi++ * step; x.rt.Place(x0 + 0.003f, Caption, x0 + step - 0.003f, 1); }
             foreach (var kv in Boosts)
             {
                 int n = run.Boost(kv.Key); kv.Value.count.text = n > 0 ? n.ToString() : "+";

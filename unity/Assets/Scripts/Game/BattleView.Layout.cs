@@ -47,7 +47,8 @@ namespace Keepers.Game
             return sb.ToString();
         }
 
-        void Banner(string text, Color c) => vfx.Number(vfx.At(boardFrame) + Vector2.up * 150, text, c, 92, 1.15f * GameBoot.AnimSpeed);
+        /// <param name="line">1 — строкой выше: на экране ещё висит плашка каскада.</param>
+        void Banner(string text, Color c, int line = 0) => vfx.Number(vfx.At(boardFrame) + Vector2.up * (150 + 120 * line), text, c, 92, 1.15f * GameBoot.AnimSpeed);
 
         string GoalText() => FoePanel.GoalText(b);
         string GoalLeftText() => FoePanel.GoalLeftText(b);

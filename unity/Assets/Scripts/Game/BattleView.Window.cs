@@ -61,7 +61,7 @@ namespace Keepers.Game
             modalDim.gameObject.SetActive(true);
             var card = Ui.Kit("Card", modalDim.transform, "panel_parchment"); card.pixelsPerUnitMultiplier = 1 / 1.65f; card.raycastTarget = true; modalCard = card.rectTransform;
             modalCard.anchorMin = modalCard.anchorMax = new Vector2(0.5f, 0.5f); modalCard.sizeDelta = new Vector2(1000, 1000);
-            const float top = 122, side = 78; float foot = btn != null ? 190 : 78;
+            const float top = 148, side = 98; float foot = btn != null ? 190 : 78;
             var view = Ui.Img("View", modalCard, Color.clear); view.raycastTarget = true; view.rectTransform.Place(0, 0, 1, 1); view.rectTransform.offsetMin = new Vector2(side, foot); view.rectTransform.offsetMax = new Vector2(-side, -top);
             view.gameObject.AddComponent<RectMask2D>();
             var body = Column(view.transform, 18); body.anchorMin = new Vector2(0, 1); body.anchorMax = Vector2.one; body.pivot = new Vector2(0.5f, 1); body.sizeDelta = Vector2.zero;
@@ -79,7 +79,7 @@ namespace Keepers.Game
                 }
             }
             // Заголовок — на ленте панели; длинный сам уменьшается.
-            var head = Ui.Label("Title", modalCard, title, 46, Ink); head.Bold(); var hr = head.rectTransform; hr.anchorMin = new Vector2(0.22f, 1); hr.anchorMax = new Vector2(0.78f, 1); hr.offsetMin = new Vector2(0, -70); hr.offsetMax = new Vector2(0, -2);
+            var head = Ui.Label("Title", modalCard, title, 40, Ink); head.Bold(); var hr = head.rectTransform; hr.anchorMin = new Vector2(0.22f, 1); hr.anchorMax = new Vector2(0.78f, 1); hr.offsetMin = new Vector2(0, -86); hr.offsetMax = new Vector2(0, -16);
             if (pic != null) pic(Sized(Ui.Rect("Pic", body), 0, 170));
             modalText = Para(body, OnPaper(text), 36, Ink, TextAnchor.MiddleCenter); modalText.gameObject.SetActive(!string.IsNullOrEmpty(text));
             if (items != null) foreach (var it in items) Row(body, it);

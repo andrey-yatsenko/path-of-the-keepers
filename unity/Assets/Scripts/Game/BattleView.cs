@@ -183,12 +183,12 @@ namespace Keepers.Game
             {
                 // Спецруна задела отмеченную линию: удара не будет, босс оглушён.
                 broken = b.broken; board.Mark(null); sfx.Play("hitbig"); vfx.Shake(boardFrame, 14); vfx.Shock(vfx.At(foeFace), Gold, 420);
-                Banner(Loc.T("ui.big.broken"), Gold); Hud(); yield return new WaitForSeconds(0.35f);
+                Banner(Loc.T("ui.big.broken"), Gold, 1); Hud(); yield return new WaitForSeconds(0.35f);
             }
             if (b.propped > propped)
             {
                 // Спецруна подпёрла свод: обвала не будет.
-                propped = b.propped; board.Mark(null); sfx.Play("rockhit"); vfx.Shake(boardFrame, 8); Banner(Loc.T("ui.cave.held"), Gold);
+                propped = b.propped; board.Mark(null); sfx.Play("rockhit"); vfx.Shake(boardFrame, 8); Banner(Loc.T("ui.cave.held"), Gold, 1);
             }
             if (b.heal > 0) { vfx.Number(vfx.At(foeFace), "+" + Mathf.RoundToInt((float)b.heal), new Color(0.5f, 1, 0.5f), 60); sfx.Play("bubble"); shownHp += b.heal; Hud(); yield return new WaitForSeconds(0.25f); }
             if (b.bite > 0) yield return PartyHurt(b.bite, new Color(0.8f, 0.55f, 1), "magic"); // Тень кусает отряд

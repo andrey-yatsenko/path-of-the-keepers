@@ -58,7 +58,7 @@ namespace Keepers.Core
             this.run = run; this.up = up ?? new Upgrades(); this.rand = rand ?? Rng.FromTime();
             L = D.Track(run.track)[run.level];
             trophy = D.BossTrophies.Find(t => t.id == this.up.trophy);
-            guest = D.Guests.Find(g => g.track == run.track);
+            guest = FindGuest();
             inParty = Enumerable.Range(0, Hero.Count).Select(h => run.heroes.Contains(h) || guest?.slot == h).ToArray();
             CountWounds();
             maxP = R.partyHp + 10 * this.up.L("hp") + (Sk(Hero.Nick) >= 3 ? 20 : 0) + TrophyN("silk");
@@ -72,13 +72,23 @@ namespace Keepers.Core
         }
 
         /* ----- Отряд ----- */
-        readonly bool[] inParty; readonly GuestDef guest; int[] woundOrder;
+        readonly bool[] inParty; GuestDef guest; int[] woundOrder;
         /// <summary>Герой, который пришёл посреди боя за последнее действие. Экран показывает встречу и сбрасывает.</summary>
         public int? newcomer;
 
         /// <summary>Герой или попутчик на этом месте есть и сражается.</summary>
         public bool InParty(int hero) => L.heroes && inParty[hero];
         /// <summary>Попутчик на этом месте. null — здесь свой герой или никого.</summary>
+        GuestDef FindGuest() => D.Guests.Find(g => g.track == run.track);
+
+        /// <summary>Язык сменили посреди боя: имена и подсказки берём из заново загруженных данных.</summary>
+        public void RefreshTexts()
+        {
+            var fresh = D.Track(run.track)[run.level];
+            L.name = fresh.name; L.teach = fresh.teach; if (L.phase2 != null) L.phase2 = fresh.phase2;
+            guest = FindGuest();
+        }
+
         public GuestDef Guest(int hero) => guest != null && guest.slot == hero ? guest : null;
         public string NameOf(int hero) => Guest(hero)?.name ?? D.Heroes[hero].name;
         /// <summary>Кто выбывает от ран, по порядку: только те, кто в отряде.</summary>

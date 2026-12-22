@@ -66,8 +66,8 @@ namespace Keepers.Game
             h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
             var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, i); Square(gem.rectTransform, 0.95f, 0.84f, 52);
             for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, p.transform, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.2f, 0.075f, 34); }
-            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.Bold(); h.name.rectTransform.Place(0.13f, 0.385f, 0.87f, 0.52f); h.name.resizeTextMinSize = 24;
-            h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.07f, 0.25f, 0.93f, 0.375f); h.act.resizeTextMinSize = 24;
+            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.Bold(); h.name.rectTransform.Place(0.13f, 0.385f, 0.87f, 0.53f); h.name.resizeTextMinSize = 24;
+            h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.1f, 0.255f, 0.9f, 0.38f); h.act.resizeTextMinSize = 24;
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
             h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.185f, 40);
             h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.Bold(); h.info.rectTransform.Place(0.44f, 0.115f, 0.9f, 0.255f);
