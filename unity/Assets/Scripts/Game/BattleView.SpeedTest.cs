@@ -19,6 +19,7 @@ namespace Keepers.Game
         const float ScreenTime = 8, IdleTime = 12, PlayTime = 25, Settle = 2; // Settle — загрузка экрана, её в замер не берём
         static readonly (string track, int level, long seed)[] Fights = { ("chapter1", 7, 11), ("chapter3", 8, 22), ("chapter5", 7, 33), ("chapter8", 10, 44) };
 
+        float worstSearch, worstTurn;
         readonly StringBuilder report = new StringBuilder();
 
         public void MeasureSpeed() => StartCoroutine(SpeedRun());
@@ -64,8 +65,11 @@ namespace Keepers.Game
                 if (busy) continue;
                 if (b.status != "play" || Overlay) { Fight(track, level, ++seed); continue; }
                 int ready = heroes.FindIndex(h => h.ready);
+                // Ход ищет только проверка, игрок его не ждёт: это время показываем отдельно от самого хода.
+                float start = Time.realtimeSinceStartup; var move = ready < 0 ? Bot.BestMove(b) : null; float found = Time.realtimeSinceStartup;
                 if (ready >= 0) UseHero(ready);
-                else if (Bot.BestMove(b) is (Cell, Cell) move) TrySwap(move.Item1, move.Item2);
+                else if (move is (Cell, Cell) m) TrySwap(m.Item1, m.Item2);
+                worstSearch = Mathf.Max(worstSearch, found - start); worstTurn = Mathf.Max(worstTurn, Time.realtimeSinceStartup - found);
                 yield return new WaitForSecondsRealtime(0.3f);
             }
         }
@@ -76,7 +80,7 @@ namespace Keepers.Game
             var frames = new List<float>(8192); double cpu = 0, render = 0, gpu = 0; int timed = 0; float worstCpu = 0; var one = new FrameTiming[1];
             using var garbage = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             using var memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
-            double trash = 0;
+            double trash = 0; worstSearch = worstTurn = 0;
             for (float end = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < end;)
             {
                 FrameTimingManager.CaptureFrameTimings();
@@ -90,7 +94,8 @@ namespace Keepers.Game
             frames.Sort(); timed = Mathf.Max(1, timed);
             Write($"{what}: {frames.Count * 1000 / total:0.0} к/с, кадр 99% {frames[(int)(frames.Count * 0.99f)]:0.0} мс, худший {frames[frames.Count - 1]:0} мс, дольше 25 мс {late} из {frames.Count}; " +
                 $"процессор {cpu / timed:0.00} мс (худший {worstCpu:0.0}), отрисовка {render / timed:0.00} мс, видео {gpu / timed:0.00} мс; " +
-                $"мусор {trash / frames.Count / 1024:0.0} КБ/кадр, память {memory.LastValue / 1048576f:0} МБ, картинки {Texture.currentTextureMemory / 1048576f:0} МБ");
+                $"мусор {trash / frames.Count / 1024:0.0} КБ/кадр, память {memory.LastValue / 1048576f:0} МБ, картинки {Texture.currentTextureMemory / 1048576f:0} МБ; " +
+                $"поиск хода до {worstSearch * 1000:0.0} мс, ход до {worstTurn * 1000:0.0} мс");
         }
 
         void Write(string line) { report.AppendLine(line); Debug.Log("SPEED " + line); }
