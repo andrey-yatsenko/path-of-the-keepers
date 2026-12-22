@@ -431,9 +431,9 @@ namespace Keepers.Game
             var from = vfx.At(heroes[Hero.Jeff].face); float u = board.CellSize, end = 0; int k = 0;
             foreach (var f in st.fx.Where(f => f.sp == Sp.Jeff))
             {
-                var at = CellPos(f.x, f.y); float ring = Pitch(k), delay = k++ * 0.09f, dur = 0.3f; // каждая стрела на ступень выше
-                vfx.Arrow(from, at, Elem.Bright(Rune.Leaf), u * 1.3f, dur, () => { vfx.Shock(at, Elem.Bright(Rune.Leaf), u * 1.5f); board.Bump(f.x, f.y); sfx.Play("arrowhit", ring); }, delay);
-                vfx.After(delay, () => sfx.Play("arrowfly", ring));
+                var at = CellPos(f.x, f.y); float delay = k++ * 0.09f, dur = 0.3f;
+                vfx.Arrow(from, at, Elem.Bright(Rune.Leaf), u * 1.3f, dur, () => { vfx.Shock(at, Elem.Bright(Rune.Leaf), u * 1.5f); board.Bump(f.x, f.y); sfx.Play("arrowhit"); }, delay);
+                vfx.After(delay, () => sfx.Play("arrowfly"));
                 end = delay + dur;
             }
             return end + 0.05f;

@@ -50,7 +50,7 @@ namespace Keepers.Game
             int most = by.Max(); return most == 0 ? -1 : System.Array.IndexOf(by, most);
         }
 
-        /// <summary>Спецруна сработала: свист луча или тяжёлый взрыв под её собственный звук. Стрелы Джефа звенят сами, в залпе.</summary>
+        /// <summary>Спецруна сработала: свист луча или тяжёлый взрыв под её собственный звук. Стрелы Джефа звучат сами, в залпе.</summary>
         void SpecialSound(Step st)
         {
             foreach (string sp in st.fx.Where(f => f.sp != Sp.Jeff).Select(f => f.sp == Sp.Row || f.sp == Sp.Col ? "arrow" : f.sp).Distinct()) sfx.Play(sp);

@@ -1,5 +1,5 @@
-"""Свои звуки игры: синтез и банк FluidR3 (лицензия MIT). Запуск: python3 sounds.py → Assets/Resources/sfx/*.mp3"""
-import os, subprocess, tempfile
+"""Свои звуки игры: синтез и банк FluidR3 (лицензия MIT). Запуск: python3 sounds.py [имена] → Assets/Resources/sfx/*.mp3"""
+import os, subprocess, sys, tempfile
 import mido, numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
@@ -54,7 +54,18 @@ def grains(sec, count, lo, hi, length, k):
 def norm(x): return x / np.abs(x).max()
 
 
+def gusts(sec, wide, *peaks):
+    """Свист рассечённого воздуха: полосы шума вспыхивают по очереди (частота, когда)."""
+    return sum(norm(band(noise(sec), f, f * 1.8)) * np.exp(-((t(sec) - c) / wide) ** 2) for f, c in peaks)
+
+
+def modes(sec, *parts):
+    """Затухающие призвуки тела: (частота, громкость, скорость затухания)."""
+    return norm(sum(g * np.sin(2 * np.pi * f * t(sec)) * np.exp(-t(sec) * k) for f, g, k in parts))
+
+
 def save(name, x):
+    if sys.argv[1:] and name not in sys.argv[1:]: return
     end = int(.02 * RATE); x = norm(x); x[-end:] *= np.linspace(1, 0, end)
     with tempfile.TemporaryDirectory() as d:
         wavfile.write(d + '/a.wav', RATE, (x * 0.89 * 32767).astype(np.int16))
@@ -74,17 +85,17 @@ save('land', at(.22, (0, 1, notes(.2, (0, MARIMBA, 'D3', 90))), (0, .3, norm(ban
 # Появилась спецруна: перелив вверх.
 save('forge', at(1.1, (0, 1, notes(1.1, *((i * .055, HARP if i % 2 else CELESTA, n, 80 + i * 6) for i, n in enumerate(('D5', 'F5', 'A5', 'C6', 'D6', 'A6')))))))
 # Луч спецруны и тяжёлый удар: низ с обертонами, иначе динамик телефона его не сыграет.
-wind = sum(norm(band(noise(.6), f, f * 1.8)) * np.exp(-((t(.6) - c) / .09) ** 2) for f, c in ((500, .08), (1100, .15), (2300, .22), (4200, .3)))
-save('whoosh', wind)
+save('whoosh', gusts(.6, .09, (500, .08), (1100, .15), (2300, .22), (4200, .3)))
 save('boom', at(1.1, (0, 1, np.tanh(3 * sweep(1.0, 170, 42, .5) * fall(1.0, 5))), (0, .5, norm(band(noise(.25), 200, 2600)) * fall(.25, 22, .001)), (.05, .35, norm(grains(.9, 40, 400, 2600, .04, 80)))))
 # Рвутся когти босса: три быстрых росчерка.
 save('rip', at(.6, *((i * .07, 1, norm(band(noise(.3), 900 + 500 * i, 5200)) * fall(.3, 13, .02)) for i in range(3)), (0, .5, np.tanh(2 * sweep(.4, 140, 60)) * fall(.4, 9))))
-# Стрела Джефа. Полёт: щелчок тетивы и чистый звонкий свист, который проносится мимо. Попадание: «дзынь».
-flight = t(.34) / .34
-whistle = sum(g * np.sin(2 * np.pi * np.cumsum(k * (2350 + 900 * np.sin(np.pi * flight ** .8) - 350 * flight)) / RATE) for k, g in ((1, 1), (2, .28), (3, .1)))
-save('arrowfly', at(.42, (0, .7, np.tanh(2 * sweep(.09, 620, 300)) * fall(.09, 45, .001)), (.01, 1, whistle * np.sin(np.pi * flight ** .7) ** 1.4), (.01, .3, norm(band(noise(.34), 3500, 8500)) * np.sin(np.pi * flight) ** 2)))
-ting = sum(g * np.sin(2 * np.pi * f * t(.55)) * np.exp(-t(.55) * k) for f, g, k in ((1174.7, .5, 11), (2349.3, 1, 9), (3520, .45, 13), (5920, .3, 20), (7900, .18, 30)))
-save('arrowhit', at(.6, (0, 1, norm(ting)), (0, .5, norm(band(noise(.03), 1800, 7000)) * fall(.03, 130, .0005))))
+# Стрела Джефа. Полёт: тугая тетива «тунг» и шорох воздуха, который уносится вниз. Чистого тона наверху нет: он звучит мышиным писком.
+string = modes(.3, *((165 * n * (1 + .004 * n * n), 1 / n ** .7, 12 + 5 * n) for n in range(1, 9)))
+flight = gusts(.36, .055, (3400, .07), (2100, .12), (1200, .18), (700, .24)) * (1 + .35 * np.sin(2 * np.pi * 42 * t(.36)))
+save('arrowfly', at(.38, (0, .5, norm(band(noise(.02), 500, 3000)) * fall(.02, 200, .0005)), (0, .75, string), (.01, .9, norm(flight))))
+# Попадание: наконечник входит в дерево, древко мелко дрожит.
+shaft = modes(.4, (290, 1, 11), (610, .6, 15), (980, .3, 22)) * (.55 + .45 * np.sin(2 * np.pi * 34 * t(.4)))
+save('arrowhit', at(.42, (0, .8, norm(band(noise(.04), 400, 3800)) * fall(.04, 110, .0005)), (0, 1, modes(.15, (210, 1, 30), (470, .8, 38), (890, .5, 50), (1430, .3, 70))), (.02, .4, shaft)))
 
 # Молот: свист замаха, тяжёлый удар с железным звоном и каменная крошка.
 save('smash', at(1.0, (0, .3, norm(band(noise(.09), 700, 3000)) * np.linspace(0, 1, int(.09 * RATE)) ** 2), (.09, 1, np.tanh(4 * sweep(.5, 190, 48, .4) * fall(.5, 9, .001))),

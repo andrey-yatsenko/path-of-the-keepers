@@ -1,3 +1,3 @@
-note, land, forge, whoosh, boom, rip, el_leaf, el_stone, el_flame, el_water, el_star
+note, land, forge, whoosh, boom, rip, el_leaf, el_stone, el_flame, el_water, el_star, arrowfly, arrowhit
 and all tracks in StreamingAssets/music are original works made for this game (Tools~/music).
 Instruments: FluidR3 GM soundfont by Frank Wen, MIT License.

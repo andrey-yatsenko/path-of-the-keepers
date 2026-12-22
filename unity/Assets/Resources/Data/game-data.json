@@ -4432,12 +4432,13 @@
   },
   "arrowfly": {
    "f": "arrowfly",
-   "v": 0.7,
-   "jit": 0.02
+   "v": 0.8,
+   "jit": 0.07
   },
   "arrowhit": {
    "f": "arrowhit",
-   "v": 0.55
+   "v": 0.7,
+   "jit": 0.07
   },
   "smash": {
    "f": "smash",
