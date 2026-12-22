@@ -14,7 +14,6 @@ hero.tag.2;Magic;Чары;Чари;
 hero.tag.3;Healing;Лечение;Лікування;
 hero.tag.4;Time;Время;Час;
 hero.tag.guest;Swap;Обмен;Обмін;
-hero.tag.missing;Missing;Пропал;Зник;
 hero.desc.jeff;"Arrows at the board: {0}. They clear obstacles; an arrow through a green rune deals {1} damage";Стрел по доске: {0}. Сносят помехи, а выстрел через зелёную руну наносит {1} урона;Стріл по дошці: {0}. Зносять перешкоди, а постріл крізь зелену руну завдає {1} шкоди;{0} = arrows, {1} = damage of one arrow
 hero.desc.nick;Shield against {0} strikes, counterattack {1} each;Щит от ударов: {0}, ответный удар {1};Щит від ударів: {0}, удар у відповідь {1};{0} = strikes blocked, {1} = counter damage
 hero.desc.sem;Enchants runes of the weak colour into specials: {0} ({1} Arrows and a Seal);Чары: руны цвета слабости становятся спецрунами: {0} (Стрелы: {1}, и Печать);Чари: руни кольору слабкості стають спецрунами: {0} (Стріли: {1}, і Печатка);{0} = runes, {1} = arrows
@@ -239,10 +238,7 @@ ui.hero.resist;The foe resists this element;Враг устойчив к это�
 ui.hero.charge;Charge: {0} of {1};Заряд: {0} из {1};Заряд: {0} із {1};
 ui.hero.how;Match runes: {0}. When the ring is full, tap the hero. It doesn't cost a move.;Собирай руны: {0}. Когда кольцо заполнится, нажми на героя. Ход не тратится.;Збирай руни: {0}. Коли кільце заповниться, натисни на героя. Хід не витрачається.;
 ui.hero.wounded;Wounded. Comes back when the party has {0} health. The charge keeps growing.;Ранен. Вернётся, когда у отряда будет {0} здоровья. Заряд копится и сейчас.;Поранений. Повернеться, коли в загону буде {0} здоров'я. Заряд накопичується й зараз.;
-ui.missing;{0} is missing;{0} пропал;{0} зник;{0} = hero name
-ui.missing.1;The party is looking for Nick. For now Stone runes strike the foe, and the ring only shows his trail.;Отряд ищет Ника. Пока его нет, руны Камня бьют врага, а кольцо лишь показывает его след.;Загін шукає Ніка. Поки його немає, руни Каменю б'ють ворога, а кільце лише показує його слід.;
-ui.missing.4;The party is looking for Charles. For now Star runes strike the foe and charge the Relic.;Отряд ищет Чарльза. Пока его нет, руны Звезды бьют врага и заряжают Реликвию.;Загін шукає Чарльза. Поки його немає, руни Зірки б'ють ворога і заряджають Реліквію.;
-ui.meet.1;Nick is found! His shield stops the foe's strikes, and it is ready right now. His first skill is a gift, and he brought the Hammer.;Ник нашёлся! Его щит держит удары врага и уже заряжен. Первый навык Ника — подарок, а ещё он принёс Молот.;Нік знайшовся! Його щит тримає удари ворога і вже заряджений. Перша навичка Ніка — подарунок, а ще він приніс Молот.;
+ui.meet.1;Nick's shield stops the foe's strikes, and it is ready right now. His first skill is a gift, and he brought the Hammer.;Щит Ника держит удары врага и уже заряжен. Первый навык Ника — подарок, а ещё он принёс Молот.;Щит Ніка тримає удари ворога і вже заряджений. Перша навичка Ніка — подарунок, а ще він приніс Молот.;
 ui.wounded;Wounded;Ранен;Поранений;short, on the hero card
 ui.wound.bark;I am hurt…;Я ранен…;Я поранений…;
 ui.wound.say;{0} is wounded and cannot help. Heal the party with Jessica: he returns at {1} health.;{0} ранен и не может помочь. Лечи отряд Джессикой: от {1} здоровья он вернётся.;{0} поранений і не може допомогти. Лікуй загін Джессікою: від {1} здоров'я він повернеться.;{0} = hero name
@@ -264,6 +260,7 @@ ui.relic.cost.run;Price: +1 Shadow Whisper until the end of the Journey (now {0}
 ui.relic.info.spent;Already used in this battle.;В этом бою уже использована.;У цьому бою вже використана.;
 ui.relic.info.kill;It would finish the foe right now.;Прямо сейчас она добьёт врага.;Просто зараз вона доб'є ворога.;
 ui.relic.info.shadow;There is a lot of Shadow: a good moment.;Тени много: хороший момент.;Тіні багато: вдалий момент.;
+ui.relic.star;Star runes charge it too.;Её заряжают и руны Звезды.;Її заряджають і руни Зірки.;
 ui.relic.info.wait;Charges from cascades and special runes. Best saved for when there is a lot of Shadow or the foe is weak.;Заряжается от каскадов и спецрун. Лучше приберечь, пока Тени не станет много или враг не ослабнет.;Заряджається від каскадів і спецрун. Краще приберегти, доки Тіні не стане багато або ворог не ослабне.;
 ui.finale;Finale! Copper +{0};Финал! Медь +{0};Фінал! Мідь +{0};
 ui.win.copper;Copper: +{0}.;Медь: +{0}.;Мідь: +{0}.;
@@ -323,7 +320,7 @@ data.chapter1.1.teach.title;Arrow;Стрела;Стріла;
 data.chapter1.1.teach.text;Four in a row make an Arrow. Match it with runes of its colour and it clears a line along its arrows: ↔ the whole row, ↕ the whole column. One Arrow is already waiting on the board.;Четыре в ряд дают Стрелу. Соберите её в ряд с рунами того же цвета, и она очистит линию по своим стрелкам: ↔ весь ряд, ↕ весь столбец. Одна Стрела уже ждёт на доске.;Чотири в ряд дають Стрілу. Зберіть її в ряд з рунами того ж кольору, і вона очистить лінію за своїми стрілками: ↔ увесь ряд, ↕ увесь стовпчик. Одна Стріла вже чекає на дошці.;
 data.chapter1.2.name;Raven Scout;Ворон-разведчик;Ворон-розвідник;
 data.chapter1.2.teach.title;Heroes;Герои;Герої;
-data.chapter1.2.teach.text;Each rune charges its own hero. When the ring is full, tap the hero: the ability doesn't cost a move. Tap a hero any time to read about them.;Каждая руна заряжает своего героя. Когда кольцо заполнится, нажмите на героя: умение не тратит ход. Нажать можно и раньше, чтобы прочитать о нём.;Кожна руна заряджає свого героя. Коли кільце заповниться, натисніть на героя: уміння не витрачає хід. Натиснути можна й раніше, щоб прочитати про нього.;
+data.chapter1.2.teach.text;Heroes charge from runes of their own colour. When the ring is full, tap the hero: the ability doesn't cost a move. Tap a hero any time to read about them.;Герои заряжаются от рун своего цвета. Когда кольцо заполнится, нажмите на героя: умение не тратит ход. Нажать можно и раньше, чтобы прочитать о нём.;Герої заряджаються від рун свого кольору. Коли кільце заповниться, натисніть на героя: уміння не витрачає хід. Натиснути можна й раніше, щоб прочитати про нього.;
 data.chapter1.3.name;Rat Bandit;Крыса-разбойник;Щур-розбійник;
 data.chapter1.3.teach.title;Falcon;Сокол;Сокіл;
 data.chapter1.3.teach.text;A 2×2 square makes a Falcon. Match it in a row: it strikes a cross around itself and flies to the most important target — ice, Shadow or a rune of the foe's weak colour. Two special runes side by side can simply be swapped for a combo.;Квадрат 2×2 даёт Сокола. Соберите его в ряд: он ударит крестом вокруг себя и улетит к самой важной цели — льду, Тени или руне слабого цвета врага. Две спецруны рядом можно просто поменять местами: выйдет комбо.;Квадрат 2×2 дає Сокола. Зберіть його в ряд: він ударить хрестом навколо себе й полетить до найважливішої цілі — льоду, Тіні або руни кольору слабкості ворога. Дві спецруни поруч можна просто поміняти місцями: вийде комбо.;

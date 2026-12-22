@@ -159,7 +159,7 @@ namespace Keepers.Core
         }
 
         public static List<BoonDef> BoonChoices(Run r, Meta m, Rng rand) =>
-            rand.Shuffle(D.Boons.Where(b => !r.boons.Contains(b.id)).ToList()).Take(3 + Get(m.up, "lib")).ToList();
+            rand.Shuffle(D.Boons.Where(b => !r.boons.Contains(b.id) && b.heroes.All(r.heroes.Contains)).ToList()).Take(3 + Get(m.up, "lib")).ToList();
 
         /* ---------- Итог боя ---------- */
         public sealed class WinInfo { public int stars, embers, finale, gift, bonus, partyHp = -1, partyMax, camp, needHp; public bool last; }

@@ -304,6 +304,7 @@ namespace Keepers.Game
                     var h = heroes[c];
                     // Пока нет героя Звезды, её руны заряжают Реликвию.
                     if (c == Rune.Star && !b.InParty(c) && b.L.relic) { vfx.Shot(at, vfx.At(relicIcon), Elem.Bright(c), 30, 0.42f, null, 0.05f + orbs * 0.02f, false); continue; }
+                    if (!b.InParty(c)) continue;
                     vfx.Shot(at, vfx.At(h.face), Elem.Bright(c), 30, 0.42f, () => h.Pulse(), 0.05f + orbs * 0.02f, false);
                 }
             }

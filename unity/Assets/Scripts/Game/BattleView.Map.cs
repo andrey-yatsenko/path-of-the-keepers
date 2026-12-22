@@ -77,10 +77,11 @@ namespace Keepers.Game
             var c = Center(); StatBar(c, null); bool has = meta.AnyProgress;
             var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Shade(5); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
             var sub = Ui.Label("Sub", c, Loc.T(has ? "ui.title.back" : "ui.title.sub"), 38, Cream).Shade(); sub.rectTransform.Place(0.08f, 0.63f, 0.92f, 0.69f);
-            for (int i = 0; i < 5; i++)
+            // На титуле только те, кого отряд уже встретил.
+            var party = meta.Heroes.ToList();
+            for (int k = 0; k < party.Count; k++)
             {
-                int k = i; var face = Portrait(c, out var h); Square(h, 0.14f + i * 0.18f, 0.545f + (i % 2 == 0 ? 0 : 0.018f), 190); Art.Set(face, "Portraits/" + Db.D.Heroes[i].art, Ui.Circle, Elem.Main(i));
-                if (!meta.HasHero(i)) face.color = new Color(0.3f, 0.3f, 0.36f); // друга ещё ищут
+                int i = party[k]; var face = Portrait(c, out var h); Square(h, 0.5f + (k - (party.Count - 1) / 2f) * 0.18f, 0.545f + (k % 2 == 0 ? 0 : 0.018f), 190); Art.Set(face, "Portraits/" + Db.D.Heroes[i].art, Ui.Circle, Elem.Main(i));
                 var ring = Ui.Img("Ring", h, Color.Lerp(Elem.Main(i), Color.white, 0.2f), Ui.Ring); ring.rectTransform.Place(0, 0, 1, 1);
                 // Не с нуля: если браузер притормозит кадры на старте, портреты всё равно видны.
                 vfx.Tween(h, 0.45f, x => h.localScale = Vector3.one * Mathf.LerpUnclamped(0.7f, 1, Ease.Back(x)), null, 0.1f + 0.1f * k); h.localScale = Vector3.one * 0.7f;

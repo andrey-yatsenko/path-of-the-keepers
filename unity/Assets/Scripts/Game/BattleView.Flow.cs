@@ -289,18 +289,13 @@ namespace Keepers.Game
         /* ---------- Подсказки по нажатию на героя, Реликвию и врага ---------- */
         void HeroInfo(int i)
         {
-            if (!b.InParty(i)) { MissingInfo(i); return; }
             var guest = b.Guest(i); var h = Db.D.Heroes[i]; string art = guest?.art ?? h.art; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.Wounded(i) ? $"<color=#ff9a70><b>{Loc.T("ui.hero.wounded", b.WoundHeal(i))}</b></color>\n" : ""); s.Append(b.HeroDesc(i));
             if (!b.Shielded && b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (!b.Shielded && b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
             Window($"{b.NameOf(i)}, {guest?.role ?? h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", Elem.Name(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
                 pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + art, Ui.Circle, Gold); });
         }
 
-        /// <summary>Место друга, которого отряд ещё ищет.</summary>
-        void MissingInfo(int i) =>
-            Window(Loc.T("ui.missing", b.NameOf(i)), Loc.T("ui.missing." + i), null, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + Db.D.Heroes[i].art, Ui.Circle, Gold); f.color = new Color(0.3f, 0.3f, 0.36f); });
-
-        /// <summary>Друг нашёлся посреди боя: его карточка загорается, остальное темнеет.</summary>
+        /// <summary>Новый герой приходит посреди боя: его карточка загорается, остальное темнеет.</summary>
         void Meet(int i)
         {
             busy = true; Hud(); var card = heroes[i]; card.Pulse(); sfx.Play("confetti");
@@ -328,7 +323,7 @@ namespace Keepers.Game
         void RelicInfo()
         {
             var adv = b.RelicSpent() ? "ui.relic.info.spent" : !b.Shielded && b.foeHp <= Db.R.relicDamage ? "ui.relic.info.kill" : b.ShadowCount() >= 4 ? "ui.relic.info.shadow" : "ui.relic.info.wait";
-            Window(Loc.T("ui.relic.name"), (b.Shielded ? Loc.T("ui.relic.info.goal") : Loc.T("ui.relic.info", Db.R.relicDamage)) + "\n" + (run.track != null ? Loc.T("ui.relic.cost.level") : Loc.T("ui.relic.cost.run", run.whisper)), new List<Item> { new Item { icon = "Icons/sun", title = Loc.T("ui.relic", (int)b.relic), desc = Loc.T(adv), progress = (float)(b.relic / 100) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
+            Window(Loc.T("ui.relic.name"), (b.Shielded ? Loc.T("ui.relic.info.goal") : Loc.T("ui.relic.info", Db.R.relicDamage)) + "\n" + (run.track != null ? Loc.T("ui.relic.cost.level") : Loc.T("ui.relic.cost.run", run.whisper)), new List<Item> { new Item { icon = "Icons/sun", title = Loc.T("ui.relic", (int)b.relic), desc = Loc.T(adv) + (b.InParty(Hero.Charles) ? "" : "\n" + Loc.T("ui.relic.star")), progress = (float)(b.relic / 100) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
         }
 
         void FoeInfo()
