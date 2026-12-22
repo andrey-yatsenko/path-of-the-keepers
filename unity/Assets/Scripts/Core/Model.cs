@@ -45,6 +45,8 @@ namespace Keepers.Core
         public int level, whisper, runEmbers;
         public List<string> boons = new List<string>();
         public Dictionary<string, int> boost = new Dictionary<string, int>();
+        public List<int> heroes = new List<int>();         // кто в отряде
+        public List<string> done = new List<string>();     // пройденные главы: от них зависят бустеры
         public int? partyHp;          // здоровье отряда переходит между уровнями главы
 
         public int Boost(string id) => boost.TryGetValue(id, out var n) ? n : 0;

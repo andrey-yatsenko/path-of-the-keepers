@@ -80,6 +80,7 @@ namespace Keepers.Game
             for (int i = 0; i < 5; i++)
             {
                 int k = i; var face = Portrait(c, out var h); Square(h, 0.14f + i * 0.18f, 0.545f + (i % 2 == 0 ? 0 : 0.018f), 190); Art.Set(face, "Portraits/" + Db.D.Heroes[i].art, Ui.Circle, Elem.Main(i));
+                if (!meta.HasHero(i)) face.color = new Color(0.3f, 0.3f, 0.36f); // друга ещё ищут
                 var ring = Ui.Img("Ring", h, Color.Lerp(Elem.Main(i), Color.white, 0.2f), Ui.Ring); ring.rectTransform.Place(0, 0, 1, 1);
                 // Не с нуля: если браузер притормозит кадры на старте, портреты всё равно видны.
                 vfx.Tween(h, 0.45f, x => h.localScale = Vector3.one * Mathf.LerpUnclamped(0.7f, 1, Ease.Back(x)), null, 0.1f + 0.1f * k); h.localScale = Vector3.one * 0.7f;

@@ -66,15 +66,16 @@ namespace Keepers.Tests
             Assert.AreEqual(copper + Db.D.Track("chapter1")[2].embers, m.embers);
             Assert.IsNull(Meta.Load(m.Save()).TakeSkillOffer(), "после перезапуска не повторяется");
             Assert.IsTrue(m.BuySkill(Hero.Jeff)); Assert.IsNull(m.TakeSkillOffer());
-            m.embers = 1000; Assert.AreEqual(Hero.Nick, m.TakeSkillOffer());
+            m.embers = 1000; Assert.AreEqual(Hero.Sem, m.TakeSkillOffer(), "Ника ещё нет в отряде");
             m.skills = new[] { 3, 3, 3, 3, 3 }; Assert.IsNull(m.NextSkillHero()); Assert.IsFalse(m.CanLearn);
         }
 
         [Test]
         public void MoneyAndSkills()
         {
-            Assert.IsFalse(m.BuySkill(0)); m.embers = 1000; for (int i = 0; i < 3; i++) Assert.IsTrue(m.BuySkill(1)); Assert.IsFalse(m.BuySkill(1));
-            Assert.AreEqual(1000 - Db.D.SkillCost.Sum(), m.embers);
+            Assert.IsFalse(m.BuySkill(0)); m.embers = 1000; Assert.IsFalse(m.BuySkill(1), "Ника ещё нет"); m.PassUntil("chapter2", 0); Assert.AreEqual(1, m.skills[1], "первый навык Ника — подарок");
+            for (int i = 0; i < 2; i++) Assert.IsTrue(m.BuySkill(1)); Assert.IsFalse(m.BuySkill(1));
+            Assert.AreEqual(1000 - Db.D.SkillCost.Skip(1).Sum(), m.embers);
             Assert.AreEqual(Db.R.partyHp + 20, m.NewBattle(m.StartLevel("chapter1", 4), new Rng(1)).maxP);
             int g = m.gems; Assert.IsFalse(m.Pay(g + 1)); Assert.AreEqual(g, m.gems);
             Assert.AreEqual(3, Meta.BoonChoices(m.StartRun(), m, new Rng(1)).Count); Assert.IsTrue(m.BuyUpgrade("lib")); Assert.AreEqual(4, Meta.BoonChoices(m.StartRun(), m, new Rng(1)).Count); Assert.IsFalse(m.BuyUpgrade("lib"));
@@ -99,8 +100,8 @@ namespace Keepers.Tests
         [Test]
         public void WoundsFollowPartyHealth()
         {
-            var b = m.NewBattle(m.StartLevel("chapter1", 10), new Rng(1)); var order = Db.R.woundOrder;
-            for (int n = 0; n <= order.Length; n++)
+            var b = m.NewBattle(m.StartLevel("chapter1", 10), new Rng(1)); var order = b.WoundOrder; Assert.AreEqual(new[] { Hero.Sem, Hero.Jeff }, order);
+            for (int n = 0; n <= order.Count; n++)
             {
                 b.party = (int)System.Math.Ceiling(b.maxP * (1 - 0.2 * n)) - (n > 0 ? 1 : 0);
                 Assert.AreEqual(n, b.WoundedN()); Assert.IsFalse(b.Wounded(3), "Джессика лечит всегда");
@@ -157,13 +158,48 @@ namespace Keepers.Tests
         [Test]
         public void EveryBoosterWorksAfterTheFirstMove()
         {
-            foreach (var booster in Db.D.Boosters.Where(x => x.id != "breath"))
+            foreach (var booster in Db.D.Boosters.Where(x => x.id != "breath" && x.id != "elixir"))
             {
-                var run = m.StartLevel("chapter1", 10); run.boost[booster.id] = 1;
+                m.PassUntil("chapter3", 0); var run = m.StartLevel("chapter3", 0); run.boost[booster.id] = 1;
                 var b = new Battle(run, null, new Rng(3)); var move = Bot.BestMove(b).Value; b.Swap(move.Item1, move.Item2);
                 Assert.IsFalse(b.fresh); Assert.IsTrue(b.CanBoost(booster.id), booster.id);
                 Assert.IsNotNull(booster.id == "hammer" ? b.Hammer(new Cell(3, 3)) : b.UseBooster(booster.id));
             }
+        }
+
+        [Test]
+        public void NickJoinsInTheMiddleOfTheBoss()
+        {
+            m.PassUntil("chapter1", 11); Assert.AreEqual(new[] { Hero.Jeff, Hero.Sem, Hero.Jessica }, m.Heroes);
+            var run = m.StartLevel("chapter1", 11); var b = m.NewBattle(run, new Rng(5)); Assert.IsFalse(b.InParty(Hero.Nick)); Assert.IsFalse(b.CanBoost("hammer"));
+            b.foeHp = b.foeMax * 0.5; var move = Bot.BestMove(b).Value; b.Swap(move.Item1, move.Item2);
+            Assert.AreEqual(Hero.Nick, b.newcomer); Assert.IsTrue(b.InParty(Hero.Nick)); Assert.IsTrue(b.CanBoost("hammer")); Assert.IsNotNull(b.UseHero(Hero.Nick));
+            b.status = "win"; m.Win(run, b, 1); Assert.IsTrue(m.HasHero(Hero.Nick)); Assert.AreEqual(1, m.skills[Hero.Nick]);
+            Assert.IsTrue(m.NewBattle(m.StartLevel("chapter1", 3), new Rng(1)).InParty(Hero.Nick), "найденный друг помогает и на старых уровнях");
+        }
+
+        [Test]
+        public void SquirrelTakesTheStarPlaceInChapterThree()
+        {
+            m.PassUntil("chapter3", 0); var b = m.NewBattle(m.StartLevel("chapter3", 0), new Rng(1));
+            Assert.AreEqual("squirrel", b.Guest(Hero.Charles)?.id); Assert.IsTrue(b.InParty(Hero.Charles));
+            b.charge[Hero.Charles] = b.Need(Hero.Charles); int timer = b.timer; Assert.IsNotNull(b.UseHero(Hero.Charles)); Assert.IsTrue(b.free); Assert.AreEqual(timer, b.timer);
+            Assert.IsFalse(m.NewBattle(m.StartLevel("chapter2", 2), new Rng(1)).InParty(Hero.Charles));
+        }
+
+        [Test]
+        public void SkillsOfAbsentHeroesAreRefunded()
+        {
+            m.PassUntil("chapter2", 0); m.embers = 5; m.skills[Hero.Charles] = 2;
+            var loaded = Meta.Load(m.Save()); Assert.AreEqual(0, loaded.skills[Hero.Charles]); Assert.AreEqual(5 + Db.D.SkillCost.Take(2).Sum(), loaded.embers);
+        }
+
+        [Test]
+        public void BannerNeverChargesAWoundedHero()
+        {
+            var run = m.StartLevel("chapter1", 10); run.boost["banner"] = 1; var b = m.NewBattle(run, new Rng(2));
+            b.party = b.maxP / 2; Assert.IsTrue(b.Wounded(Hero.Jeff)); Assert.IsTrue(b.Wounded(Hero.Sem));
+            b.UseBooster("banner"); Assert.AreEqual(b.Need(Hero.Jessica), b.charge[Hero.Jessica]);
         }
 
         [Test]

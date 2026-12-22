@@ -119,7 +119,9 @@ namespace Keepers.Game
 
         static string BoonName(string id) => Db.D.Boons.Find(x => x.id == id)?.name ?? id;
 
-        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {b.HeroAct(i)}" }).ToList();
+        List<Item> HeroLegend() => Enumerable.Range(0, Hero.Count).Where(b.InParty).Select(i => (h: Db.D.Heroes[i], i)).Select(x => HeroLine(x.h, x.i)).ToList();
+
+        Item HeroLine(HeroDef h, int i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {b.HeroAct(i)}" };
 
         /// <summary>Картинка к карточке: сама спецруна или предмет, о котором речь.</summary>
         Action<RectTransform> TeachPic(JObject t)
@@ -190,7 +192,7 @@ namespace Keepers.Game
 
         void Skills(Action back = null, bool keep = false)
         {
-            var items = Enumerable.Range(0, Hero.Count).Select(i => SkillItem(i, () => Skills(back, true))).ToList();
+            var items = meta.Heroes.Select(i => SkillItem(i, () => Skills(back, true))).ToList();
             bool poor = items.All(x => x.fn == null || x.off) && items.Any(x => x.off);
             Window(Loc.T("ui.skills"), Loc.T("ui.skills.text", meta.embers) + (poor ? "\n" + Loc.T("ui.skills.poor") : ""), items, Loc.T(back != null ? "ui.back" : "ui.ok"), back ?? CloseModal, tapOut: true, keep: keep);
         }
@@ -198,7 +200,7 @@ namespace Keepers.Game
         void BuyBoosters(bool keep = false)
         {
             int cost = Eco.price.boosterCu;
-            Window(Loc.T("ui.boosters"), Loc.T("ui.have.copper", meta.embers), Db.D.Boosters.Where(x => x.id != "breath").Select(x => new Item
+            Window(Loc.T("ui.boosters"), Loc.T("ui.have.copper", meta.embers), Db.D.Boosters.Where(x => x.id != "breath" && b.BoostOpen(x.id)).Select(x => new Item
             {
                 icon = "Icons/" + x.id, title = $"{x.name}  <size=28>×{run.Boost(x.id)}</size>", desc = x.desc, right = cost.ToString(), rightIcon = "copper", off = meta.embers < cost,
                 fn = () => { if (!meta.BuyBooster(run, x.id)) return; SaveMeta(); sfx.Play("coin"); BuyBoosters(true); Hud(); },
@@ -287,10 +289,23 @@ namespace Keepers.Game
         /* ---------- Подсказки по нажатию на героя, Реликвию и врага ---------- */
         void HeroInfo(int i)
         {
-            var h = Db.D.Heroes[i]; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.Wounded(i) ? $"<color=#ff9a70><b>{Loc.T("ui.hero.wounded", b.WoundHeal(i))}</b></color>\n" : ""); s.Append(b.HeroDesc(i));
+            if (!b.InParty(i)) { MissingInfo(i); return; }
+            var guest = b.Guest(i); var h = Db.D.Heroes[i]; string art = guest?.art ?? h.art; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.Wounded(i) ? $"<color=#ff9a70><b>{Loc.T("ui.hero.wounded", b.WoundHeal(i))}</b></color>\n" : ""); s.Append(b.HeroDesc(i));
             if (!b.Shielded && b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (!b.Shielded && b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
-            Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", Elem.Name(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
-                pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + h.art, Ui.Circle, Gold); });
+            Window($"{b.NameOf(i)}, {guest?.role ?? h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", Elem.Name(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
+                pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + art, Ui.Circle, Gold); });
+        }
+
+        /// <summary>Место друга, которого отряд ещё ищет.</summary>
+        void MissingInfo(int i) =>
+            Window(Loc.T("ui.missing", b.NameOf(i)), Loc.T("ui.missing." + i), null, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + Db.D.Heroes[i].art, Ui.Circle, Gold); f.color = new Color(0.3f, 0.3f, 0.36f); });
+
+        /// <summary>Друг нашёлся посреди боя: его карточка загорается, остальное темнеет.</summary>
+        void Meet(int i)
+        {
+            busy = true; Hud(); var card = heroes[i]; card.Pulse(); sfx.Play("confetti");
+            vfx.Shock(vfx.At(card.card), card.color, 520); vfx.Burst(vfx.At(card.card), i, 24, 1.6f); Banner(Loc.T("msg.join", b.NameOf(i)), Gold);
+            Later(0.9f, () => spotlight.Show(card.card, card.por.sprite, Loc.T("msg.join", b.NameOf(i)), Loc.T("ui.meet." + i), () => { sfx.Play("click"); busy = false; Touch(); Buttons(); }));
         }
 
         /// <summary>Первое нажатие на бустер объясняет, что он делает; дальше он срабатывает сразу.</summary>
@@ -320,7 +335,7 @@ namespace Keepers.Game
         {
             var L = b.L; var items = new List<Item>();
             if (b.Shielded) items.Add(new Item { icon = "Kit/shield", title = Loc.T("ui.foe.shield"), desc = Loc.T("ui.foe.shield.text") });
-            else if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
+            else if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = b.InParty(w) ? Loc.T("ui.foe.hero", b.NameOf(w)) : null });
             if (!b.Shielded && L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", Elem.Name(rs)) });
             if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc })); }
             Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal != null ? GoalText() : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); string rage = "Portraits/" + L.art + "_rage"; Art.Set(f, half && Art.Get(rage) != null ? rage : "Portraits/" + L.art, Ui.Circle, Gold); });
@@ -332,9 +347,10 @@ namespace Keepers.Game
         {
             int left = Mathf.Max(0, b.moves), n = Mathf.Min(left, Db.R.finaleShots), coins = b.FinaleEmbers(); if (n == 0 || coins == 0) yield break;
             var tag = Ui.Label("Finale", root, "", 54, Gold).Shade(3); tag.fontStyle = FontStyle.Bold; tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.775f); tag.rectTransform.sizeDelta = new Vector2(800, 80);
+            var party = Enumerable.Range(0, Hero.Count).Where(b.InParty).ToList();
             for (int k = 0; k < n; k++)
             {
-                int c = k % 5; var from = b.L.heroes != false ? vfx.At(heroes[c].face) : vfx.At(movesText); if (b.L.heroes != false) heroes[c].Pulse();
+                int c = party.Count > 0 ? party[k % party.Count] : k % Hero.Count; var from = b.L.heroes != false ? vfx.At(heroes[c].face) : vfx.At(movesText); if (b.L.heroes != false) heroes[c].Pulse();
                 vfx.Shot(from, vfx.At(foeBody) + UnityEngine.Random.insideUnitCircle * 50, Elem.Bright(c), 44, 0.3f, () => { vfx.Burst(vfx.At(foeBody), 4, 5); vfx.Shake(foeBody, 8, 0.15f); });
                 sfx.Play("ready", 1 + k * 0.07f); movesText.text = (left - Mathf.RoundToInt((k + 1f) * left / n)).ToString(); tag.text = Loc.T("ui.finale", Mathf.RoundToInt((k + 1f) * coins / n));
                 yield return new WaitForSeconds(0.11f);

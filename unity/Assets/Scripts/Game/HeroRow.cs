@@ -12,7 +12,7 @@ namespace Keepers.Game
     sealed class HeroCard
     {
         public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, act, info, pillText, tag; public Image icon, tagBg;
-        public Image por, panel; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
+        public Image por, panel; public Text missing; public string who; public bool hurt, here; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
         /// <summary>Звёзды открытых навыков своей строкой внизу карточки, чтобы не закрывали имя; skill — сколько их горит сейчас.</summary>
         public readonly Image[] stars = new Image[SkillStars]; public int skill = -1;
         public const int SkillStars = 3;
@@ -34,10 +34,11 @@ namespace Keepers.Game
         }
     }
 
-    /// <summary>Ряд из пяти героев внизу экрана боя: строит карточки и показывает заряд, раны и слабость врага.</summary>
+    /// <summary>Ряд из пяти мест отряда внизу экрана боя: строит карточки и показывает заряд, раны и слабость врага.</summary>
     sealed class HeroRow
     {
         static readonly string[] Icons = { "arrow", "shield", "spark", "heart", "hourglass" };
+        static readonly Color Absent = new Color(0.17f, 0.17f, 0.22f);
         static readonly Color HurtPill = new Color(0.5f, 0.16f, 0.12f), PillInk = new Color(0.13f, 0.09f, 0.02f);
 
         public readonly List<HeroCard> Cards = new List<HeroCard>();
@@ -51,20 +52,21 @@ namespace Keepers.Game
 
         HeroCard Card(int i, Action<int> use)
         {
-            var h = new HeroCard { color = Elem.Bright(i) }; var def = Db.D.Heroes[i];
+            var h = new HeroCard { color = Elem.Bright(i) };
             var slot = Ui.Rect("Hero" + i, Root); slot.Place(i * 0.2f + 0.004f, 0, i * 0.2f + 0.196f, 1); h.card = slot;
             h.glow = Ui.Img("Glow", slot, Color.clear, Ui.Glow); h.glow.rectTransform.Place(-0.3f, -0.15f, 1.3f, 1.25f);
             var p = Ui.Kit("Panel", slot, "card_wood"); p.rectTransform.Place(0, 0, 1, 1); h.button = Clickable(p, () => use(i));
             h.frame = Ui.Kit("Ready", p.transform, "card_gold"); h.frame.rectTransform.Place(-0.05f, -0.035f, 1.05f, 1.035f); h.frame.color = Color.clear;
-            h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.765f, 164); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
+            h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.765f, 164); 
             h.panel = p; h.por = h.face; h.face = Wrap(holder);
             var track = Ui.Img("Track", holder, new Color(0.03f, 0.06f, 0.05f), Ui.Ring); track.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
             h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
             h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
-            var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, def.color); Square(gem.rectTransform, 0.95f, 0.84f, 52);
+            h.missing = Ui.Label("Missing", holder, "?", 80, Cream).Shade(3); h.missing.fontStyle = FontStyle.Bold; h.missing.rectTransform.Place(0, 0, 1, 1);
+            var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, i); Square(gem.rectTransform, 0.95f, 0.84f, 52);
             for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, p.transform, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.2f, 0.075f, 34); }
-            h.name = Ui.Label("Name", p.transform, def.name, 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.08f, 0.385f, 0.92f, 0.52f); h.name.resizeTextMinSize = 24;
-            h.act = Ui.Label("Act", p.transform, Loc.T("hero.tag." + i), 26, Ink); h.act.rectTransform.Place(0.07f, 0.25f, 0.93f, 0.375f); h.act.resizeTextMinSize = 24;
+            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.08f, 0.385f, 0.92f, 0.52f); h.name.resizeTextMinSize = 24;
+            h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.07f, 0.25f, 0.93f, 0.375f); h.act.resizeTextMinSize = 24;
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
             h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.185f, 40);
             h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.fontStyle = FontStyle.Bold; h.info.rectTransform.Place(0.44f, 0.115f, 0.96f, 0.255f);
@@ -83,17 +85,32 @@ namespace Keepers.Game
             {
                 var h = Cards[i]; int need = b.Need(i);
                 h.card.gameObject.SetActive(L.heroes);
-                bool hurt = b.Wounded(i, shownParty), was = h.ready; h.ready = !hurt && L.heroes && b.charge[i] >= need && b.status == "play";
+                bool hurt = b.Wounded(i, shownParty), was = h.ready; h.ready = !hurt && b.InParty(i) && b.charge[i] >= need && b.status == "play";
                 if (h.ready && !was) ready();
                 h.charge = Mathf.Clamp01((float)b.charge[i] / need);
-                h.pill.gameObject.SetActive(h.ready || hurt); h.info.gameObject.SetActive(!h.ready && !hurt); h.icon.gameObject.SetActive(!h.ready && !hurt);
+                Identity(b, i, h);
+                bool number = h.here && !h.ready && !hurt;
+                h.pill.gameObject.SetActive(h.ready || hurt); h.info.gameObject.SetActive(number); h.icon.gameObject.SetActive(number);
                 h.pill.color = hurt ? HurtPill : Gold; h.pillText.text = Loc.T(hurt ? "ui.wounded" : "ui.tap"); h.pillText.color = hurt ? Cream : PillInk;
-                h.hurt = hurt; h.panel.color = hurt ? new Color(0.6f, 0.58f, 0.6f) : Color.white; h.por.color = hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
+                h.hurt = hurt; h.panel.color = hurt ? new Color(0.6f, 0.58f, 0.6f) : Color.white; h.por.color = !h.here ? Absent : hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
                 h.info.text = Power(b, i);
                 Stars(h, b.Sk(i));
-                bool weak = L.weak == i && !b.Shielded, res = L.resist == i && !b.Shielded;
+                bool open = h.here && !b.Shielded, weak = open && L.weak == i, res = open && L.resist == i;
                 h.tagBg.gameObject.SetActive(weak || res); h.tag.text = weak ? "×2" : "×½"; h.tagBg.color = weak ? new Color(0.2f, 0.5f, 0.2f) : new Color(0.4f, 0.32f, 0.25f);
             }
+        }
+
+        /// <summary>Кто стоит на этом месте: герой, попутчик или пока никого (тёмный портрет с вопросом, кольцо — его след).</summary>
+        static void Identity(Battle b, int i, HeroCard h)
+        {
+            var guest = b.Guest(i); h.here = b.InParty(i);
+            string who = h.here ? guest?.id ?? "hero" : "";
+            if (who == h.who) return;
+            h.who = who;
+            Art.Set(h.por, "Portraits/" + (guest?.art ?? Db.D.Heroes[i].art), Ui.Circle, Elem.Main(i));
+            h.name.text = b.NameOf(i); h.act.text = h.here ? b.HeroTag(i) : Loc.T("hero.tag.missing");
+            h.missing.gameObject.SetActive(!h.here);
+            foreach (var star in h.stars) star.gameObject.SetActive(h.here && guest == null);
         }
 
         /// <summary>Сила умения числом; у лечения и времени с плюсом.</summary>
