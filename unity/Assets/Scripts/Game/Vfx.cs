@@ -127,7 +127,7 @@ namespace Keepers.Game
 
         Coroutine stop;
         /// <summary>Мир замирает на миг в момент сильного удара, поэтому удар чувствуется тяжелее.</summary>
-        public void HitStop(float seconds) { if (stop != null) StopCoroutine(stop); stop = StartCoroutine(Hold(seconds)); }
+        public void HitStop(float seconds) { if (!Options.Shaking.On) return; if (stop != null) StopCoroutine(stop); stop = StartCoroutine(Hold(seconds)); }
         static IEnumerator Hold(float seconds)
         {
             Time.timeScale = 0.05f; yield return new WaitForSecondsRealtime(seconds); Time.timeScale = GameBoot.AnimSpeed;
@@ -253,6 +253,7 @@ namespace Keepers.Game
 
         public void Flash(Sprite s, Color c, float dur)
         {
+            if (!Options.Shaking.On) c.a *= 0.35f;
             var im = Temp("Flash", s, c, Vector2.zero, Vector2.zero); im.rectTransform.Place(-0.2f, -0.1f, 1.2f, 1.1f);
             Tween(im, dur, t => im.color = Fade(c, 1 - t), () => Give(spareFlat, im));
         }
@@ -265,7 +266,7 @@ namespace Keepers.Game
         }
 
         /// <summary>Тряска: элемент возвращается ровно на место.</summary>
-        public void Shake(RectTransform r, float amp, float dur = 0.3f) => StartCoroutine(DoShake(r, amp, dur));
+        public void Shake(RectTransform r, float amp, float dur = 0.3f) { if (Options.Shaking.On) StartCoroutine(DoShake(r, amp, dur)); }
         readonly Dictionary<RectTransform, Vector2> rest = new Dictionary<RectTransform, Vector2>();
         readonly Dictionary<RectTransform, int> shaking = new Dictionary<RectTransform, int>();
         IEnumerator DoShake(RectTransform r, float amp, float dur)

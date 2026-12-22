@@ -180,7 +180,7 @@ namespace Keepers.Game
             var img = Kit(name, parent, kit, h);
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
-            b.onClick.AddListener(() => onClick());
+            b.onClick.AddListener(() => onClick()); img.gameObject.AddComponent<TouchArea>();
             var l = Label("Text", img.transform, text, size, Color.white);
             l.rectTransform.Place(0, 0, 1, 1); l.Inside(); l.Bold();
             l.Shade();

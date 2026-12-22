@@ -221,15 +221,22 @@ namespace Keepers.Game
         /* ---------- Настройки и журнал ---------- */
         void Settings()
         {
-            var items = new List<Item> { new Item { title = Loc.T(sfx.muted ? "ui.sound.off" : "ui.sound.on"), color = sfx.muted ? (Color?)null : Green, fn = () => { sfx.SetMuted(!sfx.muted); sfx.Play("click"); Settings(); } } };
-            items.Add(new Item { title = Loc.T(music.Muted ? "ui.music.off" : "ui.music.on"), color = music.Muted ? (Color?)null : Green, fn = () => { music.SetMuted(!music.Muted); sfx.Play("click"); Settings(); } });
-            foreach (var code in Loc.Langs) { var c = code; bool cur = c == Loc.Lang; items.Add(new Item { title = Loc.LangName(c), color = cur ? Green : (Color?)null, on = cur, fn = () => { if (cur) CloseModal(); else GameBoot.SetLanguage(c); } }); }
-            items.Add(new Item { icon = "Icons/gear", title = Loc.T("ui.log"), desc = Loc.T("ui.log.hint"), fn = FightLog });
-            if (meta.test && screen == "" && b.status == "play") items.Insert(0, new Item { icon = "Icons/star_on", title = Loc.T("ui.test.win"), fn = SkipLevel });
-            items.Add(new Item { icon = meta.test ? "Icons/star_on" : "Icons/star_off", title = Loc.T(meta.test ? "ui.test.on" : "ui.test.off"), desc = Loc.T("ui.test.text"), color = meta.test ? Green : (Color?)null, fn = () => { meta.test = !meta.test; SaveMeta(); sfx.Play("click"); if (screen == "map") MapScreen(); Settings(); } });
+            var items = new List<Item>();
+            void Toggle(string key, bool on, Action<bool> set) => items.Add(new Item { title = Loc.T(key + (on ? ".on" : ".off")), color = on ? Green : (Color?)null, fn = () => { set(!on); sfx.Play("click"); Haptics.Light(); Settings(); } });
+            // В бою сюда заходят чаще всего за выходом, поэтому он первый.
             if (screen == "") items.Add(new Item { icon = "Icons/map", title = Loc.T("ui.tomap"), desc = b.fresh || b.status != "play" ? null : Loc.T("ui.tomap.hint"), fn = () => MapScreen() });
+            if (meta.test && screen == "" && b.status == "play") items.Add(new Item { icon = "Icons/star_on", title = Loc.T("ui.test.win"), fn = SkipLevel });
+            Toggle("ui.sound", !sfx.muted, on => sfx.SetMuted(!on));
+            Toggle("ui.music", !music.Muted, on => music.SetMuted(!on));
+            if (Haptics.Supported) Toggle("ui.haptics", Options.Haptics.On, on => Options.Haptics.On = on);
+            Toggle("ui.shaking", Options.Shaking.On, on => Options.Shaking.On = on);
+            items.Add(new Item { title = Loc.LangName(Loc.Lang), desc = Loc.T("ui.lang"), fn = Languages });
+            items.Add(new Item { icon = "Icons/gear", title = Loc.T("ui.log"), desc = Loc.T("ui.log.hint"), fn = FightLog });
+            items.Add(new Item { icon = meta.test ? "Icons/star_on" : "Icons/star_off", title = Loc.T(meta.test ? "ui.test.on" : "ui.test.off"), desc = Loc.T("ui.test.text"), color = meta.test ? Green : (Color?)null, fn = () => { meta.test = !meta.test; SaveMeta(); sfx.Play("click"); if (screen == "map") MapScreen(); Settings(); } });
             Window(Loc.T("ui.settings"), null, items, Loc.T("ui.close"), CloseModal, tapOut: true);
         }
+
+        void Languages() => Window(Loc.T("ui.lang"), null, Loc.Langs.Select(c => new Item { title = Loc.LangName(c), color = c == Loc.Lang ? Green : (Color?)null, on = c == Loc.Lang, fn = () => { if (c == Loc.Lang) Settings(); else GameBoot.SetLanguage(c); } }).ToList(), Loc.T("ui.back"), Settings);
 
         /* ---------- ТЕСТ (убрать перед релизом): пропуск уровней ---------- */
         bool skipped;
