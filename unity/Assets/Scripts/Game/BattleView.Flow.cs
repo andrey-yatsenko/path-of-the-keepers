@@ -101,7 +101,7 @@ namespace Keepers.Game
         void Begin(Run r)
         {
             waitLife = null; run = r; b = meta.NewBattle(r, Rng.FromTime()); t0 = Time.realtimeSinceStartup; SaveMeta();
-            ClearScreen(); CloseModal(); ShowLevel(BoardView.Move.Fall);
+            ClearScreen(); CloseModal(); ClearNotes(); ShowLevel(BoardView.Move.Fall);
             if (b.L.boss == true) sfx.Play("roar");
             // Карточка новой механики — один раз на уровень, иначе короткая плашка.
             var t = b.L.teach; var key = Meta.FightKey(r);

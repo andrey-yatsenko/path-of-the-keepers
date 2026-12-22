@@ -238,7 +238,7 @@ namespace Keepers.Game
                 Ok(Hero.Jeff) && Blocked() ? Hero.Jeff :
                 Ok(Hero.Charles) && b.Guest(Hero.Charles)?.act is string act && act != "swap" && Blocked() ? Hero.Charles : -1;
             if (who < 0) return false;
-            hintTurn = b.turns; heroes[who].hint = true; foreach (Transform c in noteLayer) Destroy(c.gameObject); // заметка ушла бы под пузырь
+            hintTurn = b.turns; heroes[who].hint = true; ClearNotes(); // заметка ушла бы под пузырь
             Bark(who, b.Guest(who) != null ? b.HeroAct(who) : Loc.T("ui.herohint." + who));
             return true;
         }

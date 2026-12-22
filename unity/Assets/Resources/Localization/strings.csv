@@ -305,7 +305,7 @@ ui.win.new;new: {0};новое: {0};нове: {0};
 ui.win.replay;Replay for three stars;Переиграть за три звезды;Переграти за три зірки;
 ui.win.replay.text;Finish with at least {0} moves left. Extra moves from boosters do not count;Закончи, сохранив ходов: {0} или больше. Ходы от бустеров не считаются;Заверши, зберігши ходів: {0} або більше. Ходи від бустерів не рахуються;
 ui.win.replay.hp;Finish with no wounded heroes: party health {0} or more;Закончи бой без раненых: здоровье отряда {0} или больше;Заверши бій без поранених: здоров'я загону {0} або більше;
-ui.win.trophy;Trophy: {0}, {1}.;Трофей: {0}, {1}.;Трофей: {0}, {1}.;
+ui.win.trophy;Trophy: {0};Трофей: {0};Трофей: {0};
 ui.lose.near;So close!;Почти!;Майже!;
 ui.lose.hp;The foe has {0} of {1} health left;У врага осталось здоровья: {0} из {1};У ворога залишилося здоров'я: {0} із {1};
 ui.lose.map;Costs 1 life;Минус 1 жизнь;Мінус 1 життя;

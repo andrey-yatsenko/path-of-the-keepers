@@ -24,10 +24,13 @@ namespace Keepers.Game
 
         /* ---------- Показ ---------- */
         /// <summary>Короткое сообщение плашкой над карточками героев: строки внизу экрана больше нет.</summary>
+        /// <summary>Убирает заметку внизу поля: она относится к ходу, который уже прошёл.</summary>
+        void ClearNotes() { foreach (Transform c in noteLayer) Destroy(c.gameObject); }
+
         void Say(string m)
         {
             m = NoTags(m); if (noteLayer == null || string.IsNullOrEmpty(m)) return;
-            foreach (Transform c in noteLayer) Destroy(c.gameObject);
+            ClearNotes();
             var im = Ui.Img("Note", noteLayer, new Color(0.05f, 0.04f, 0.02f, 0.88f), Ui.Rounded); im.pixelsPerUnitMultiplier = 1.4f; var r = im.rectTransform;
             var t = Ui.Label("T", r, m, 42, Cream); t.resizeTextForBestFit = false; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(28, 12); t.rectTransform.offsetMax = new Vector2(-28, -12);
             float w = Mathf.Min(root.rect.width * 0.98f, t.preferredWidth + 60); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0); r.sizeDelta = new Vector2(w, 10); // растёт вверх, на поле, а не на ряд бустеров

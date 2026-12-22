@@ -114,6 +114,16 @@ namespace Keepers.Game
         // Картинка шире экрана: края с деревьями уходят за кадр, а верхние круги расходятся на ширину пальца.
         const float MapW = 1400, MapH = MapW * 16 / 9, Fog = 560;
         static Vector2 Stone(int k, float y0) => new Vector2(540 + (Stones[k].x - 0.525f) * MapW, y0 + Stones[k].y * MapH);
+        static float[] pathAt;   // длина тропы от первого уровня (круг 1) до круга k
+
+        /// <summary>Точка тропы на доле f её длины, от первого уровня до последнего.</summary>
+        static Vector2 AlongPath(float f, float y0)
+        {
+            if (pathAt == null) { pathAt = new float[Stones.Length]; for (int k = 2; k < Stones.Length; k++) pathAt[k] = pathAt[k - 1] + Vector2.Distance(Stone(k - 1, 0), Stone(k, 0)); }
+            float d = f * pathAt[Stones.Length - 1]; int lo = 1;
+            while (lo < Stones.Length - 2 && pathAt[lo + 1] < d) lo++;
+            return Vector2.Lerp(Stone(lo, y0), Stone(lo + 1, y0), (d - pathAt[lo]) / (pathAt[lo + 1] - pathAt[lo]));
+        }
         sealed class Node { public string t; public int i; public Vector2 p; public float size; public bool locked; public Level L; }
 
         /// <param name="go">Начать этот бой, когда отряд дойдёт до него (любое касание отменяет).</param>
@@ -135,9 +145,9 @@ namespace Keepers.Game
                 var tint = Ui.Hex(ch.map); // одна картинка на все главы, пока нет своих: они отличаются оттенком
                 for (int i = 0; i < count; i++)
                 {
-                    // Уровней не 12 — раскладываем их по кругам равномерно, последний всегда на верхнем.
-                    float k = count == 12 ? i + 1 : 1 + 11f * i / Mathf.Max(1, count - 1); int lo = Mathf.Min(11, (int)k); bool boss = Db.D.Track(ch.id)[i].boss == true;
-                    nodes.Add(new Node { t = ch.id, i = i, L = Db.D.Track(ch.id)[i], locked = locked, p = Vector2.Lerp(Stone(lo, y0), Stone(lo + 1, y0), k - lo), size = boss ? 150 : Mathf.Lerp(156, 116, (Stones[lo].y - 0.17f) / 0.55f) });
+                    // 12 уровней стоят на кругах; при другом числе — через равные отрезки тропы, чтобы верхние, где круги тесно, не налезали друг на друга.
+                    var p = count == 12 ? Stone(i + 1, y0) : AlongPath((float)i / Mathf.Max(1, count - 1), y0); bool boss = Db.D.Track(ch.id)[i].boss == true;
+                    nodes.Add(new Node { t = ch.id, i = i, L = Db.D.Track(ch.id)[i], locked = locked, p = p, size = boss ? 150 : Mathf.Lerp(156, 116, ((p.y - y0) / MapH - 0.17f) / 0.55f) });
                 }
                 var zone = At(Ui.Img("Zone", col, Color.white), new Vector2(540 + (0.5f - 0.525f) * MapW, y0 + MapH / 2), new Vector2(MapW, MapH + 4)); Art.Set(zone, "Bg/map_forest", null, new Color(0.12f, 0.24f, 0.16f));
                 zone.color = locked ? tint * new Color(0.35f, 0.35f, 0.38f, 1) : tint;
