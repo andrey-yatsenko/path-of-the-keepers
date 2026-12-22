@@ -9,8 +9,10 @@ namespace Keepers.Game
 
 #if UNITY_IOS && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void KeepersHaptic(int style);
-        static void Play(int style) => KeepersHaptic(style);
+        public static readonly bool Supported = true;
+        static void Play(int style) { if (Options.Haptics.On) KeepersHaptic(style); }
 #else
+        public static readonly bool Supported = false;
         static void Play(int style) { }
 #endif
     }

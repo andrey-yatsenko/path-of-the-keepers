@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Philosopher
+  - Keepers
   - Liberation Sans
   fallbackFontReferences:
   - {fileID: 12800000, guid: 2a69199c9ca342b4bf107c7d1ab246a6, type: 3}

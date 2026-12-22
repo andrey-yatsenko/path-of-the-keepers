@@ -143,22 +143,51 @@ def lit(height, scale, light=(-0.45, -0.6, 0.66)):
 
 
 def splash():
-    """Всплеск: корона воды поднимается, рвётся на капли и падает. 6×6 кадров."""
-    n, rng = 256, np.random.default_rng(11); y, x = np.mgrid[0:n, 0:n].astype(float); k = 300
-    ang = rng.uniform(0, 2 * np.pi, k); ring = rng.uniform(0.55, 1, k); up = rng.gamma(5, 0.2, k) * (0.65 + 0.35 * np.abs(np.sin(ang * 4)))
-    vx, vz, vy = np.cos(ang) * ring * 88, np.sin(ang) * ring * 26, -up * 215; size = rng.uniform(3.6, 10.5, k) * (1.2 - 0.35 * up); frames = []
+    """Лопнул водяной шар, вид сверху: плёнка рвётся от середины, струи тянутся наружу и распадаются на капли. 6×6 кадров."""
+    n, rng = 256, np.random.default_rng(11); y, x = np.mgrid[0:n, 0:n].astype(float); k = 420
+    ang = rng.uniform(0, 2 * np.pi, k); jets = 0.5 + 0.5 * np.cos(ang * 9 + 1.3 * np.sin(ang * 2) + 0.7); film = rng.random(k) < 0.45
+    far = np.where(film, rng.uniform(0.50, 0.72, k), rng.uniform(0.55, 1, k) * (0.62 + 0.42 * jets)); size = np.where(film, rng.uniform(6, 11, k), rng.uniform(3.4, 9.5, k)); frames = []
+    swell = [noise(n, 7, rng), noise(n, 9, rng)]
     for f in range(36):
-        t = 0.08 + f / 35 * 0.72; field = np.zeros((n, n)); px = n / 2 + vx * t * 1.35; py = 206 + vz * t + vy * t + 0.5 * 400 * t * t
-        for i in np.nonzero(py < 226 + vz * 0.4)[0]:
-            s = size[i] * (1 - 0.45 * t); stretch = np.array([vx[i] * 1.35, vy[i] + 400 * t]); v = np.hypot(*stretch); ux, uy = stretch / (v + 1e-6); long = 1 + v / 190
-            x0, x1, y0, y1 = [int(np.clip(q, 0, n)) for q in (px[i] - 4 * s * long, px[i] + 4 * s * long + 1, py[i] - 4 * s * long, py[i] + 4 * s * long + 1)]
+        t = f / 35; reach = 116 * (1 - np.exp(-(t + 0.05) * 4.4)); thin = np.where(film, 1 - smooth(0.12, 0.55, t), 1 - 0.55 * t); field = np.zeros((n, n))
+        px, py = n / 2 + np.cos(ang) * far * reach, n / 2 + np.sin(ang) * far * reach + 26 * t * t; long = 1 + 1.5 * np.exp(-t * 3) * ~film
+        for i in np.nonzero(thin > 0.08)[0]:
+            s = size[i] * thin[i]; q = 4 * s * long[i]; x0, x1, y0, y1 = [int(np.clip(v, 0, n)) for v in (px[i] - q, px[i] + q + 1, py[i] - q, py[i] + q + 1)]
             if x1 <= x0 or y1 <= y0: continue
-            dx, dy = x[y0:y1, x0:x1] - px[i], y[y0:y1, x0:x1] - py[i]; a, b = (dx * ux + dy * uy) / long, -dx * uy + dy * ux
-            field[y0:y1, x0:x1] += np.exp(-(a * a + b * b) / (s * s))
-        body = smooth(0.42, 0.62, field); h = np.sqrt(np.clip(field - 0.4, 0, 2.2)); d, spec, nz = lit(gaussian_filter(h, 1), 9)
-        rim = 1 - nz; col = ramp(np.clip(0.05 + 0.6 * d + 0.55 * rim + 0.25 * (206 - y) / 206, 0, 1), [(0, (.02, .18, .50)), (.45, (.08, .46, .86)), (.75, (.36, .78, 1)), (1, (.86, .98, 1))]) + (spec ** 34)[..., None] * 0.95
-        a = body * (0.80 + 0.2 * rim) * (1 - smooth(0.6, 1, f / 35)) * smooth(0, 6, np.minimum.reduce([x, n - 1 - x, y, n - 1 - y])); frames.append(half(np.dstack([np.clip(col, 0, 1), a])))
+            dx, dy = x[y0:y1, x0:x1] - px[i], y[y0:y1, x0:x1] - py[i]; c, d = np.cos(ang[i]), np.sin(ang[i])
+            field[y0:y1, x0:x1] += np.exp(-(((dx * c + dy * d) / long[i]) ** 2 + (dy * c - dx * d) ** 2) / (s * s))
+        body = smooth(0.40, 0.58, field); web = np.exp(-(np.abs(np.roll(swell[0], f, 1) - np.roll(swell[1], -f, 0)) / .05) ** 2)  # солнечная сетка на воде
+        h = np.sqrt(np.clip(field - 0.38, 0, 1.6)) * (1 + .22 * web); light, spec, nz = lit(gaussian_filter(h, 1.1), 11); rim = 1 - nz
+        col = ramp(np.clip(0.02 + 0.42 * light + 0.75 * rim + 0.42 * web, 0, 1), [(0, (.01, .20, .55)), (.4, (.06, .48, .90)), (.72, (.34, .80, 1)), (1, (.90, 1, 1))]) + (spec ** 26)[..., None] * 1.1
+        a = body * (0.62 + 0.38 * rim) * (1 - smooth(0.62, 1, t)) * smooth(0, 6, np.minimum.reduce([x, n - 1 - x, y, n - 1 - y])); frames.append(half(np.dstack([np.clip(col, 0, 1), a])))
     save('splash', sheet(frames, 6))
+
+
+def drops():
+    """Отдельные капли: толстое стекло воды, тёмный верх, светлое дно и блик. 16 форм."""
+    n, rng, out = 128, np.random.default_rng(4), []; y, x = np.mgrid[0:n, 0:n].astype(float) - n / 2 + .5
+    for i in range(16):
+        parts = 1 + i % 3; field = np.zeros((n, n))
+        for j in range(parts):
+            r = rng.uniform(26, 34) / (1 + 0.35 * j); cx, cy = (0, 0) if j == 0 else rng.uniform(-26, 26, 2); field += np.exp(-(((x - cx) / r) ** 2 + ((y - cy) / (r * rng.uniform(.8, 1.15))) ** 2))
+        body = smooth(.34, .44, field); h = np.sqrt(np.clip(field - .32, 0, 1)); _, spec, nz = lit(gaussian_filter(h, 1.5) * 34, 1); rim = 1 - nz; low = np.clip(.5 + y / 70, 0, 1)
+        col = ramp(np.clip(.12 + .55 * low * (1 - rim) + .5 * rim * low, 0, 1), [(0, (.02, .24, .60)), (.45, (.12, .56, .95)), (.8, (.55, .90, 1)), (1, (.95, 1, 1))]) + (spec ** 40)[..., None] * 1.3
+        out.append(half(np.dstack([np.clip(col, 0, 1), body * (.75 + .25 * rim)])))
+    save('drops', sheet(out, 4))
+
+
+def impact():
+    """Удар по телу: сгусток силы рвётся изнутри, рваные клочья закручиваются и рассеиваются. Белый, цвет стихии даёт частица. 6×6 кадров."""
+    n, rng, g = 256, np.random.default_rng(23), Gas(256); dx, dy = g.x - n / 2, g.y - n / 2; r = np.hypot(dx, dy) + 1e-3; frames = []
+    lump, tear = noise(n, 5, rng), noise(n, 15, rng); g.heat = smooth(96, 60, r + 34 * (lump - .5)) * (.25 + 1.9 * tear ** 1.6)
+    g.u, g.v = 13 * (noise(n, 7, rng) - .5), 13 * (noise(n, 7, rng) - .5)
+    for f in range(36):
+        for _ in range(2): g.step(0.6, 0.0, 0.42, 0.010, 0, 0.03)
+        t = f / 35; wide = 0.30 + 0.72 * (1 - np.exp(-t * 6)) + 0.12 * t; h = map_coordinates(g.heat, [n / 2 + dy / wide, n / 2 + dx / wide], order=1, mode='constant')  # газ несжимаем, поэтому раздуваем сам кадр
+        hole = 118 * wide * smooth(0.0, 0.75, t) * (.62 + .5 * lump); h = h * smooth(hole - 34, hole + 6, r + 1e-3) if f else h          # середина выгорает первой
+        a = smooth(0.10, 0.62, h) * smooth(0, 14, np.minimum.reduce([g.x, n - 1 - g.x, g.y, n - 1 - g.y])) * (1 - smooth(.55, 1, t)); w = 0.30 + 0.70 * smooth(.2, 1.0, h)
+        frames.append(half(np.dstack([w, w, w, a])))
+    save('impact', sheet(frames, 6))
 
 
 def solid(planes, n, spin, colour, rough, rng, glass=False):
@@ -238,7 +267,7 @@ def cracks(n):
     a = np.clip(line * .95 + light * .5 + dent * (1 - line), 0, 1) * fade; col = np.where((light > .3)[..., None], np.array([1, .86, .62]), np.array([.05, .03, .02])); save('cracks', half(np.dstack([col, a])))
 
 
-JOBS = {'fire': fire, 'blast': blast, 'smoke': smoke, 'splash': splash, 'leaves': leaves, 'lights': lights,
+JOBS = {'fire': fire, 'blast': blast, 'smoke': smoke, 'splash': splash, 'drops': drops, 'impact': impact, 'leaves': leaves, 'lights': lights,
         'rocks': lambda: shards('rocks', (.62, .60, .58), .5, False, [.7, .6, .5]), 'ice': lambda: shards('ice', (.62, .86, 1), .12, True, [.85, .34, .22])}
 
 

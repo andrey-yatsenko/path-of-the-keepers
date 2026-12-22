@@ -76,6 +76,8 @@ namespace Keepers.Game
 
         public const int Frost = 5, Shade = 6;
         static int Ix(int c) => c >= 0 && c < Cols.Length ? c : 1;
+        /// <summary>Густой оттенок стихии: им красят светящиеся клочья, светлый в них выгорает до белого.</summary>
+        public static Color Deep(int c) => Ui.Hex(Cols[Ix(c)][1]);
         public static Color Main(int c) => c >= 0 && c < Mains.Length ? Ui.Hex(Mains[c]) : Ui.Hex("#73665a");
         public static Color Bright(int c) => Ui.Hex(Cols[Ix(c)][0]);
         public static Color Any(int c) => Ui.Hex(Cols[Ix(c)][Random.Range(0, 3)]);

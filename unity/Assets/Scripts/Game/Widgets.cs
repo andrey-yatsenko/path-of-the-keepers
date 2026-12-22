@@ -8,7 +8,7 @@ namespace Keepers.Game
     {
         public static Button Clickable(Image im, System.Action a)
         {
-            im.raycastTarget = true; var bt = im.gameObject.AddComponent<Button>(); bt.targetGraphic = im;
+            im.raycastTarget = true; var bt = im.gameObject.AddComponent<Button>(); bt.targetGraphic = im; im.gameObject.AddComponent<TouchArea>();
             var cs = bt.colors; cs.disabledColor = Color.white; cs.pressedColor = new Color(0.75f, 0.75f, 0.75f); cs.fadeDuration = 0.06f; bt.colors = cs;
             bt.onClick.AddListener(() => a());
             return bt;

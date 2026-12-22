@@ -9,13 +9,13 @@ namespace Keepers.Game
         static Font font, bold;
         static readonly System.Collections.Generic.Dictionary<string, Sprite> made = new System.Collections.Generic.Dictionary<string, Sprite>();
 
-        /// <summary>Шрифт лежит в проекте: встроенный берёт кириллицу из системы, а в браузере её нет. Редкие знаки (−, ↔, ↕) берутся из LiberationSans, это указано в настройках импорта.</summary>
-        public static Font Font => font != null ? font : (font = Resources.Load<Font>("Fonts/Philosopher-Regular"));
+        /// <summary>Шрифт лежит в проекте: встроенный берёт кириллицу из системы, а в браузере её нет. Собран из Alegreya (Tools~/fonts). Чего в нём нет, берётся из LiberationSans, это указано в настройках импорта.</summary>
+        public static Font Font => font != null ? font : (font = Resources.Load<Font>("Fonts/Keepers-Regular"));
 
-        /// <summary>Настоящий жирный Philosopher, а не утолщённый движком обычный.</summary>
-        public static Font BoldFont => bold != null ? bold : (bold = Resources.Load<Font>("Fonts/Philosopher-Bold"));
+        /// <summary>Настоящий жирный начертанием, а не утолщённый движком обычный.</summary>
+        public static Font BoldFont => bold != null ? bold : (bold = Resources.Load<Font>("Fonts/Keepers-Bold"));
 
-        /// <summary>Жирная надпись: шрифт Philosopher-Bold, стиль обычный, чтобы движок не утолщал его ещё раз.</summary>
+        /// <summary>Жирная надпись: шрифт Keepers-Bold, стиль обычный, чтобы движок не утолщал его ещё раз.</summary>
         public static Text Bold(this Text t) { t.font = BoldFont; t.fontStyle = FontStyle.Normal; return t; }
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
@@ -166,6 +166,9 @@ namespace Keepers.Game
             return t;
         }
 
+        /// <summary>Буквы как отлитые: сверху свет, книзу цвет гуще. Ставится до тени и обводки, чтобы те остались ровными.</summary>
+        public static Text Gild(this Text t) { t.gameObject.AddComponent<Gilt>(); return t; }
+
         /// <summary>Рамка поверх панели.</summary>
         public static Image Frame(this Image panel, Color c)
         {
@@ -177,7 +180,7 @@ namespace Keepers.Game
             var img = Kit(name, parent, kit, h);
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
-            b.onClick.AddListener(() => onClick());
+            b.onClick.AddListener(() => onClick()); img.gameObject.AddComponent<TouchArea>();
             var l = Label("Text", img.transform, text, size, Color.white);
             l.rectTransform.Place(0, 0, 1, 1); l.Inside(); l.Bold();
             l.Shade();

@@ -43,7 +43,7 @@ namespace Keepers.Game
         static Vector2 Any(float from, float to) => Random.insideUnitCircle.normalized * Random.Range(from, to);
         static Vector2 Up(float side, float from, float to) => new Vector2(Random.Range(-side, side), Random.Range(from, to));
 
-        /// <summary>Руна разлетается по-своему: листья кружатся, камни падают, огонь пыхает, вода брызжет, звёзды сверкают, лёд колется.</summary>
+        /// <summary>Руна разлетается по-своему: листья кружатся, камни падают, огонь пыхает, вода лопается пузырём, звёзды сверкают, лёд колется.</summary>
         public void Burst(Vector2 at, int elem, int n, float power = 1)
         {
             float big = 70 * power;
@@ -51,11 +51,36 @@ namespace Keepers.Game
             {
                 case Rune.Leaf: Repeat(n, () => Leaf(at, power)); break;
                 case Rune.Flame: bits.Emit(Bit.Fire, Color.white, at + Vector2.up * big * 0.4f, Vector2.up * 60, big * 2.4f, 0.55f); Repeat(n, () => Ember(at, big * 0.4f)); Dust(at, new Color(0.2f, 0.17f, 0.15f, 0.45f), big * 1.4f, 1); break;
-                case Rune.Water: bits.Emit(Bit.Splash, Color.white, at + Vector2.up * big * 0.45f, Vector2.zero, big * 2.6f, 0.6f); Repeat(n, () => Drop(at, power)); break;
+                case Rune.Water: Splash(at, big * 2.7f, 0.55f); Repeat(n, () => Drop(at, power)); break;
                 case Rune.Star: bits.Emit(Bit.Flare, new Color(1, 0.9f, 0.6f), at, Vector2.zero, big * 3.2f, 0.4f); Repeat(n, () => Spark(at, Elem.Any(Rune.Star), power)); break;
-                case Elem.Frost: Repeat(n, () => bits.Emit(Bit.Ice, Color.white, at + Any(0, 20), Any(120, 430) * power + Vector2.up * 260, Random.Range(26f, 58f), Random.Range(0.45f, 0.8f), Particles.Turn)); Dust(at, new Color(0.85f, 0.95f, 1, 0.5f), big * 1.7f, 2); break;
+                case Elem.Frost: Repeat(n, () => Ice(at, power)); Dust(at, new Color(0.85f, 0.95f, 1, 0.5f), big * 1.7f, 2); break;
                 case Elem.Shade: Dust(at, new Color(0.35f, 0.12f, 0.5f, 0.75f), big * 1.6f, 3); Repeat(n, () => Spark(at, Elem.Any(Elem.Shade), power)); break;
                 default: Repeat(n, () => Stone(at, power)); Dust(at, new Color(0.62f, 0.55f, 0.47f, 0.6f), big * 1.5f, 2); break;
+            }
+        }
+
+        /// <summary>Удар по врагу: сгусток стихии рвётся о него клочьями, летят осколки самой стихии и пыль. Без вспышек-звёзд.</summary>
+        public void Strike(Vector2 at, int elem, bool strong)
+        {
+            float size = strong ? 430 : 300; var c = Elem.Bright(elem);
+            Puff(at, c, size * 0.8f, 0.2f);
+            for (int i = 0; i < (strong ? 3 : 2); i++) bits.Emit(Bit.Impact, Color.Lerp(Elem.Deep(elem), c, 0.3f * i), at + Any(0, size * 0.06f), Vector2.zero, size * (1 - 0.22f * i), 0.42f + 0.08f * i, Particles.Turn);
+            Dust(at, new Color(0.55f, 0.5f, 0.45f, 0.45f), size * 0.42f, strong ? 3 : 2);
+            Repeat(strong ? 18 : 9, () => Debris(at, elem, strong ? 1.6f : 1.25f));
+            if (strong) bits.Emit(Bit.Ring, c, at, Vector2.zero, size * 0.95f, 0.42f, Particles.Turn);
+        }
+
+        /// <summary>Один осколок стихии.</summary>
+        void Debris(Vector2 at, int elem, float power)
+        {
+            switch (elem)
+            {
+                case Rune.Leaf: Leaf(at, power); break;
+                case Rune.Stone: Stone(at, power); break;
+                case Rune.Flame: Ember(at, 30 * power); break;
+                case Rune.Water: Drop(at, power); break;
+                case Elem.Frost: Ice(at, power); break;
+                default: bits.Emit(Bit.Impact, Elem.Bright(elem), at, Any(160, 520) * power, Random.Range(36f, 70f) * power, Random.Range(0.3f, 0.55f), Particles.Turn); break;
             }
         }
 
@@ -63,7 +88,10 @@ namespace Keepers.Game
 
         void Leaf(Vector2 at, float power) => bits.Emit(Bit.Leaf, Color.Lerp(Color.white, new Color(0.8f, 1, 0.5f), Random.value), at + Any(0, 24), Any(160, 520) * power + Vector2.up * 140, Random.Range(34f, 62f), Random.Range(0.7f, 1.2f), Particles.Turn);
         void Stone(Vector2 at, float power) => bits.Emit(Bit.Rock, Color.Lerp(new Color(0.8f, 0.78f, 0.75f), Color.white, Random.value), at + Any(0, 22), Any(90, 380) * power + Up(0, 180, 480) * power, Random.Range(18f, 48f), Random.Range(0.5f, 0.85f), Particles.Turn);
-        void Drop(Vector2 at, float power) => bits.Emit(Bit.Drop, Color.Lerp(new Color(0.35f, 0.72f, 1), new Color(0.85f, 0.97f, 1), Random.value), at + Any(0, 20), Any(60, 300) * power + Up(0, 200, 560) * power, Random.Range(12f, 26f), Random.Range(0.4f, 0.7f));
+        void Drop(Vector2 at, float power) => bits.Emit(Bit.Drop, Color.Lerp(new Color(0.35f, 0.72f, 1), new Color(0.85f, 0.97f, 1), Random.value), at + Any(0, 20), Any(60, 300) * power + Up(0, 200, 560) * power, Random.Range(16f, 38f), Random.Range(0.4f, 0.7f));
+        void Ice(Vector2 at, float power) => bits.Emit(Bit.Ice, Color.white, at + Any(0, 20), Any(120, 430) * power + Vector2.up * 260, Random.Range(26f, 58f), Random.Range(0.45f, 0.8f), Particles.Turn);
+        /// <summary>Водяной шар лопнул: рваная корона во все стороны, под ней лёгкая водяная пыль.</summary>
+        void Splash(Vector2 at, float size, float life) { Dust(at, new Color(0.7f, 0.9f, 1, 0.35f), size * 0.5f, 2); bits.Emit(Bit.Splash, Color.white, at, Vector2.zero, size, life, Particles.Turn); }
         void Spark(Vector2 at, Color c, float power) => bits.Emit(Bit.Streak, c, at, Any(260, 980) * power, Random.Range(18f, 36f), Random.Range(0.3f, 0.6f));
 
         /// <summary>Взрыв: огненный шар чернеет и рвётся, бежит кольцо удара, разлетаются угли и камни.</summary>
@@ -99,7 +127,7 @@ namespace Keepers.Game
 
         Coroutine stop;
         /// <summary>Мир замирает на миг в момент сильного удара, поэтому удар чувствуется тяжелее.</summary>
-        public void HitStop(float seconds) { if (stop != null) StopCoroutine(stop); stop = StartCoroutine(Hold(seconds)); }
+        public void HitStop(float seconds) { if (!Options.Shaking.On) return; if (stop != null) StopCoroutine(stop); stop = StartCoroutine(Hold(seconds)); }
         static IEnumerator Hold(float seconds)
         {
             Time.timeScale = 0.05f; yield return new WaitForSecondsRealtime(seconds); Time.timeScale = GameBoot.AnimSpeed;
@@ -176,7 +204,7 @@ namespace Keepers.Game
             One(c, width); One(Color.white, width * 0.35f);
         }
 
-        /// <summary>Снаряд по дуге со шлейфом искр.</summary>
+        /// <summary>Снаряд по дуге, за ним рвутся клочья той же силы.</summary>
         public void Shot(Vector2 a, Vector2 b, Color c, float size, float dur, Action hit = null, float delay = 0, bool trail = true)
         {
             var im = Temp("Shot", Ui.Glow, c, a, Vector2.one * size * 1.8f, 0, spareShots); im.enabled = false;
@@ -189,7 +217,7 @@ namespace Keepers.Game
                 float k = Mathf.Pow(t, 1.5f); var p = Vector2.Lerp(a, b, k) + side * (4 * k * (1 - k));
                 im.rectTransform.anchoredPosition = p;
                 acc += Time.deltaTime;
-                if (trail && acc > 0.022f) { acc = 0; bits.Emit(Bit.Glow, c, p, Any(0, 40), size * 0.9f, 0.28f); bits.Emit(Bit.Streak, c, p, Any(30, 160), size * 0.22f, 0.35f); }
+                if (trail && acc > 0.022f) { acc = 0; bits.Emit(Bit.Glow, c, p, Any(0, 40), size * 0.9f, 0.28f); bits.Emit(Bit.Impact, c, p, Any(20, 110), size * Random.Range(0.9f, 1.5f), 0.34f, Particles.Turn); }
             }, () => { Give(spareShots, im); hit?.Invoke(); }, delay);
         }
 
@@ -199,8 +227,8 @@ namespace Keepers.Game
             var t = Take(spareNumbers);
             if (t == null)
             {
-                t = Ui.Label("Num", layer, text, size, c); t.Bold(); t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
-                var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.08f, 0.04f, 0.02f, 0.9f); o.effectDistance = new Vector2(3, -3);
+                t = Ui.Label("Num", layer, text, size, c); t.Bold(); t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.Gild();
+                var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.14f, 0.06f, 0.02f, 0.95f); o.effectDistance = new Vector2(4, -4);
             }
             t.text = text; t.fontSize = Ui.Big(size); t.color = c;
             Reset(t.rectTransform, at, new Vector2(700, 120), 0);
@@ -225,6 +253,7 @@ namespace Keepers.Game
 
         public void Flash(Sprite s, Color c, float dur)
         {
+            if (!Options.Shaking.On) c.a *= 0.35f;
             var im = Temp("Flash", s, c, Vector2.zero, Vector2.zero); im.rectTransform.Place(-0.2f, -0.1f, 1.2f, 1.1f);
             Tween(im, dur, t => im.color = Fade(c, 1 - t), () => Give(spareFlat, im));
         }
@@ -237,7 +266,7 @@ namespace Keepers.Game
         }
 
         /// <summary>Тряска: элемент возвращается ровно на место.</summary>
-        public void Shake(RectTransform r, float amp, float dur = 0.3f) => StartCoroutine(DoShake(r, amp, dur));
+        public void Shake(RectTransform r, float amp, float dur = 0.3f) { if (Options.Shaking.On) StartCoroutine(DoShake(r, amp, dur)); }
         readonly Dictionary<RectTransform, Vector2> rest = new Dictionary<RectTransform, Vector2>();
         readonly Dictionary<RectTransform, int> shaking = new Dictionary<RectTransform, int>();
         IEnumerator DoShake(RectTransform r, float amp, float dur)
@@ -285,11 +314,25 @@ namespace Keepers.Game
                 Puff(at, Elem.Bright(elem), size * 2, life * 0.7f);
                 switch (elem)
                 {
-                    case Rune.Water: bits.Emit(Bit.Splash, Color.white, at + Vector2.up * size * 0.42f, Vector2.zero, size * 2.1f, life * 1.15f); bits.Emit(Bit.Ring, new Color(0.5f, 0.85f, 1, 0.8f), at, Vector2.zero, size * 1.5f, life * 0.7f); Repeat(10, () => Drop(at, 1)); break;
+                    case Rune.Water: Splash(at, size * 2.1f, life * 1.1f); Repeat(10, () => Drop(at, 1)); break;
                     case Rune.Leaf: bits.Emit(Bit.Swirl, new Color(0.6f, 1, 0.4f, 0.9f), at, Vector2.zero, size * 1.7f, life, Particles.Turn); Repeat(9, () => Leaf(at, 0.8f)); Repeat(5, () => Spark(at, Elem.Bright(Rune.Leaf), 0.6f)); break;
                     case Rune.Star: bits.Emit(Bit.Flare, new Color(1, 0.92f, 0.65f), at, Vector2.zero, size * 4, life * 0.9f, Particles.Turn); Repeat(12, () => Spark(at, Elem.Any(Rune.Star), 0.9f)); Repeat(4, () => bits.Emit(Bit.Flare, new Color(1, 0.95f, 0.75f), at + Any(0, size * 0.3f), Any(60, 260), size * Random.Range(0.6f, 1.1f), life * Random.Range(0.7f, 1.2f))); break;
                     default: Decal("Fx/cracks", at, size * 1.3f, life * 1.3f); Repeat(9, () => Stone(at, 1.1f)); Dust(at, new Color(0.66f, 0.59f, 0.5f, 0.7f), size * 1.25f, 3); break;
                 }
+            });
+        }
+
+        /// <summary>Гребень волны: светящийся вал катится по ряду от первой клетки к последней, руны рвутся у него за спиной.</summary>
+        public void Crest(Vector2 a, Vector2 b, int elem, float size, float dur)
+        {
+            var c = Elem.Bright(elem); var way = (b - a).normalized; var across = Vector2.Perpendicular(way); a -= way * size * 0.5f; b += way * size * 0.5f; float acc = 0;
+            Tween(this, dur, t =>
+            {
+                acc += Time.deltaTime; if (acc < 0.03f && t < 1) return;
+                acc = 0; var at = Vector2.Lerp(a, b, t);
+                bits.Emit(Bit.Glow, Fade(c, 0.7f), at, Vector2.zero, size * 1.7f, 0.16f);
+                bits.Emit(Bit.Impact, Elem.Deep(elem), at + across * Random.Range(-0.3f, 0.3f) * size, way * 160, size * Random.Range(0.9f, 1.4f), 0.32f, Particles.Turn);
+                Debris(at + across * Random.Range(-0.45f, 0.45f) * size, elem, 0.7f);
             });
         }
 

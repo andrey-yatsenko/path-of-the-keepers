@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 namespace Keepers.Game
 {
     /// <summary>Из чего состоят эффекты. Порядок — порядок слоёв: дым внизу, свет сверху.</summary>
-    public enum Bit { Smoke, Rock, Leaf, Ice, Splash, Drop, Swirl, Fire, Blast, Ring, Glow, Streak, Flare }
+    public enum Bit { Smoke, Rock, Leaf, Ice, Splash, Drop, Swirl, Fire, Impact, Blast, Ring, Glow, Streak, Flare }
 
     /// <summary>
     /// Частицы Unity поверх интерфейса. На каждый вид одна система: все его частицы рисуются одним вызовом,
@@ -35,10 +35,11 @@ namespace Keepers.Game
             Set(Bit.Rock, new Look { sheet = "rocks", cols = 4, rows = 4, gravity = 1900, spin = 420, grow1 = 0.7f, fadeOut = 0.75f });
             Set(Bit.Leaf, new Look { sheet = "leaves", cols = 4, rows = 4, tumble = true, gravity = 260, drag = 2.2f, spin = 160, noise = 120, grow1 = 0.8f, fadeOut = 0.7f });
             Set(Bit.Ice, new Look { sheet = "ice", cols = 4, rows = 4, add = 0.25f, bright = 1.1f, gravity = 1500, spin = 480, grow1 = 0.6f, fadeOut = 0.7f });
-            Set(Bit.Splash, new Look { sheet = "splash", cols = 6, rows = 6, film = true, add = 0.15f, bright = 1.35f, fadeIn = 0, fadeOut = 0.9f });
-            Set(Bit.Drop, new Look { sheet = "glow", add = 0.35f, bright = 1.2f, gravity = 1500, stretch = 0.035f, grow1 = 0.5f, max = 200 });
+            Set(Bit.Splash, new Look { sheet = "splash", cols = 6, rows = 6, film = true, bright = 1.3f, fadeIn = 0, fadeOut = 0.9f });
+            Set(Bit.Drop, new Look { sheet = "drops", cols = 4, rows = 4, bright = 1.25f, gravity = 1500, stretch = 0.018f, grow1 = 0.55f, fadeOut = 0.75f, max = 200 });
             Set(Bit.Swirl, new Look { sheet = "swirl", add = 0.85f, spin = 0, grow0 = 0.4f, grow1 = 1.25f, fadeIn = 0.15f, fadeOut = 0.4f });
             Set(Bit.Fire, new Look { sheet = "fire", cols = 8, rows = 8, film = true, add = 0.55f, bright = 1.25f, fadeIn = 0, fadeOut = 0.92f });
+            Set(Bit.Impact, new Look { sheet = "impact", cols = 6, rows = 6, film = true, add = 0.3f, bright = 1.15f, spin = 50, fadeIn = 0, fadeOut = 0.85f });
             Set(Bit.Blast, new Look { sheet = "blast", cols = 8, rows = 8, film = true, bright = 1.15f, fadeIn = 0, fadeOut = 0.95f, grow0 = 0.9f, grow1 = 1.1f, max = 40 });
             Set(Bit.Ring, new Look { sheet = "ring", add = 0.9f, grow0 = 0.15f, grow1 = 1.1f, fadeIn = 0, fadeOut = 0.2f });
             Set(Bit.Glow, new Look { sheet = "glow", add = 1, grow0 = 0.7f, grow1 = 1.3f, fadeIn = 0.08f, fadeOut = 0.25f });

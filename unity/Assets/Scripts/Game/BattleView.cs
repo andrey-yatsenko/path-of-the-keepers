@@ -283,7 +283,7 @@ namespace Keepers.Game
             foreach (var kind in st.cracked.Select(c => c.kind).Distinct())
             {
                 bool gone = st.cracked.Any(c => c.kind == kind && c.left == 0);
-                sfx.Play(kind == Kind.Veil ? "bubble" : kind == Kind.Ghost ? "magic" : kind == "ice" ? (gone ? "ice" : "icehit") : kind == "web" || kind == "root" ? kind : kind == "heart" && gone ? "heart" : gone ? "rockbreak" : "rockhit");
+                sfx.Play(kind == Kind.Veil ? "bubble" : kind == Kind.Ghost ? "magic" : kind == "ice" ? (gone ? "ice" : "icehit") : kind == "web" || kind == "root" ? kind : kind == "heart" && gone ? "heart" : kind == Kind.Pot ? (gone ? "cauldronbreak" : "cauldron") : gone ? "rockbreak" : "rockhit");
             }
             foreach (var c in st.cracked)
             {
@@ -293,6 +293,7 @@ namespace Keepers.Game
 
             int orbs = 0; var by = new int[5]; var from = Vector2.zero; var heart = PopCenter(st); int sparks = st.pop.Count > 14 ? 4 : 8;
             float last = 0; var waves = Waves(st); if (waves.Count > 0) wait = Mathf.Max(wait, SurgeSeen);
+            foreach (var run in st.runs) if (run.Line) Crest(run);
             foreach (int id in st.pop)
             {
                 if (!board.TryFind(id, out int x, out int y, out int c)) continue;
@@ -329,7 +330,7 @@ namespace Keepers.Game
 
         const float PopWave = 0.1f; // на столько последняя руна отстаёт от первой
 
-        const float SurgeStep = 0.085f, SurgeLife = 0.55f, SurgeSeen = 0.3f; // шаг волны от руны к руне, сколько она видна и сколько ждут падения
+        const float SurgeStep = 0.13f, SurgeLife = 0.6f, SurgeSeen = 0.3f; // шаг волны от руны к руне, сколько она видна и сколько ждут падения
 
         /// <summary>Волна по собранным фигурам: через сколько секунд она дойдёт до каждой клетки. Ряд бежит слева направо, столбец — снизу вверх.</summary>
         static Dictionary<Cell, float> Waves(Step st)
@@ -342,6 +343,12 @@ namespace Keepers.Game
                     if (!at.TryGetValue(run.cells[i], out float was) || t < was) at[run.cells[i]] = t;
                 }
             return at;
+        }
+
+        void Crest(Battle.RunLine run)
+        {
+            var from = run.cells[0]; var to = run.cells[run.cells.Count - 1]; if (run.shape == Battle.Shape.Vertical) (from, to) = (to, from);
+            vfx.Crest(CellPos(from.x, from.y), CellPos(to.x, to.y), run.c, board.CellSize, SurgeStep * run.cells.Count);
         }
 
         /// <summary>Середина взрыва: отсюда расходится волна.</summary>
@@ -408,7 +415,7 @@ namespace Keepers.Game
         void ShieldHit(int elem)
         {
             var at = vfx.At(foe.Shield.Target); foe.Shield.Flash(); foe.Hurt(); Hud();
-            sfx.Play("hitbig"); vfx.Shock(at, Elem.Bright(elem), 260); vfx.Burst(at, elem, 10, 1.2f); vfx.Shake(foeBody, 12, 0.24f);
+            sfx.Play("hitbig"); vfx.Strike(at, elem, false); vfx.Shake(foeBody, 12, 0.24f);
         }
 
         /// <summary>Обычный удар щит не пробивает: только рябь.</summary>
@@ -485,11 +492,14 @@ namespace Keepers.Game
             shownHp = System.Math.Max(0, shownHp - dmg); Hud();
             sfx.Play(dmg >= 40 ? "hitbig" : "hit");
             if (dmg >= 40) { sfx.Play("boom", 1.15f); vfx.HitStop(0.07f); Haptics.Heavy(); }
-            vfx.Burst(at, elem, dmg >= 40 ? 18 : 9, 1.3f); vfx.Shock(at, Elem.Bright(elem), dmg >= 40 ? 340 : 230);
-            vfx.Number(at + new Vector2(Random.Range(-60f, 60f), 20), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
+            vfx.Strike(at, elem, dmg >= 40);
+            vfx.Number(at + new Vector2(Random.Range(-30f, 30f), -40), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
             vfx.Shake(foeBody, dmg >= 40 ? 20 : 11, 0.26f);
             foe.Flash = 1; foe.Hurt();
         }
+
+        /// <summary>Враг подаёт свой голос: кабан хрюкает, ворон каркает, голем скрежещет.</summary>
+        void FoeVoice() { if (Db.D.Raw["foeVoice"]?[b.L.art] is JToken voice) sfx.Play((string)voice); }
 
         IEnumerator FoeStrike(Strike s)
         {
@@ -504,7 +514,7 @@ namespace Keepers.Game
             {
                 // Замах и выпад портрета.
                 vfx.Tween(foeBody, 0.42f, t => foeBody.localScale = Vector3.one * (t < 0.45f ? 1 - 0.1f * Ease.Out(t / 0.45f) : 0.9f + 0.36f * Mathf.Sin((t - 0.45f) / 0.55f * Mathf.PI) + 0.1f * (t - 0.45f) / 0.55f));
-                if (Db.D.Raw["foeVoice"]?[b.L.art] is JToken voice) sfx.Play((string)voice);
+                FoeVoice();
                 yield return new WaitForSeconds(0.26f);
             }
             if (s.big && b.L.big != null)
@@ -521,7 +531,7 @@ namespace Keepers.Game
             else if (s.dmg > 0)
             {
                 vfx.Claws(target, 300); vfx.Flash(Ui.Vignette, new Color(0.85f, 0.08f, 0.04f, 0.85f), 0.55f);
-                vfx.Number(target + Vector2.up * 20, "−" + Mathf.RoundToInt((float)s.dmg), new Color(1, 0.4f, 0.3f), 76);
+                vfx.Number(target + Vector2.down * 160, "−" + Mathf.RoundToInt((float)s.dmg), new Color(1, 0.4f, 0.3f), 76);
                 vfx.Shake(boardFrame, 15); vfx.Shake(heroRow.Root, 13);
                 shownParty = Mathf.Min(shownParty, b.party); Hud();
             }

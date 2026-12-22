@@ -50,7 +50,7 @@ namespace Keepers.Game
             void Icon(string icon, float x0, float x1, Action fn)
             {
                 var p = Ui.Kit("Btn", bar, "btn_wood", 92); p.rectTransform.Place(x0, 0, x1, 1); Clickable(p, () => { sfx.Play("click"); fn(); });
-                var im = Ui.Img("I", p.transform, Cream); Art.Set(im, "Icons/" + icon, Ui.Gear, Cream); Square(im.rectTransform, 0.5f, 0.5f, 46);
+                var im = Ui.Img("I", p.transform, Cream); Art.Set(im, "Icons/" + icon, Ui.Gear, Cream); Square(im.rectTransform, 0.5f, 0.5f, 60);
             }
             float x = back != null ? 0.12f : 0.02f; if (back != null) Icon("back", 0.02f, 0.11f, back);
             float w = 0.875f - x; float[] cut = { 0, 0.235f, 0.49f, 0.745f, 1 }; float X(int i) => x + w * cut[i];
@@ -75,7 +75,8 @@ namespace Keepers.Game
             OpenScreen("title"); sfx.Prepare();
             var bgIm = Ui.Img("Bg", screens, Color.white); bgIm.rectTransform.Place(0, 0, 1, 1); Art.Set(bgIm, "Bg/title_village", null, new Color(0.07f, 0.12f, 0.09f)); var f = bgIm.gameObject.AddComponent<AspectRatioFitter>(); f.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; f.aspectRatio = 1080f / 1920;
             var c = Center(); StatBar(c, null); bool has = meta.AnyProgress;
-            var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Shade(5); t.Bold(); t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
+            var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Gild().Shade(5); t.Bold(); t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
+            var dusk = Ui.Img("Dusk", c, new Color(0.02f, 0.03f, 0.05f, 0.8f), Ui.Beam); dusk.rectTransform.Place(0, 0.61f, 1, 0.71f); // подпись читается поверх любой картинки
             var sub = Ui.Label("Sub", c, Loc.T(has ? "ui.title.back" : "ui.title.sub"), 38, Cream).Shade(); sub.rectTransform.Place(0.08f, 0.63f, 0.92f, 0.69f);
             // На титуле только те, кого отряд уже встретил.
             var party = meta.Heroes.ToList();

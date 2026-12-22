@@ -4356,36 +4356,36 @@
  "foeVoice": {
   "wolf": "growl",
   "wolfboss": "roar",
-  "boar": "growl",
-  "badger": "growl",
+  "boar": "boar",
+  "badger": "snuffle",
   "rat": "squeak",
   "sapper": "squeak",
-  "chieftain": "squeak",
-  "ratking": "roar",
-  "shaman": "squeak",
-  "necro": "squeak",
-  "spider": "hiss",
-  "spiderling": "hiss",
-  "weaver": "hiss",
-  "bat": "squeak",
-  "crow": "squeak",
-  "oak": "roar",
-  "frost": "growl",
-  "wisp": "hiss",
-  "ghost": "hiss",
-  "boneguard": "squeak",
-  "barrow": "roar",
-  "mole": "squeak",
-  "golem": "growl",
-  "deepking": "roar",
-  "moth": "squeak",
-  "fox": "squeak",
-  "stag": "growl",
+  "chieftain": "ratlow",
+  "ratking": "ratking",
+  "shaman": "ratlow",
+  "necro": "ratlow",
+  "spider": "spider",
+  "spiderling": "spiderling",
+  "weaver": "spider",
+  "bat": "batcry",
+  "crow": "caw",
+  "oak": "creak",
+  "frost": "frostwail",
+  "wisp": "flare",
+  "ghost": "moan",
+  "boneguard": "bones",
+  "barrow": "boneking",
+  "mole": "mole",
+  "golem": "stonegroan",
+  "deepking": "deepking",
+  "moth": "flutter",
+  "fox": "yip",
+  "stag": "bellow",
   "salamander": "hiss",
   "ashhound": "growl",
-  "ashdrake": "roar",
-  "shade": "hiss",
-  "holder": "roar"
+  "ashdrake": "dragon",
+  "shade": "shadow",
+  "holder": "dark"
  },
  "sfx": {
   "swap": {
@@ -4476,11 +4476,13 @@
   },
   "hit": {
    "f": "hit",
-   "v": 0.5
+   "v": 0.7,
+   "jit": 0.08
   },
   "hitbig": {
    "f": "hitbig",
-   "v": 0.7
+   "v": 0.8,
+   "jit": 0.04
   },
   "claw": {
    "f": "claw",
@@ -4505,9 +4507,9 @@
    "v": 0.75
   },
   "rockhit": {
-   "f": "hit",
-   "v": 0.5,
-   "rate": 0.6
+   "f": "rockchip",
+   "v": 0.6,
+   "jit": 0.06
   },
   "rockbreak": {
    "f": "bomb",
@@ -4645,6 +4647,139 @@
   "rip": {
    "f": "rip",
    "v": 0.65
+  },
+  "cauldron": {
+   "f": "cauldron",
+   "v": 0.8,
+   "jit": 0.05
+  },
+  "cauldronbreak": {
+   "f": "cauldronbreak",
+   "v": 0.8
+  },
+  "boar": {
+   "f": "boar",
+   "v": 0.4,
+   "jit": 0.08
+  },
+  "snuffle": {
+   "f": "snuffle",
+   "v": 0.6,
+   "jit": 0.08
+  },
+  "mole": {
+   "f": "snuffle",
+   "v": 0.55,
+   "rate": 1.35,
+   "jit": 0.08
+  },
+  "ratlow": {
+   "f": "squeak",
+   "v": 0.5,
+   "rate": 0.8,
+   "jit": 0.08
+  },
+  "ratking": {
+   "f": "squeak",
+   "v": 0.65,
+   "rate": 0.58,
+   "jit": 0.04
+  },
+  "batcry": {
+   "f": "squeak",
+   "v": 0.35,
+   "rate": 1.5,
+   "jit": 0.12
+  },
+  "caw": {
+   "f": "caw",
+   "v": 0.6,
+   "jit": 0.06
+  },
+  "spider": {
+   "f": "spider",
+   "v": 0.55,
+   "jit": 0.08
+  },
+  "spiderling": {
+   "f": "spider",
+   "v": 0.45,
+   "rate": 1.4,
+   "jit": 0.1
+  },
+  "creak": {
+   "f": "creak",
+   "v": 0.65,
+   "rate": 0.9,
+   "jit": 0.06
+  },
+  "frostwail": {
+   "f": "frostwail",
+   "v": 0.5,
+   "jit": 0.05
+  },
+  "flare": {
+   "f": "flare",
+   "v": 0.7,
+   "jit": 0.08
+  },
+  "moan": {
+   "f": "moan",
+   "v": 0.45,
+   "jit": 0.06
+  },
+  "shadow": {
+   "f": "moan",
+   "v": 0.45,
+   "rate": 0.7,
+   "jit": 0.05
+  },
+  "bones": {
+   "f": "bones",
+   "v": 0.8,
+   "jit": 0.08
+  },
+  "boneking": {
+   "f": "bones",
+   "v": 0.95,
+   "rate": 0.7,
+   "jit": 0.04
+  },
+  "stonegroan": {
+   "f": "stonegroan",
+   "v": 0.8,
+   "jit": 0.06
+  },
+  "deepking": {
+   "f": "stonegroan",
+   "v": 1,
+   "rate": 0.75,
+   "jit": 0.04
+  },
+  "flutter": {
+   "f": "flutter",
+   "v": 0.6,
+   "jit": 0.08
+  },
+  "yip": {
+   "f": "yip",
+   "v": 0.5,
+   "jit": 0.08
+  },
+  "bellow": {
+   "f": "bellow",
+   "v": 0.4,
+   "jit": 0.05
+  },
+  "dragon": {
+   "f": "dragon",
+   "v": 0.65,
+   "jit": 0.04
+  },
+  "dark": {
+   "f": "dark",
+   "v": 0.6,
+   "jit": 0.04
   }
  },
  "rules": {
