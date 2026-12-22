@@ -66,12 +66,12 @@ namespace Keepers.Game
             h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
             var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, i); Square(gem.rectTransform, 0.95f, 0.84f, 52);
             for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, p.transform, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.2f, 0.075f, 34); }
-            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.Bold(); h.name.rectTransform.Place(0.13f, 0.385f, 0.87f, 0.52f); h.name.resizeTextMinSize = 24;
-            h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.07f, 0.25f, 0.93f, 0.375f); h.act.resizeTextMinSize = 24;
+            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.Bold(); h.name.rectTransform.Place(0.13f, 0.385f, 0.87f, 0.53f); h.name.resizeTextMinSize = 24;
+            h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.1f, 0.225f, 0.9f, 0.335f); h.act.resizeTextMinSize = 24;
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
-            h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.185f, 40);
-            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.Bold(); h.info.rectTransform.Place(0.44f, 0.115f, 0.9f, 0.255f);
-            h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.12f, 0.9f, 0.255f);
+            h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.168f, 40);
+            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.Bold(); h.info.rectTransform.Place(0.44f, 0.11f, 0.9f, 0.225f);
+            h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.11f, 0.9f, 0.225f);
             h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, PillInk); h.pillText.Bold(); h.pillText.rectTransform.Place(0, 0, 1, 1);
             h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.87f, 0.3f, 1.02f);
             h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.Bold(); h.tag.rectTransform.Place(0, 0, 1, 1);

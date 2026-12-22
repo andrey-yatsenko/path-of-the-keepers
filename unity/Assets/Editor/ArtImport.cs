@@ -6,7 +6,7 @@ namespace Keepers.EditorTools
     public sealed class ArtImport : AssetPostprocessor
     {
         /// <summary>Увеличь, когда меняешь правила ниже: Unity заново импортирует все картинки.</summary>
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
 
         /// <summary>Края 9-slice для деталей UI-кита: слева, снизу, справа, сверху.</summary>
         static UnityEngine.Vector4 KitBorder(string n)
@@ -14,7 +14,7 @@ namespace Keepers.EditorTools
             if (n.StartsWith("btn_")) return new UnityEngine.Vector4(32, 30, 32, 30);
             switch (n)
             {
-                case "panel_parchment": return new UnityEngine.Vector4(84, 82, 84, 108);
+                case "panel_parchment": return new UnityEngine.Vector4(84, 82, 84, 124);
                 case "board": return new UnityEngine.Vector4(50, 50, 50, 50);
                 case "speech_bubble": return new UnityEngine.Vector4(56, 48, 24, 24);
                 default: return UnityEngine.Vector4.zero;

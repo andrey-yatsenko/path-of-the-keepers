@@ -176,7 +176,8 @@ namespace Keepers.Game
             }, () => { Give(spareShots, im); hit?.Invoke(); }, delay);
         }
 
-        public void Number(Vector2 at, string text, Color c, int size, float dur = 0.95f)
+        /// <summary>Всплывающая надпись; возвращает её, чтобы следующую такую же можно было поставить на её место.</summary>
+        public Text Number(Vector2 at, string text, Color c, int size, float dur = 0.95f)
         {
             var t = Take(spareNumbers);
             if (t == null)
@@ -192,6 +193,7 @@ namespace Keepers.Game
                 t.rectTransform.localScale = Vector3.one * (k < 0.22f ? Ease.Back(k / 0.22f) : 1);
                 t.color = Fade(c, Mathf.Clamp01((1 - k) * 3));
             }, () => Give(spareNumbers, t));
+            return t;
         }
 
         public void Claws(Vector2 at, float size)

@@ -54,8 +54,7 @@ namespace Keepers.Game
             if (h?.b is Battle old)
             {
                 run = old.run; b = old; t0 = h.Value.t0;
-                // Имена и подсказки уровня уже на новом языке: берём их из заново загруженных данных.
-                var fresh = Db.D.Track(run.track)[run.level]; b.L.name = fresh.name; b.L.teach = fresh.teach; if (b.L.phase2 != null) b.L.phase2 = fresh.phase2;
+                b.RefreshTexts();
                 ShowLevel(BoardView.Move.Instant);
             }
             mapAt = h?.mapAt;

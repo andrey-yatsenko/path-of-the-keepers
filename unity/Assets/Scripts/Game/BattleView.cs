@@ -183,12 +183,12 @@ namespace Keepers.Game
             {
                 // Спецруна задела отмеченную линию: удара не будет, босс оглушён.
                 broken = b.broken; board.Mark(null); sfx.Play("hitbig"); vfx.Shake(boardFrame, 14); vfx.Shock(vfx.At(foeFace), Gold, 420);
-                Banner(Loc.T("ui.big.broken"), Gold); Hud(); yield return new WaitForSeconds(0.35f);
+                Banner(Loc.T("ui.big.broken"), Gold, 1); Hud(); yield return new WaitForSeconds(0.35f);
             }
             if (b.propped > propped)
             {
                 // Спецруна подпёрла свод: обвала не будет.
-                propped = b.propped; board.Mark(null); sfx.Play("rockhit"); vfx.Shake(boardFrame, 8); Banner(Loc.T("ui.cave.held"), Gold);
+                propped = b.propped; board.Mark(null); sfx.Play("rockhit"); vfx.Shake(boardFrame, 8); Banner(Loc.T("ui.cave.held"), Gold, 1);
             }
             if (b.heal > 0) { vfx.Number(vfx.At(foeFace), "+" + Mathf.RoundToInt((float)b.heal), new Color(0.5f, 1, 0.5f), 60); sfx.Play("bubble"); shownHp += b.heal; Hud(); yield return new WaitForSeconds(0.25f); }
             if (b.bite > 0) yield return PartyHurt(b.bite, new Color(0.8f, 0.55f, 1), "magic"); // Тень кусает отряд
@@ -332,7 +332,7 @@ namespace Keepers.Game
 
             if (b.Shielded && GoalPieces(st) == 0 && n > 0) vfx.Shot(from / n, vfx.At(foeFace), Elem.Bright(System.Array.IndexOf(by, by.Max())), 36, ShotTime, ShieldHold, 0.06f);
             for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
-            if (st.cascade >= 2) Banner(Loc.T("ui.cascade", st.cascade), st.cascade >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);
+            if (st.cascade >= 2) CascadeBanner(st.cascade);
             if (st.pop.Count >= 9 || st.fx.Any(f => f.sp == "bomb" || f.sp == "star")) vfx.Shake(boardFrame, Mathf.Min(20, 7 + st.pop.Count * 0.5f), 0.3f);
             return wait;
         }
