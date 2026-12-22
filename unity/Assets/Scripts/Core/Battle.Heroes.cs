@@ -22,6 +22,7 @@ namespace Keepers.Core
 
         public string HeroBase(int hero)
         {
+            if (Guest(hero) != null) return HeroAct(hero);
             switch (hero)
             {
                 case Hero.Jeff: return Loc.T("hero.desc.jeff", JeffN(), JeffA());
@@ -36,7 +37,10 @@ namespace Keepers.Core
         }
 
         /// <summary>Что герой делает прямо сейчас, одной короткой фразой: для плашки при нажатии.</summary>
-        public string HeroAct(int hero) => Loc.T("hero.act." + hero, HeroPower(hero));
+        public string HeroAct(int hero) => Guest(hero) != null ? Loc.T("hero.act.guest") : Loc.T("hero.act." + hero, HeroPower(hero));
+
+        /// <summary>Что герой делает, одним словом для карточки.</summary>
+        public string HeroTag(int hero) => Loc.T("hero.tag." + (Guest(hero) != null ? "guest" : hero.ToString()));
 
         /// <summary>Сила умения одним числом: стрелы, удары щита, спецруны, лечение, ходы.</summary>
         public int HeroPower(int hero)
@@ -47,13 +51,13 @@ namespace Keepers.Core
                 case Hero.Nick: return NickShield();
                 case Hero.Sem: return SemN();
                 case Hero.Jessica: return HealAmt();
-                default: return StealN();
+                default: return Guest(hero) != null ? 1 : StealN();
             }
         }
 
         public ActionResult UseHero(int hero)
         {
-            if (status != "play" || !L.heroes || Wounded(hero) || charge[hero] < Need(hero)) return null;
+            if (status != "play" || !InParty(hero) || Wounded(hero) || charge[hero] < Need(hero)) return null;
             charge[hero] = 0;
             if (!heroesUsed.Contains(hero)) heroesUsed.Add(hero);
             var result = new ActionResult();
@@ -63,13 +67,14 @@ namespace Keepers.Core
                 case Hero.Nick: RaiseShield(result); break;
                 case Hero.Sem: Enchant(result); break;
                 case Hero.Jessica: HealParty(result); break;
+                case Hero.Charles when Guest(hero) != null: free = true; result.msgs.Add(Loc.T("msg.guest", NameOf(hero))); break;
                 case Hero.Charles: StealTime(result); break;
             }
             PhaseCheck(result.msgs);
             if (L.weak == hero && hero != Hero.Jeff && !Shielded)
             {
                 HitFoe(R.weakHeroHit); result.hits.Add(R.weakHeroHit);
-                result.msgs.Add(Loc.T("msg.weakhero", D.Heroes[hero].name, R.weakHeroHit));
+                result.msgs.Add(Loc.T("msg.weakhero", NameOf(hero), R.weakHeroHit));
             }
             CheckEnd();
             return result;
@@ -173,7 +178,15 @@ namespace Keepers.Core
         /* ----- Бустеры ----- */
         public bool CanBoost(string id)
         {
-            return D.Boosters.Any(x => x.id == id) && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0;
+            return D.Boosters.Any(x => x.id == id) && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0 && BoostOpen(id);
+        }
+
+        /// <summary>Бустер открыт: его герой уже в отряде или нужная глава пройдена.</summary>
+        public bool BoostOpen(string id)
+        {
+            var booster = D.Boosters.Find(x => x.id == id);
+            if (booster.hero is int hero) return inParty[hero] && Guest(hero) == null;
+            return booster.after == null || run.done.Contains(booster.after);
         }
 
         public ActionResult UseBooster(string id)
@@ -193,9 +206,9 @@ namespace Keepers.Core
                     Repeat(2, () => PlaceSpecial(rand.Pick(new[] { Sp.Row, Sp.Col, Sp.Bomb })));
                     return Loc.T("msg.torch");
                 case "banner":
-                    int least = Enumerable.Range(0, Hero.Count).OrderBy(i => Wounded(i)).ThenBy(i => (double)charge[i] / Need(i)).First();
+                    int least = Enumerable.Range(0, Hero.Count).Where(InParty).OrderBy(i => Wounded(i)).ThenBy(i => (double)charge[i] / Need(i)).First();
                     charge[least] = Need(least);
-                    return Loc.T("msg.banner", D.Heroes[least].name);
+                    return Loc.T("msg.banner", NameOf(least));
                 case "elixir": AddBonusMoves(ElixirMoves); return Loc.T("msg.elixir", ElixirMoves);
                 case "staff": Shuffle(); return Loc.T("msg.staff");
                 default: throw new ArgumentException("Неизвестный бустер: " + id);
@@ -258,7 +271,7 @@ namespace Keepers.Core
         {
             PlaceSpecial(rand.Pick(new[] { Sp.Row, Sp.Col }));
             int hero = L.weak ?? Hero.Jessica;
-            if (L.heroes) charge[hero] = Math.Max(charge[hero], JsMath.Ceil(Need(hero) * R.helpCharge));
+            if (InParty(hero)) charge[hero] = Math.Max(charge[hero], JsMath.Ceil(Need(hero) * R.helpCharge));
             party = Math.Max(party, Math.Min(maxP, R.helpHp));
             helped = true;
         }

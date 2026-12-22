@@ -90,7 +90,7 @@ namespace Keepers.Core
             for (int turn = 0; b.status == "play" && turn < TurnLimit; turn++)
             {
                 for (int hero = 0; hero < Hero.Count; hero++)
-                    if (b.charge[hero] >= b.Need(hero) && (hero != Hero.Jessica || HealNeeded(b, novice))) Act(b.UseHero(hero));
+                    if (b.InParty(hero) && b.charge[hero] >= b.Need(hero) && (hero != Hero.Jessica || HealNeeded(b, novice))) Act(b.UseHero(hero));
                 if (b.status != "play") break;
                 if (useRelic && b.relic >= 100 && (novice || b.run.whisper < 3 || b.foeHp > b.foeMax * 0.5)) Act(b.UseRelic());
                 if (b.status != "play") break;

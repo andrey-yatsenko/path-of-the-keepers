@@ -58,6 +58,7 @@ namespace Keepers.Core
             if (m == null) return New();
             if (m.skills == null || m.skills.Length != 5) m.skills = new int[5];
             if (m.v != Version) { m.v = Version; m.seen.Clear(); }
+            m.RefundSkills();
             if (m.boost == null) m.boost = new Dictionary<string, int>(D.StartBoosters);
             if (m.pending != null) { m.pending.r = "quit"; m.AddLog(m.pending); m.pending = null; }
             return m;
@@ -114,6 +115,26 @@ namespace Keepers.Core
                 passed[c.id] = Math.Max(Passed(c.id), n);
                 if (c.id == t) break;
             }
+            GiftSkills();
+        }
+
+        /* ---------- Отряд ---------- */
+        /// <summary>Герой уже в отряде: он был с начала или встреча с ним пройдена.</summary>
+        public bool HasHero(int hero) => !(Party.Join(hero) is JoinDef j) || (j.track != null && Passed(j.track) > j.level);
+        public IEnumerable<int> Heroes => Enumerable.Range(0, Hero.Count).Where(HasHero);
+        List<string> Finished() => D.Chapters.Where(c => Done(c.id)).Select(c => c.id).ToList();
+
+        /// <summary>Первый навык нового героя — подарок.</summary>
+        void GiftSkills()
+        {
+            foreach (int hero in Heroes) if (Party.Join(hero) != null) skills[hero] = Math.Max(1, skills[hero]);
+        }
+
+        /// <summary>Старые сохранения: за навыки героев, которых в отряде ещё нет, возвращаем медь.</summary>
+        void RefundSkills()
+        {
+            for (int hero = 0; hero < skills.Length; hero++)
+                while (skills[hero] > 0 && !HasHero(hero)) embers += D.SkillCost[--skills[hero]];
         }
 
         /* ---------- Начало боя ---------- */
@@ -121,12 +142,13 @@ namespace Keepers.Core
         {
             mode = "chapter"; track = t;
             var r = Battle.NewRun(Ups(), t, i);
+            r.heroes = Party.Heroes(j => HasHero(j.hero) || r.heroes.Contains(j.hero)); r.done = Finished();
             r.boost = boost;   // запас бустеров переходит между уровнями
             // Здоровье отряда переходит только на новый уровень; старые переигрываются с полным.
             if (i == Passed(t) && i > 0 && party.TryGetValue(t, out var hp)) r.partyHp = Math.Max(R.minStartHp, hp);
             return r;
         }
-        public Run StartRun() { mode = "run"; Add("runs"); return Battle.NewRun(Ups()); }
+        public Run StartRun() { mode = "run"; Add("runs"); var r = Battle.NewRun(Ups()); r.heroes = Party.Heroes(j => HasHero(j.hero) || r.heroes.Contains(j.hero)); r.done = Finished(); return r; }
 
         /// <summary>После двух поражений подряд доска чуть добрее. Игроку не говорим.</summary>
         public Battle NewBattle(Run r, Rng rand)
@@ -146,14 +168,14 @@ namespace Keepers.Core
         public void Bank(Battle b)
         {
             foreach (var k in new[] { "row", "falcon", "bomb", "star", "ice", "weak", "relic" }) Add(k, JsMath.Round(b.cnt[k]));
-            if (b.heroesUsed.Distinct().Count() == 5) Add("team");
+            if (b.L.heroes && Enumerable.Range(0, Hero.Count).Where(b.InParty).All(b.heroesUsed.Contains)) Add("team");
         }
 
         public WinInfo Win(Run r, Battle b, int seconds, bool skipped = false)
         {
             var w = new WinInfo { stars = StarsFor(b), finale = b.FinaleEmbers() };
             // Ходов на третью звезду хватило, помешали раны: скажем, сколько здоровья нужно.
-            if (w.stars == 2 && b.OwnMoves >= b.L.moves * R.starMoves[1]) w.needHp = b.WoundHeal(R.woundOrder[0]);
+            if (w.stars == 2 && b.OwnMoves >= b.L.moves * R.starMoves[1]) w.needHp = b.WoundHeal(b.WoundOrder[0]);
             w.embers = b.L.embers + w.finale;
             if (skipped) pending = null; else Log("win", r, b, seconds);   // пропущенный бой не портит статистику
             streak.Remove(FightKey(r)); Bank(b);
@@ -177,7 +199,7 @@ namespace Keepers.Core
             while (a.Count <= i) a.Add(0);
             a[i] = Math.Max(a[i], w.stars);
             Add(Key(t) + "won"); if (w.last) { Add(Key(t) + "boss"); if (t == D.Chapters[0].id && b.cnt["relic"] == 0) Add("pureBoss"); }
-            passed[t] = Math.Max(Passed(t), Math.Min(i + 1, n));
+            passed[t] = Math.Max(Passed(t), Math.Min(i + 1, n)); GiftSkills();
             if (!trophies.Contains(t) && Stars(t) == n * 3) { trophies.Add(t); w.bonus = Info(t).allStarsEmbers; embers += w.bonus; }
             return w;
         }
@@ -221,8 +243,8 @@ namespace Keepers.Core
             embers -= price; skills[hero]++; return true;
         }
 
-        /// <summary>Цена следующего навыка героя. null — все открыты.</summary>
-        public int? SkillPrice(int hero) => skills[hero] < D.HeroSkills[hero].Count ? D.SkillCost[skills[hero]] : (int?)null;
+        /// <summary>Цена следующего навыка героя. null — все открыты или героя нет в отряде.</summary>
+        public int? SkillPrice(int hero) => HasHero(hero) && skills[hero] < D.HeroSkills[hero].Count ? D.SkillCost[skills[hero]] : (int?)null;
 
         /// <summary>Герой, чей следующий навык дешевле всех: до него и копит игрок. null — открыты все навыки.</summary>
         public int? NextSkillHero()
