@@ -124,17 +124,32 @@ namespace Keepers.Game
         /// <summary>Картинка к карточке: сама спецруна или предмет, о котором речь.</summary>
         Action<RectTransform> TeachPic(JObject t)
         {
-            var o = t["obj"] as JObject; var obj = o?.Properties().FirstOrDefault()?.Name;
-            bool ice = (bool?)t["ice"] == true || b.L.goal == "ice";
-            string art = t["sp"] != null ? "Specials/" + t["sp"] : obj != null ? "Obj/" + obj : ice ? "Obj/ice2" : (bool?)t["web"] == true ? "Obj/web" : b.L.goal == "shadow" ? "Obj/shadow" : null;
+            var L = b.L; var obj = (t["obj"] as JObject)?.Properties().FirstOrDefault()?.Name; var sp = (string)t["sp"];
+            bool ice = (bool?)t["ice"] == true || L.goal == Goal.Ice, web = (bool?)t["web"] == true;
+            if ((bool?)t["heroes"] == true) return null; // у окна героев свой список с портретами
+            // Босс — его портрет; слабость — руна с ×2; первое окно — три руны в ряд; Реликвия — её камень.
+            if (L.boss) return r => { var f = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); };
+            if (sp == null && obj == null && !ice && !web && L.goal == null)
+            {
+                if (L.armor > 0) return r => { var im = Ui.Img("Armor", r, Gold); Art.Set(im, "Icons/shield", Ui.Circle, Gold); im.color = Gold; im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 150); };
+                if (L.weak is int w && run.level > 0) return r => { PicGem(r, w, 0.42f); PicMark(r, "×2"); };
+                if ((bool?)t["relic"] == true) return r => { var im = Ui.Kit("Relic", r, "relic_stone"); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); };
+                if (run.level == 0) return r => { for (int k = 0; k < 3; k++) PicGem(r, 3, 0.3f + 0.2f * k, 130); };
+                return null;
+            }
+            string art = sp != null ? "Specials/" + sp : obj != null ? "Obj/" + obj : ice ? "Obj/ice2" : web ? "Obj/web" : L.goal == Goal.Shadow ? "Obj/shadow" : null;
             if (art == null) return null;
-            bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || (string)t["sp"] == "star"; int gem = obj == "mine" ? 2 : ice ? 3 : (bool?)t["web"] == true ? 1 : 0;
+            bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || sp == "star"; int gem = obj == "mine" ? 2 : ice ? 3 : web ? 1 : 0;
             return r =>
             {
-                if (!alone) { var g = Ui.Img("Gem", r, Color.white); g.preserveAspect = true; Art.Gem(g, gem); Square(g.rectTransform, 0.5f, 0.5f, 160); }
+                if (!alone) PicGem(r, gem, 0.5f);
                 var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); im.preserveAspect = true; if (ice) im.color = new Color(1, 1, 1, 0.72f); Square(im.rectTransform, 0.5f, 0.5f, 165);
             };
         }
+
+        static void PicGem(RectTransform r, int c, float x, float size = 160) { var g = Ui.Img("Gem", r, Color.white); g.preserveAspect = true; Art.Gem(g, c); Square(g.rectTransform, x, 0.5f, size); }
+
+        static void PicMark(RectTransform r, string text) { var t = Ui.Label("Mark", r, text, 72, new Color(0.3f, 0.62f, 0.25f)); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0.52f, 0.1f, 0.8f, 0.9f); }
 
         /* ---------- Жизни ---------- */
         void NoLives(Action go)
