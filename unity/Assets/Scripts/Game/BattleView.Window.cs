@@ -106,7 +106,7 @@ namespace Keepers.Game
         void Row(Transform body, Item it)
         {
             var bg2 = Ui.Kit("Row", body, it.color == Green ? "btn_green" : it.color == Amber ? "btn_gold" : it.color != null ? "btn_red" : it.fn != null ? "btn_wood" : "btn_wood_dark"); bg2.pixelsPerUnitMultiplier = 0.85f; if (it.on) bg2.Frame(Gold);
-            var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(40, 46, 24, 24); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
+            var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(40, 46, 26, 32); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
             g.childControlWidth = g.childControlHeight = true; g.childForceExpandWidth = g.childForceExpandHeight = false;
             if (it.on) bg2.transform.Find("Frame").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             if (it.icon != null)
