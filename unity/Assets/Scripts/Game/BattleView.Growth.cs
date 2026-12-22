@@ -52,7 +52,7 @@ namespace Keepers.Game
         }
 
         /* ---------- Трофеи с боссов и парные приёмы ---------- */
-        static string TrophyIcon(BossTrophyDef trophy) => "Portraits/" + Db.D.Track(trophy.track).Last().art; // пока трофеи не нарисованы, их хозяева
+        static string TrophyIcon(BossTrophyDef trophy) => "Trophies/" + trophy.id;
 
         static string Sentence(string text) => char.ToUpper(text[0]) + text.Substring(1);
 

@@ -113,7 +113,7 @@ namespace Keepers.Game
             {
                 var slot = Sized(Ui.Rect("Icon", bg2.transform), 92, 92);
                 if (it.icon.StartsWith("Portraits/")) { var f = Portrait(slot, out var h); h.Place(0, 0, 1, 1); Art.Set(f, it.icon, Ui.Circle, Gold); }
-                else { var im = Ui.Img("I", slot, Color.white); im.rectTransform.Place(0.05f, 0.05f, 0.95f, 0.95f); im.preserveAspect = true; Art.Set(im, it.icon, Ui.Circle, Gold); if (White.Contains(it.icon)) im.color = Gold; }
+                else { var im = Ui.Img("I", slot, Color.white); im.rectTransform.Place(0.05f, 0.05f, 0.95f, 0.95f); im.preserveAspect = true; Art.Set(im, it.icon, Ui.Circle, Gold); }
             }
             var col = Column(bg2.transform, 4); var le = col.gameObject.AddComponent<LayoutElement>(); le.flexibleWidth = 1; le.minWidth = 100; le.preferredWidth = 100; le.minHeight = 70;
             col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
@@ -136,9 +136,6 @@ namespace Keepers.Game
             var bt = Clickable(bg2, () => { sfx.Play("click"); it.fn(); }); bt.interactable = !it.off;
             if (it.off) { var cg = bg2.gameObject.AddComponent<CanvasGroup>(); cg.alpha = 0.6f; }
         }
-
-        // Белые значки боя: в списках красим их в золото, цветные картинки не трогаем.
-        static readonly HashSet<string> White = new HashSet<string> { "Icons/gear", "Icons/hourglass", "Icons/sound", "Icons/plus", "Icons/back", "Icons/sun", "Icons/sword" };
 
         /* ---------- Всплывающие сообщения ---------- */
         RectTransform toastLayer; readonly Queue<string> toasts = new Queue<string>(); bool toasting;

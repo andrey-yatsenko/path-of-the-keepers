@@ -16,7 +16,7 @@ namespace Keepers.Game
 
         sealed class TileView
         {
-            public RectTransform rt, body; public Image gem, dim, sp, ice, root, mine, ghost, ash; public Text num;
+            public RectTransform rt, body; public Image gem, sp, ice, root, mine, ghost, ash; public Text num;
             public int id, cx, cy; public string key, kind;
             public float x, y, fx, fy, t, dur; public bool moving, fall, rock;
             public float land = 1, born = 1, pop = -1, bump = 1, delay, fuse;
@@ -292,7 +292,7 @@ namespace Keepers.Game
             var v = new TileView { id = id, rt = Ui.Rect("Tile", tilesRt) };
             v.body = Ui.Rect("Body", v.rt); v.body.Place(0.06f, 0.06f, 0.94f, 0.94f);
             Image Layer(string n, float pad) { var im = Ui.Img(n, v.body, Color.white); im.rectTransform.Place(pad, pad, 1 - pad, 1 - pad); im.preserveAspect = true; im.enabled = false; return im; }
-            v.gem = Layer("Gem", 0); v.dim = Layer("Dim", 0); v.sp = Layer("Special", -0.03f); v.mine = Layer("Mine", 0); v.root = Layer("Root", -0.08f); v.ash = Layer("Ash", -0.04f); v.ghost = Layer("Ghost", 0.02f); v.ice = Layer("Ice", -0.06f);
+            v.gem = Layer("Gem", 0); v.sp = Layer("Special", -0.03f); v.mine = Layer("Mine", 0); v.root = Layer("Root", -0.08f); v.ash = Layer("Ash", -0.04f); v.ghost = Layer("Ghost", 0.02f); v.ice = Layer("Ice", -0.06f);
             v.mine.rectTransform.Place(0.5f, 0.5f, 1.05f, 1.05f);
             v.num = Ui.Label("Num", v.body, "", 34, Color.white, TextAnchor.LowerRight); v.num.Bold(); v.num.rectTransform.Place(0.3f, -0.04f, 1, 0.42f); v.num.Shade();
             return v;
@@ -312,10 +312,11 @@ namespace Keepers.Game
             }
             else if (t.sp == "star") Art.Set(v.gem, "Specials/star", Ui.Star, new Color(1, 0.92f, 0.6f));
             else Art.Gem(v.gem, t.c);
-            Layer(v.dim, t.sp == "falcon", "Gems/gem_dim_any", Ui.Circle, new Color(0, 0, 0, 0.45f));
             Layer(v.sp, t.sp == "row" || t.sp == "col" || t.sp == "bomb" || t.sp == "falcon", "Specials/" + t.sp, Ui.Spark, new Color(1, 0.92f, 0.6f));
             // Стрела и Печать — золото поверх руны: руну чуть гасим, стрелу делаем крупнее, чтобы спецруну было видно сразу.
-            bool arrow = t.sp == "row" || t.sp == "col"; float big = arrow ? -0.14f : -0.03f; v.sp.rectTransform.Place(big, big, 1 - big, 1 - big);
+            bool arrow = t.sp == "row" || t.sp == "col", falcon = t.sp == "falcon"; float big = arrow || falcon ? -0.14f : -0.03f; v.sp.rectTransform.Place(big, big, 1 - big, 1 - big);
+            // Кольцо Сокола — рама: руна целиком видна внутри, поэтому она меньше.
+            float inset = falcon ? 0.1f : 0; v.gem.rectTransform.Place(inset, inset, 1 - inset, 1 - inset);
             if (obj == null && (arrow || t.sp == "bomb")) v.gem.color = new Color(0.68f, 0.68f, 0.68f);
             Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); // прозрачность нарисована в самих картинках: целый лёд с инеем, треснутый с дырами
             Layer(v.root, t.root > 0, "Obj/root", Ui.Shock, new Color(0.4f, 0.25f, 0.1f));

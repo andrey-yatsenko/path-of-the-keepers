@@ -105,25 +105,10 @@ namespace Keepers.Game
         }
 
         /* ---------- Карта пути ---------- */
-        /// <summary>Каменные круги на map_forest (доли картинки, y снизу): старт и 12 уровней. Источник — Bg/map_forest_nodes.json.</summary>
-        static readonly Vector2[] Stones =
-        {
-            new Vector2(0.325f, 0.107f), new Vector2(0.643f, 0.174f), new Vector2(0.833f, 0.274f), new Vector2(0.675f, 0.378f), new Vector2(0.410f, 0.430f), new Vector2(0.217f, 0.531f), new Vector2(0.429f, 0.603f),
-            new Vector2(0.807f, 0.690f), new Vector2(0.714f, 0.749f), new Vector2(0.548f, 0.768f), new Vector2(0.376f, 0.800f), new Vector2(0.455f, 0.842f), new Vector2(0.595f, 0.866f),
-        };
-        // Картинка шире экрана: края с деревьями уходят за кадр, а верхние круги расходятся на ширину пальца.
+        // Картинка шире экрана: края с деревьями уходят за кадр.
         const float MapW = 1400, MapH = MapW * 16 / 9, Fog = 560;
-        static Vector2 Stone(int k, float y0) => new Vector2(540 + (Stones[k].x - 0.525f) * MapW, y0 + Stones[k].y * MapH);
-        static float[] pathAt;   // длина тропы от первого уровня (круг 1) до круга k
-
-        /// <summary>Точка тропы на доле f её длины, от первого уровня до последнего.</summary>
-        static Vector2 AlongPath(float f, float y0)
-        {
-            if (pathAt == null) { pathAt = new float[Stones.Length]; for (int k = 2; k < Stones.Length; k++) pathAt[k] = pathAt[k - 1] + Vector2.Distance(Stone(k - 1, 0), Stone(k, 0)); }
-            float d = f * pathAt[Stones.Length - 1]; int lo = 1;
-            while (lo < Stones.Length - 2 && pathAt[lo + 1] < d) lo++;
-            return Vector2.Lerp(Stone(lo, y0), Stone(lo + 1, y0), (d - pathAt[lo]) / (pathAt[lo + 1] - pathAt[lo]));
-        }
+        /// <summary>Точка картинки карты (доли) на экране главы, чей низ на высоте y0. Тропа чуть правее середины картинки.</summary>
+        static Vector2 OnMap(Vector2 share, float y0) => new Vector2(540 + (share.x - 0.525f) * MapW, y0 + share.y * MapH);
         sealed class Node { public string t; public int i; public Vector2 p; public float size; public bool locked; public Level L; }
 
         /// <param name="go">Начать этот бой, когда отряд дойдёт до него (любое касание отменяет).</param>
@@ -138,19 +123,18 @@ namespace Keepers.Game
 
             // Главы снизу вверх; закрытую показываем одну, как заманку.
             var shown = Db.D.Chapters.Where(c => meta.ChapterOpen(c.id)).ToList(); if (shown.Count < Db.D.Chapters.Count) shown.Add(Db.D.Chapters[shown.Count]);
-            var nodes = new List<Node>(); float y = 0; var banners = new List<Action>();
+            var nodes = new List<Node>(); float y = 0; var home = Vector2.zero; var banners = new List<Action>();
             foreach (var ch in shown)
             {
                 bool locked = !meta.ChapterOpen(ch.id); float y0 = y; int count = Meta.Count(ch.id); y += MapH;
-                var tint = Ui.Hex(ch.map); // одна картинка на все главы, пока нет своих: они отличаются оттенком
+                var trail = new Trail(ch.trail, share => OnMap(share, y0)); if (y0 == 0) home = trail.Start;
                 for (int i = 0; i < count; i++)
                 {
-                    // 12 уровней стоят на кругах; при другом числе — через равные отрезки тропы, чтобы верхние, где круги тесно, не налезали друг на друга.
-                    var p = count == 12 ? Stone(i + 1, y0) : AlongPath((float)i / Mathf.Max(1, count - 1), y0); bool boss = Db.D.Track(ch.id)[i].boss == true;
+                    var p = trail.Level(i, count); bool boss = Db.D.Track(ch.id)[i].boss == true;
                     nodes.Add(new Node { t = ch.id, i = i, L = Db.D.Track(ch.id)[i], locked = locked, p = p, size = boss ? 150 : Mathf.Lerp(156, 116, ((p.y - y0) / MapH - 0.17f) / 0.55f) });
                 }
-                var zone = At(Ui.Img("Zone", col, Color.white), new Vector2(540 + (0.5f - 0.525f) * MapW, y0 + MapH / 2), new Vector2(MapW, MapH + 4)); Art.Set(zone, "Bg/map_forest", null, new Color(0.12f, 0.24f, 0.16f));
-                zone.color = locked ? tint * new Color(0.35f, 0.35f, 0.38f, 1) : tint;
+                var zone = At(Ui.Img("Zone", col, Color.white), OnMap(Vector2.one / 2, y0), new Vector2(MapW, MapH + 4)); Art.Set(zone, "Bg/map_" + ch.id, null, new Color(0.12f, 0.24f, 0.16f));
+                if (locked) zone.color *= new Color(0.35f, 0.35f, 0.38f, 1);
                 banners.Add(() =>
                 {
                     // Стык глав прячется в тумане под табличкой.
@@ -166,7 +150,6 @@ namespace Keepers.Game
             foreach (var f in banners) f();
 
             Vector2 Curve(Vector2 a, Vector2 z, float k) { float m = (a.y + z.y) / 2; var p1 = new Vector2(a.x, m); var p2 = new Vector2(z.x, m); float u = 1 - k; return u * u * u * a + 3 * u * u * k * p1 + 3 * u * k * k * p2 + k * k * k * z; }
-            var home = Stone(0, 0);
             var vil = At(Ui.Img("Village", col, Color.white), home + Vector2.up * 24, Vector2.one * 200); vil.preserveAspect = true; Art.Set(vil, "Map/village", Ui.Circle, Gold);
 
             var cur = meta.Current(); bool allDone = meta.Done(cur.t); Node here = null, from = null;

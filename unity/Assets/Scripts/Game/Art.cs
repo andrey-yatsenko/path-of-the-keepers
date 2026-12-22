@@ -12,7 +12,7 @@ namespace Keepers.Game
         /// <summary>Картинки UI-кита вместо первых заготовок: код по-прежнему просит по старому имени.</summary>
         static readonly Dictionary<string, string> KitName = new Dictionary<string, string>
         {
-            { "Gems/gem0", "Runes/rune_leaf" }, { "Gems/gem1", "Runes/rune_stone" }, { "Gems/gem2", "Runes/rune_flame" }, { "Gems/gem3", "Runes/rune_water" }, { "Gems/gem4", "Runes/rune_star" }, { "Gems/gem_dim_any", "Runes/rune_dim" },
+            { "Gems/gem0", "Runes/rune_leaf" }, { "Gems/gem1", "Runes/rune_stone" }, { "Gems/gem2", "Runes/rune_flame" }, { "Gems/gem3", "Runes/rune_water" }, { "Gems/gem4", "Runes/rune_star" },
             { "Specials/row", "Specials/arrow_row" }, { "Specials/col", "Specials/arrow_col" }, { "Specials/bomb", "Specials/seal" }, { "Specials/falcon", "Specials/falcon" }, { "Specials/star", "Specials/star" },
             { "Obj/ice1", "Obj/ice1" }, { "Obj/ice2", "Obj/ice2" }, { "Obj/shadow", "Obj/shadow" }, { "Obj/web", "Obj/web" }, { "Obj/rock", "Obj/rock2" }, { "Obj/rock1", "Obj/rock1" }, { "Obj/pot", "Obj/pot" }, { "Obj/pot1", "Obj/pot_cracked" },
             { "Obj/heart", "Obj/heart" }, { "Obj/heart1", "Obj/heart_crack3" }, { "Obj/heart2", "Obj/heart_crack1" }, { "Obj/bone", "Obj/bone" }, { "Obj/fly", "Obj/fly" }, { "Obj/root", "Obj/roots" }, { "Obj/mine", "Obj/mine" },
