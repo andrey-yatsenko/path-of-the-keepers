@@ -122,6 +122,7 @@ namespace Keepers.Core
             void HitRune(int color, bool arrow)
             {
                 if (!arrow) b.charge[color]++;
+                if (color == Rune.Star && !b.InParty(Hero.Charles)) AddRelic(R.relicPerStar);
                 double d = (arrow ? b.JeffA() : 1) * (color == Rune.Flame && b.Has("forge") ? 1.5 : 1) * b.Mult(color);
                 damage += d;
                 if (color == b.L.weak) weakDamage += d;
@@ -179,9 +180,12 @@ namespace Keepers.Core
 
             void ChargeRelic()
             {
-                if (b.RelicSpent()) return;
-                double gain = (number > 1 ? R.relicPerCascade : 0) + blast.specials.Count * R.relicPerSpecialMade + fired * R.relicPerSpecialFired;
-                b.relic = Math.Min(100, b.relic + gain * (b.Has("bond") ? 1.5 : 1));
+                AddRelic((number > 1 ? R.relicPerCascade : 0) + blast.specials.Count * R.relicPerSpecialMade + fired * R.relicPerSpecialFired);
+            }
+
+            void AddRelic(double gain)
+            {
+                if (!b.RelicSpent()) b.relic = Math.Min(RelicFull, b.relic + gain * (b.Has("bond") ? 1.5 : 1));
             }
 
             /* ----- Доска после удара ----- */

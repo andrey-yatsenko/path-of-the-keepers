@@ -51,7 +51,7 @@ namespace Keepers.Core
 
         static void SpendCopper(Meta meta)
         {
-            while (meta.BuySkill(Array.IndexOf(meta.skills, meta.skills.Min()))) { }
+            while (meta.NextSkillHero() is int hero && meta.BuySkill(hero)) { }
         }
 
         static void PlayLevel(Meta meta, string track, int level, StepResult result, long seed, bool novice, int maxTries)

@@ -57,12 +57,13 @@ namespace Keepers.Game
             RelicBar.Set((float)(b.relic / 100));
             relicText.text = b.RelicSpent() ? Loc.T("ui.relic.spent") : b.relic >= 100 ? Loc.T("ui.relic.ready") : Loc.T("ui.relic", (int)b.relic);
             // Без реликвии бустеры стоят по центру ряда, а не жмутся вправо.
-            float from = L.relic ? RelicW : 0, step = Mathf.Min(MaxStep, (1 - from) / Boosts.Count); int bi = 0;
-            from += (1 - from - Boosts.Count * step) / 2;
-            foreach (var x in Boosts.Values) { float x0 = from + bi++ * step; x.rt.Place(x0 + 0.003f, 0, x0 + step - 0.003f, 1); }
+            float from = L.relic ? RelicW : 0, step; int bi = 0, open = 0;
+            foreach (var kv in Boosts) { bool on = L.boosters && b.BoostOpen(kv.Key); kv.Value.button.gameObject.SetActive(on); if (on) open++; }
+            step = Mathf.Min(MaxStep, (1 - from) / Boosts.Count);
+            from += (1 - from - open * step) / 2;
+            foreach (var x in Boosts.Values) if (x.button.gameObject.activeSelf) { float x0 = from + bi++ * step; x.rt.Place(x0 + 0.003f, 0, x0 + step - 0.003f, 1); }
             foreach (var kv in Boosts)
             {
-                kv.Value.button.gameObject.SetActive(L.boosters);
                 int n = run.Boost(kv.Key); kv.Value.count.text = n > 0 ? n.ToString() : "+";
             }
         }

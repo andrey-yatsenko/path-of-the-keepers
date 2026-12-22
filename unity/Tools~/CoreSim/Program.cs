@@ -106,6 +106,8 @@ static class Program
         foreach (var row in rows.Skip(1).Where(r => r[0] != "_readme"))
         {
             if (!keys.Add(row[0])) problems.Add("дубль " + row[0]);
+            // Лишняя «;» в тексте без кавычек сдвигает столбцы: на русском появится обрывок английского.
+            if (row.Count != head.Count) problems.Add($"столбцов {row.Count} вместо {head.Count}: {row[0]}");
             if (row[1] == "") problems.Add("пусто en: " + row[0]);
             for (int c = 2; c < head.Count - 1 && c < row.Count; c++)
                 if (row[c] != "" && Placeholders(row[c]) != Placeholders(row[1])) problems.Add($"{{}} не совпадают: {row[0]} [{head[c]}]");

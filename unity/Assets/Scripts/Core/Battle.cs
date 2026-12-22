@@ -57,6 +57,9 @@ namespace Keepers.Core
         {
             this.run = run; this.up = up ?? new Upgrades(); this.rand = rand ?? Rng.FromTime();
             L = D.Track(run.track)[run.level];
+            guest = D.Guests.Find(g => g.track == run.track);
+            inParty = Enumerable.Range(0, Hero.Count).Select(h => run.heroes.Contains(h) || guest?.slot == h).ToArray();
+            CountWounds();
             maxP = R.partyHp + 10 * this.up.L("hp") + (Sk(Hero.Nick) >= 3 ? 20 : 0);
             party = Math.Max(1, Math.Min(maxP, run.partyHp ?? maxP));
             foeHp = foeMax = L.hp;
@@ -65,6 +68,30 @@ namespace Keepers.Core
             relic = L.relicStart;
             charge = Enumerable.Range(0, Hero.Count).Select(StartCharge).ToArray();
             Fill();
+        }
+
+        /* ----- Отряд ----- */
+        readonly bool[] inParty; readonly GuestDef guest; int[] woundOrder;
+        /// <summary>Герой, который пришёл посреди боя за последнее действие. Экран показывает встречу и сбрасывает.</summary>
+        public int? newcomer;
+
+        /// <summary>Герой или попутчик на этом месте есть и сражается.</summary>
+        public bool InParty(int hero) => L.heroes && inParty[hero];
+        /// <summary>Попутчик на этом месте. null — здесь свой герой или никого.</summary>
+        public GuestDef Guest(int hero) => guest != null && guest.slot == hero ? guest : null;
+        public string NameOf(int hero) => Guest(hero)?.name ?? D.Heroes[hero].name;
+        /// <summary>Кто выбывает от ран, по порядку: только те, кто в отряде.</summary>
+        public IReadOnlyList<int> WoundOrder => woundOrder;
+
+        void CountWounds() => woundOrder = R.woundOrder.Where(h => inParty[h]).ToArray();
+
+        /// <summary>Герой приходит посреди боя с полным зарядом.</summary>
+        void Welcome(int hero, List<string> msgs)
+        {
+            if (inParty[hero]) return;
+            inParty[hero] = true; newcomer = hero; charge[hero] = Need(hero);
+            CountWounds();
+            msgs.Add(Loc.T("msg.join", D.Heroes[hero].name));
         }
 
         int StartCharge(int hero) => JsMath.Ceil(Need(hero) * (Has("songs") ? 0.4 : hero == Hero.Sem && Sk(Hero.Sem) >= 3 ? 0.5 : 0));
@@ -77,8 +104,8 @@ namespace Keepers.Core
 
         /* ----- Сила героев с учётом навыков и Даров ----- */
         public bool Has(string boon) => run.boons.Contains(boon);
-        public int Sk(int hero) => up.sk != null && hero < up.sk.Length ? up.sk[hero] : 0;
-        public int Need(int hero) => JsMath.Round(D.Heroes[hero].need * (1 - 0.1 * up.L("train")));
+        public int Sk(int hero) => up.sk != null && hero < up.sk.Length && Guest(hero) == null ? up.sk[hero] : 0;
+        public int Need(int hero) => JsMath.Round((Guest(hero)?.need ?? D.Heroes[hero].need) * (1 - 0.1 * up.L("train")));
         public int JeffN() => (Has("aim") ? 5 : 3) + (Sk(Hero.Jeff) >= 1 ? 1 : 0) + (Sk(Hero.Jeff) >= 3 ? 1 : 0);
         public int JeffA() => Sk(Hero.Jeff) >= 2 ? 8 : 6;
         public int NickShield() => Sk(Hero.Nick) >= 2 ? 3 : 2;
@@ -151,22 +178,21 @@ namespace Keepers.Core
         /// <summary>hp — здоровье, которое сейчас показано на экране: герой выбывает в момент, когда удар долетел.</summary>
         public int WoundedN(int? hp = null)
         {
-            if (R.woundOrder == null) return 0;
             double lost = 1 - Math.Max(0, hp ?? party) / (double)maxP;
-            return Math.Min(R.woundOrder.Length, (int)Math.Floor(lost / WoundStep + Epsilon));
+            return Math.Min(woundOrder.Length, (int)Math.Floor(lost / WoundStep + Epsilon));
         }
 
-        public bool Wounded(int hero, int? hp = null) => L.heroes && R.woundOrder != null && Array.IndexOf(R.woundOrder, hero, 0, WoundedN(hp)) >= 0;
+        public bool Wounded(int hero, int? hp = null) => L.heroes && Array.IndexOf(woundOrder, hero, 0, WoundedN(hp)) >= 0;
 
         public bool AnyWounded => L.heroes && WoundedN() > 0;
 
         /// <summary>Здоровье, при котором герой вернётся в строй.</summary>
-        public int WoundHeal(int hero) => (int)Math.Floor(maxP * (1 - (Array.IndexOf(R.woundOrder, hero) + 1) * WoundStep) + Epsilon) + 1;
+        public int WoundHeal(int hero) => (int)Math.Floor(maxP * (1 - (Array.IndexOf(woundOrder, hero) + 1) * WoundStep) + Epsilon) + 1;
 
         /// <summary>Новый Поход или глава: стартовые бустеры, плюс Факелы от улучшения «pack».</summary>
         public static Run NewRun(Upgrades up = null, string track = null, int level = 0)
         {
-            var run = new Run { track = track, level = level, boost = new Dictionary<string, int>(D.StartBoosters) };
+            var run = new Run { track = track, level = level, boost = new Dictionary<string, int>(D.StartBoosters), heroes = Party.At(track, level), done = Party.ChaptersBefore(track) };
             run.boost["torch"] = run.Boost("torch") + (up?.L("pack") ?? 0);
             return run;
         }

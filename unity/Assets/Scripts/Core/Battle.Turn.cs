@@ -296,6 +296,7 @@ namespace Keepers.Core
             L = L.WithPhase(next);
             Repeat(next["freeze"] != null ? L.freeze : 0, () => Freeze(1));
             msgs.Add(L.msg);
+            if (L.join is int hero) Welcome(hero, msgs);
         }
     }
 }

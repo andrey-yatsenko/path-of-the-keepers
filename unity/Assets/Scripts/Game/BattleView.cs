@@ -119,7 +119,7 @@ namespace Keepers.Game
             var h = heroes[i]; var at = vfx.At(h.face); h.hint = false;
             vfx.Shock(at, Elem.Bright(i), 330); vfx.Burst(at, i, 14);
             vfx.Tween(h.card, 0.4f, t => h.card.localScale = Vector3.one * (1 + 0.14f * Mathf.Sin(t * Mathf.PI)));
-            Banner(Db.D.Heroes[i].name + "!", Elem.Bright(i));
+            Banner(b.NameOf(i) + "!", Elem.Bright(i));
             Say(act);
             PlayTurn(PlayResult(r, h.face, false, i, true));
         }
@@ -196,6 +196,7 @@ namespace Keepers.Game
             busy = false; Touch(); board.Mark(b.tele); Hud();
             if (b.status != "play") { busy = true; yield return Finish(); yield break; }
             if (!b.fresh) { meta.Track(run, b, Seconds); SaveMeta(); }
+            if (b.newcomer is int friend) { b.newcomer = null; Meet(friend); yield break; }
             if (WoundNews()) yield break;
             if (b.tele != null && !meta.seen.Contains(BigSeen)) { BigInfo(); yield break; }
             if (HeroHint()) yield break;
@@ -219,7 +220,7 @@ namespace Keepers.Game
             int who =
                 Ok(Hero.Jessica) && b.party < b.maxP * HurtShare ? Hero.Jessica :
                 Ok(Hero.Nick) && soon ? Hero.Nick :
-                Ok(Hero.Charles) && soon && !Ok(Hero.Nick) ? Hero.Charles :
+                Ok(Hero.Charles) && b.Guest(Hero.Charles) == null && soon && !Ok(Hero.Nick) ? Hero.Charles :
                 Ok(Hero.Sem) && b.tele != null && !SpecialHitsLine() ? Hero.Sem :
                 Ok(Hero.Jeff) && Blocked() ? Hero.Jeff : -1;
             if (who < 0) return false;
@@ -265,7 +266,7 @@ namespace Keepers.Game
             int n = b.WoundedN(), was = wounds; wounds = n;
             if (n < was) sfx.Play("ready");
             if (n <= was) return false;
-            int i = Db.R.woundOrder[n - 1]; Bark(i, Loc.T("ui.wound.bark")); Say(Loc.T("ui.wound.say", Db.D.Heroes[i].name, b.WoundHeal(i)));
+            int i = b.WoundOrder[n - 1]; Bark(i, Loc.T("ui.wound.bark")); Say(Loc.T("ui.wound.say", b.NameOf(i), b.WoundHeal(i)));
             if (!meta.seen.Contains("wound")) { meta.seen.Add("wound"); SaveMeta(); Toast(Loc.T("ui.wound.rule")); }
             return true;
         }
@@ -301,6 +302,8 @@ namespace Keepers.Game
                 if (b.L.heroes != false && orbs++ < 9)
                 {
                     var h = heroes[c];
+                    // Пока нет героя Звезды, её руны заряжают Реликвию.
+                    if (c == Rune.Star && !b.InParty(c) && b.L.relic) { vfx.Shot(at, vfx.At(relicIcon), Elem.Bright(c), 30, 0.42f, null, 0.05f + orbs * 0.02f, false); continue; }
                     vfx.Shot(at, vfx.At(h.face), Elem.Bright(c), 30, 0.42f, () => h.Pulse(), 0.05f + orbs * 0.02f, false);
                 }
             }

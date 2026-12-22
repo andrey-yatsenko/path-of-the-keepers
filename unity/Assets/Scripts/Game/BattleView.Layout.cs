@@ -57,7 +57,7 @@ namespace Keepers.Game
             if (copperText != null) { copperText.text = meta.embers.ToString(); goldText.text = meta.gems.ToString(); }
             partyBar.Set((float)shownParty / b.maxP);
             partyText.text = $"{Mathf.Max(0, shownParty)} / {b.maxP}";
-            for (int k = 0; k < woundMarks.Count; k++) { woundMarks[k].transform.parent.parent.gameObject.SetActive(L.heroes != false); bool out_ = b.WoundedN(shownParty) > k; woundMarks[k].color = out_ ? new Color(0.36f, 0.34f, 0.36f) : Color.white; woundRings[k].color = out_ ? new Color(0.55f, 0.16f, 0.12f) : Color.Lerp(Elem.Main(Db.R.woundOrder[k]), Color.white, 0.15f); }
+            WoundMarks();
             shieldText.text = b.shield > 0 ? Loc.T("ui.shield", b.shield) : "";
             heroRow.Refresh(b, shownParty, () => sfx.Play("ready"));
             // Пустой ряд не оставляет дыры: его место отдаём доске.
@@ -65,6 +65,20 @@ namespace Keepers.Game
             if (heroesOn != showHeroes || boostsOn != showBoosts) { showHeroes = heroesOn; showBoosts = boostsOn; Arrange(); }
             boostRow.Refresh(b, run);
             Buttons();
+        }
+
+        /// <summary>Портреты на полоске здоровья: только те, кто в отряде, в порядке, в котором они выбывают.</summary>
+        void WoundMarks()
+        {
+            int hurt = b.WoundedN(shownParty);
+            for (int k = 0; k < woundMarks.Count; k++)
+            {
+                bool on = b.L.heroes && k < b.WoundOrder.Count; woundMarks[k].transform.parent.parent.gameObject.SetActive(on); if (!on) continue;
+                int hero = b.WoundOrder[k]; bool down = hurt > k;
+                Art.Set(woundMarks[k], "Portraits/" + (b.Guest(hero)?.art ?? Db.D.Heroes[hero].art), Ui.Circle, Elem.Main(hero));
+                if (down) woundMarks[k].color = new Color(0.36f, 0.34f, 0.36f);
+                woundRings[k].color = down ? new Color(0.55f, 0.16f, 0.12f) : Color.Lerp(Elem.Main(hero), Color.white, 0.15f);
+            }
         }
 
         void Buttons()
@@ -179,8 +193,8 @@ namespace Keepers.Game
             // Портреты на полоске: где полоска кончилась левее портрета, тот герой ранен.
             for (int k = 0; k < Db.R.woundOrder.Length; k++)
             {
-                var f = Portrait(partyBar.root.transform, out var p); Square(p, 0.8f - 0.2f * k, 0.5f, 60); Art.Set(f, "Portraits/" + Db.D.Heroes[Db.R.woundOrder[k]].art, Ui.Circle, Elem.Main(Db.R.woundOrder[k])); woundMarks.Add(f);
-                var ring = Ui.Img("Ring", p, Color.Lerp(Elem.Main(Db.R.woundOrder[k]), Color.white, 0.15f), Ui.Ring); ring.rectTransform.Place(-0.04f, -0.04f, 1.04f, 1.04f); woundRings.Add(ring);
+                var f = Portrait(partyBar.root.transform, out var p); Square(p, 0.8f - 0.2f * k, 0.5f, 60); woundMarks.Add(f);
+                var ring = Ui.Img("Ring", p, Color.white, Ui.Ring); ring.rectTransform.Place(-0.04f, -0.04f, 1.04f, 1.04f); woundRings.Add(ring);
             }
             shieldText = Ui.Label("Shield", partyBar.root.transform, "", 28, Elem.Bright(3), TextAnchor.MiddleRight).Shade(); shieldText.rectTransform.Place(0.843f, 0, 0.98f, 1);
         }

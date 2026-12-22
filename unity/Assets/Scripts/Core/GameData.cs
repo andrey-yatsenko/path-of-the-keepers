@@ -20,6 +20,7 @@ namespace Keepers.Core
         public int[] UpgradeCost, SkillCost;
         public List<List<SkillDef>> HeroSkills;
         public Dictionary<string, List<Level>> Tracks = new Dictionary<string, List<Level>>();
+        public List<JoinDef> Joins; public List<GuestDef> Guests;
         public JObject Raw;
 
         public static GameData FromJson(string json)
@@ -32,6 +33,8 @@ namespace Keepers.Core
                 Rules = o["rules"].ToObject<Rules>(),
                 Heroes = o["heroes"].ToObject<List<HeroDef>>(),
                 Boosters = o["boosters"].ToObject<List<BoosterDef>>(),
+                Joins = o["joins"].ToObject<List<JoinDef>>(),
+                Guests = o["guests"].ToObject<List<GuestDef>>(),
                 StartBoosters = o["startBoosters"].ToObject<Dictionary<string, int>>(),
                 Boons = o["boons"].ToObject<List<BoonDef>>(),
                 Chapters = o["chapters"]?.ToObject<List<ChapterDef>>() ?? new List<ChapterDef>(),
@@ -57,6 +60,7 @@ namespace Keepers.Core
     {
         public int livesMax, lifeRefillMin, partyHp;
         public double cascadeBonus, relicPerCascade, relicPerSpecialMade, relicPerSpecialFired;
+        public double relicPerStar;                    // пока в отряде нет героя Звезды, её руны заряжают Реликвию
         public double weakMul, resistMul;
         public int weakHeroHit;
         public double noviceRandom;
@@ -76,7 +80,8 @@ namespace Keepers.Core
     public sealed class SpElem { public int leafCharge; public double fireMul; public int waterHeal, starTimer; }
 
     public sealed class HeroDef { public string id, art, name, role, desc, @short, icon; public int color, need; }
-    public sealed class BoosterDef { public string id, name, desc; }
+    /// <summary>Бустер открывается вместе с героем hero или после главы after; без них он есть сразу.</summary>
+    public sealed class BoosterDef { public string id, name, desc, after; public int? hero; }
     public sealed class BoonDef { public string id, name, desc; }
     public sealed class ChapterDef { public string id, title; public int bossStars, allStarsEmbers; }
 
@@ -111,7 +116,7 @@ namespace Keepers.Core
         public JObject teach;
         public JObject phase2;
         // Поля фазы босса (приходят из phase2).
-        public double at; public string msg;
+        public double at; public string msg; public int? join; // join — герой, который приходит посреди боя
 
         public Level Clone() => (Level)MemberwiseClone();
 

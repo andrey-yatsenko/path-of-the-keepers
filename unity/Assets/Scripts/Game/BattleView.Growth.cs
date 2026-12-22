@@ -44,15 +44,15 @@ namespace Keepers.Game
             return new Item { icon = "Kit/Currency/copper_pile", title = Loc.T("ui.offer.bar", Mathf.Min(meta.embers, price), price), desc = Loc.T("ui.offer.next", h.name, skill.name), progress = Mathf.Clamp01((float)meta.embers / price), fn = () => Skills(back) };
         }
 
-        /// <summary>Конец главы: пять героев, их навыки и следующий шаг, дальше — кнопка к новой главе.</summary>
+        /// <summary>Конец главы: герои отряда, их навыки и следующий шаг, дальше — кнопка к новой главе.</summary>
         void PartyGrown(string btn, Action go, bool keep = false)
         {
-            var items = Enumerable.Range(0, Hero.Count).Select(i => SkillItem(i, () => PartyGrown(btn, go, true), true)).ToList();
+            var items = meta.Heroes.Select(i => SkillItem(i, () => PartyGrown(btn, go, true), true)).ToList();
             Window(Loc.T("ui.party.title"), Loc.T("ui.party.text", meta.embers), items, btn, go, keep: keep);
         }
 
         /// <summary>Сколько навыков можно купить прямо сейчас (по одному на героя).</summary>
-        int Learnable() { int n = 0; for (int i = 0; i < Hero.Count; i++) if (meta.SkillPrice(i) is int p && meta.embers >= p) n++; return n; }
+        int Learnable() { int n = 0; foreach (int i in meta.Heroes) if (meta.SkillPrice(i) is int p && meta.embers >= p) n++; return n; }
 
         /// <summary>Золотой кружок с числом на углу кнопки героев, пока есть что выучить.</summary>
         void SkillBadge(Component button)
