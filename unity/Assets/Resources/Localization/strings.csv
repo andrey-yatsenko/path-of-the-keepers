@@ -30,6 +30,7 @@ msg.charles.w4;Charles steals a move from the foe and some of Jessica's power.;�
 msg.charles;Charles stole enemy moves: {0}. Next swap: any two runes.;Чарльз украл ходы врага: {0}. Следующий обмен: любые две руны.;Чарльз украв ходи ворога: {0}. Наступний обмін: будь-які дві руни.;
 msg.weakhero;{0} knows the foe's weakness: {1} extra damage.;{0} знает слабость врага: ещё {1} урона.;{0} знає слабкість ворога: ще {1} шкоди.;{0} = hero name
 msg.relic;The Relic flares: {0} damage, Shadow burned away. Shadow Whisper: {1}.;Реликвия вспыхивает: {0} урона, Тень выжжена. Шёпот Тени: {1}.;Реліквія спалахує: {0} шкоди, Тінь випалено. Шепіт Тіні: {1}.;
+msg.relic.goal;The Relic flares: Shadow burned away. Shadow Whisper: {0}.;Реликвия вспыхивает: Тень выжжена. Шёпот Тени: {0}.;Реліквія спалахує: Тінь випалено. Шепіт Тіні: {0}.;
 msg.relic.spent;The Relic fades until the next battle.;Реликвия угасает до следующего боя.;Реліквія згасає до наступного бою.;
 msg.torch;The Torch lights up the board: two special runes.;Факел освещает доску: две спецруны.;Факел освітлює дошку: дві спецруни.;
 msg.banner;The Banner is raised: {0} is ready.;Знамя поднято: {0} готов к бою.;Знамено піднято: {0} готовий до бою.;{0} = hero name
@@ -94,9 +95,11 @@ ui.goal.shadow;Goal: burn away all the Shadow;Цель: выжечь всю Те
 ui.weak;Weakness: {0} ×2;Слабость: {0} ×2;Слабкість: {0} ×2;{0} = coloured element name
 ui.resist;Resists: {0} ×½;Устойчив: {0} ×½;Стійкий: {0} ×½;
 ui.armor;Armour {0}: only the weakness gets through.;Броня {0}: пробивает только слабость.;Броня {0}: пробиває лише слабкість.;
-ui.big.tip;Hit the marked line with a special rune!;Задень линию спецруной: удар сорвётся!;Зачепи лінію спецруною: удар зірветься!;
+ui.big.tip;Hit the clawed line with a special rune!;Задень линию с когтями спецруной!;Зачепи лінію з кігтями спецруною!;
 ui.stun;Wide open: damage ×{0}, moves: {1};Открыт: урон ×{0}, ходов: {1};Відкритий: шкода ×{0}, ходів: {1};
 ui.big.broken;Strike stopped!;Замах сбит!;Замах збито!;
+ui.big.title;The boss winds up!;Босс замахнулся!;Бос замахнувся!;
+ui.big.text;The claw marks show where the boss will strike. Hit that line with a special rune in time and the strike fails. If you are late, the party takes heavy damage.;Следы когтей показывают, куда ударит босс. Успей задеть эту линию спецруной, и удар сорвётся. Не успеешь — отряду будет очень больно.;Сліди кігтів показують, куди вдарить бос. Встигни зачепити цю лінію спецруною, і удар зірветься. Не встигнеш — загону буде дуже боляче.;
 ui.goal.default;Defeat the foe with runes;Победи врага рунами;Переможи ворога рунами;
 ui.timer.none;doesn't strike;не бьёт;не б'є;
 ui.timer.now;Strikes after your move!;Ударит после хода!;Вдарить після ходу!;
@@ -191,6 +194,12 @@ ui.party.go;To chapter {0};В главу {0};До розділу {0};
 ui.party.look;Skills of all five heroes;Навыки всех пяти героев;Навички всіх п'яти героїв;
 ui.boosters;Boosters;Бустеры;Бустери;
 ui.boost.early;This booster works only before the first move.;Этот бустер работает только до первого хода.;Цей бустер працює лише до першого ходу.;
+ui.boost.use;Use;Применить;Застосувати;button in the booster window
+boost.tag.torch;Specials;Спецруны;Спецруни;what the booster does, one short word under its icon
+boost.tag.banner;Charge;Заряд;Заряд;
+boost.tag.elixir;'+5 moves;'+5 ходов;'+5 ходів;
+boost.tag.hammer;Smash;Разбить;Розбити;
+boost.tag.staff;Shuffle;Смешать;Змішати;
 ui.ach;Achievements;Достижения;Досягнення;
 ui.ach.count;Earned: {0} of {1};Получено: {0} из {1};Отримано: {0} із {1};
 ui.ach.next;Closest: <b>{0}</b> ({1}/{2});Ближайшее: <b>{0}</b> ({1}/{2});Найближче: <b>{0}</b> ({1}/{2});
@@ -235,8 +244,12 @@ ui.herohint.2;I'll enchant runes to break that strike!;Я зачарую рун�
 ui.herohint.3;We are hurt. Tap me, I'll heal us!;Мы ранены! Нажми, я вылечу отряд!;Ми поранені! Натисни, я вилікую загін!;hero hint bubble: Jessica
 ui.herohint.4;I can hold off that strike!;Я задержу этот удар!;Я затримаю цей удар!;hero hint bubble: Charles
 ui.foe.hero;{0} is strong against this foe;Против этого врага силён {0};Проти цього ворога сильний герой {0};
+ui.foe.shield;Under a shield;Под щитом;Під щитом;
+ui.foe.shield.text;Ordinary strikes do not hurt this foe. Complete the goal and the shield breaks.;Обычные удары его не ранят. Выполни цель, и щит разобьётся.;Звичайні удари його не ранять. Виконай мету, і щит розіб'ється.;
+ui.shield.broken;Shield broken!;Щит разбит!;Щит розбито!;
 ui.relic.name;Relic;Реликвия;Реліквія;
 ui.relic.info;{0} damage to the foe and burns away all Shadow. Once per battle.;Наносит врагу {0} урона и выжигает всю Тень. Один раз за бой.;Завдає ворогу {0} шкоди й випалює всю Тінь. Один раз за бій.;
+ui.relic.info.goal;Burns away all Shadow. Once per battle.;Выжигает всю Тень. Один раз за бой.;Випалює всю Тінь. Один раз за бій.;
 ui.relic.cost.level;Price: +1 Shadow Whisper until the end of this battle.;Цена: +1 Шёпот Тени до конца этого боя.;Ціна: +1 Шепіт Тіні до кінця цього бою.;
 ui.relic.cost.run;Price: +1 Shadow Whisper until the end of the Journey (now {0}): later battles get darker.;Цена: +1 Шёпот Тени до конца Похода (сейчас {0}): следующие бои станут мрачнее.;Ціна: +1 Шепіт Тіні до кінця Походу (зараз {0}): наступні бої стануть похмурішими.;
 ui.relic.info.spent;Already used in this battle.;В этом бою уже использована.;У цьому бою вже використана.;
@@ -256,7 +269,7 @@ ui.win.gate;"The boss needs {0} stars; you are {1} short. Replay levels with few
 ui.win.next;Next: level {0};Дальше: уровень {0};Далі: рівень {0};
 ui.win.new;new: {0};новое: {0};нове: {0};
 ui.win.replay;Replay for three stars;Переиграть за три звезды;Переграти за три зірки;
-ui.win.replay.text;Finish with at least {0} moves left;Закончи, сохранив ходов: {0} или больше;Заверши, зберігши ходів: {0} або більше;
+ui.win.replay.text;Finish with at least {0} moves left. Extra moves from boosters do not count;Закончи, сохранив ходов: {0} или больше. Ходы от бустеров не считаются;Заверши, зберігши ходів: {0} або більше. Ходи від бустерів не рахуються;
 ui.lose.near;So close!;Почти!;Майже!;
 ui.lose.hp;The foe has {0} of {1} health left;У врага осталось здоровья: {0} из {1};У ворога залишилося здоров'я: {0} із {1};
 ui.lose.map;Costs 1 life;Минус 1 жизнь;Мінус 1 життя;

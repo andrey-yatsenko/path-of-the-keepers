@@ -53,7 +53,7 @@ namespace Keepers.Game
                     var inp = c.gameObject.AddComponent<CellInput>(); inp.x = x; inp.y = y; inp.view = view;
                     web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
                     shade[y, x] = Ui.Img("Shadow", top, Color.white); Art.Set(shade[y, x], "Obj/shadow", Ui.Rounded, new Color(0.18f, 0.05f, 0.25f)); Put(shade[y, x].rectTransform, x, y, 0); shade[y, x].enabled = false;
-                    mark[y, x] = Ui.Img("Mark", top, new Color(1, 0.3f, 0.12f), Ui.Rounded); Put(mark[y, x].rectTransform, x, y, 3); mark[y, x].enabled = false;
+                    mark[y, x] = Ui.Img("Mark", top, new Color(0.85f, 0.08f, 0.05f), Ui.Claws); Put(mark[y, x].rectTransform, x, y, 3); mark[y, x].enabled = false;
                 }
             holes = Ui.Rect("Holes", top); holes.Place(0, 0, 1, 1);
             markFrame = Ui.Img("MarkFrame", top, new Color(1, 0.5f, 0.2f), Ui.Outline); markFrame.pixelsPerUnitMultiplier = 0.55f; markFrame.enabled = false;
@@ -276,7 +276,7 @@ namespace Keepers.Game
                 {
                     Approach(shade[y, x], shadeA[y, x] * (0.88f + 0.12f * Mathf.Sin(now * 1.7f + x * 1.3f + y * 2.1f)), dt);
                     Approach(web[y, x], webA[y, x], dt);
-                    if (mark[y, x].enabled) { var m = mark[y, x].color; m.a = 0.34f + 0.16f * Mathf.Sin(now * 6 - (x + y) * 0.7f); mark[y, x].color = m; }
+                    if (mark[y, x].enabled) { var m = mark[y, x].color; m.a = 0.75f + 0.25f * Mathf.Sin(now * 6 - (x + y) * 0.7f); mark[y, x].color = m; }
                 }
             if (markFrame.enabled) { var c = markFrame.color; c.a = 0.7f + 0.3f * Mathf.Sin(now * 6); markFrame.color = c; }
             if (cursor.enabled) { var c = cursor.color; c.a = 0.75f + 0.25f * Mathf.Sin(now * 8); cursor.color = c; }

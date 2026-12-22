@@ -47,6 +47,13 @@ namespace Keepers.Game
         public static Sprite Vignette => Once("vignette", 128, (x, y) => Mathf.Clamp01(Mathf.Pow(Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)), 5) * 0.7f + (x * x + y * y) * 0.15f));
         /// <summary>След когтя: тонкий, с острыми концами.</summary>
         public static Sprite Claw => Once("claw", 128, (x, y) => Edge(0.13f * (1 - x * x) - Mathf.Abs(y - 0.18f * (1 - x * x)), 64));
+        /// <summary>Три косых следа когтей: сюда ударит босс.</summary>
+        public static Sprite Claws => Once("claws", 128, (x, y) =>
+        {
+            float along = (x + y) * 0.7f, across = (x - y) * 0.7f, best = 0;
+            for (int k = -1; k <= 1; k++) best = Mathf.Max(best, Edge(0.1f * (1 - along * along / 0.72f) - Mathf.Abs(across - k * 0.36f), 64));
+            return best;
+        });
         public static Sprite FadeUp => Once("fadeup", 64, (x, y) => (1 - y) / 2);
 
         static float RoundBox(float x, float y, float r) // на квадрате 96 px, радиус в px

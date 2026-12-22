@@ -119,7 +119,7 @@ namespace Keepers.Game
 
         static string BoonName(string id) => Db.D.Boons.Find(x => x.id == id)?.name ?? id;
 
-        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {h.role}" }).ToList();
+        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {b.HeroAct(i)}" }).ToList();
 
         /// <summary>Картинка к карточке: сама спецруна или предмет, о котором речь.</summary>
         Action<RectTransform> TeachPic(JObject t)
@@ -288,22 +288,40 @@ namespace Keepers.Game
         void HeroInfo(int i)
         {
             var h = Db.D.Heroes[i]; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.Wounded(i) ? $"<color=#ff9a70><b>{Loc.T("ui.hero.wounded", b.WoundHeal(i))}</b></color>\n" : ""); s.Append(b.HeroDesc(i));
-            if (b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
+            if (!b.Shielded && b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (!b.Shielded && b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
             Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", Elem.Name(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
                 pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + h.art, Ui.Circle, Gold); });
         }
 
+        /// <summary>Первое нажатие на бустер объясняет, что он делает; дальше он срабатывает сразу.</summary>
+        void BoostInfo(string id)
+        {
+            var def = Db.D.Boosters.Find(x => x.id == id);
+            Window(def.name, def.desc + (def.pre ? "\n" + Loc.T("ui.boost.early") : ""), null, Loc.T("ui.boost.use"), () => { meta.seen.Add(BoostSeen + id); SaveMeta(); CloseModal(); UseBooster(id); }, tapOut: true, pic: r => { var im = Ui.Img("Boost", r, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + id, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 170); });
+            modalOut = CloseModal; // мимо окна — закрыть, а не потратить бустер
+        }
+
+        /// <summary>Первый большой замах босса: что значат следы когтей на доске.</summary>
+        void BigInfo()
+        {
+            meta.seen.Add(BigSeen); SaveMeta();
+            Window(Loc.T("ui.big.title"), Loc.T("ui.big.text"), null, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { PicGem(r, Rune.Star, 0.5f); var im = Ui.Img("Claws", r, new Color(0.85f, 0.08f, 0.05f), Ui.Claws); Square(im.rectTransform, 0.5f, 0.5f, 165); });
+        }
+
+        const string BoostSeen = "boost:", BigSeen = "big";
+
         void RelicInfo()
         {
-            var adv = b.RelicSpent() ? "ui.relic.info.spent" : b.foeHp <= Db.R.relicDamage ? "ui.relic.info.kill" : b.ShadowCount() >= 4 ? "ui.relic.info.shadow" : "ui.relic.info.wait";
-            Window(Loc.T("ui.relic.name"), Loc.T("ui.relic.info", Db.R.relicDamage) + "\n" + (run.track != null ? Loc.T("ui.relic.cost.level") : Loc.T("ui.relic.cost.run", run.whisper)), new List<Item> { new Item { icon = "Icons/sun", title = Loc.T("ui.relic", (int)b.relic), desc = Loc.T(adv), progress = (float)(b.relic / 100) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
+            var adv = b.RelicSpent() ? "ui.relic.info.spent" : !b.Shielded && b.foeHp <= Db.R.relicDamage ? "ui.relic.info.kill" : b.ShadowCount() >= 4 ? "ui.relic.info.shadow" : "ui.relic.info.wait";
+            Window(Loc.T("ui.relic.name"), (b.Shielded ? Loc.T("ui.relic.info.goal") : Loc.T("ui.relic.info", Db.R.relicDamage)) + "\n" + (run.track != null ? Loc.T("ui.relic.cost.level") : Loc.T("ui.relic.cost.run", run.whisper)), new List<Item> { new Item { icon = "Icons/sun", title = Loc.T("ui.relic", (int)b.relic), desc = Loc.T(adv), progress = (float)(b.relic / 100) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
         }
 
         void FoeInfo()
         {
             var L = b.L; var items = new List<Item>();
-            if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
-            if (L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", Elem.Name(rs)) });
+            if (b.Shielded) items.Add(new Item { icon = "Kit/shield", title = Loc.T("ui.foe.shield"), desc = Loc.T("ui.foe.shield.text") });
+            else if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
+            if (!b.Shielded && L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", Elem.Name(rs)) });
             if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc })); }
             Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal != null ? GoalText() : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); string rage = "Portraits/" + L.art + "_rage"; Art.Set(f, half && Art.Get(rage) != null ? rage : "Portraits/" + L.art, Ui.Circle, Gold); });
         }

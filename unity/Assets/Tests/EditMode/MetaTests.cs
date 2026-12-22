@@ -138,6 +138,15 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void BoughtMovesGiveNoStars()
+        {
+            var b = new Battle(m.StartLevel("chapter1", 0), null, new Rng(3)); int own = (int)System.Math.Ceiling(b.L.moves * Db.R.starMoves[0]) - 1;
+            b.moves = own; Assert.AreEqual(1, Meta.StarsFor(b));
+            b.status = "lose"; b.SecondWind();
+            Assert.Greater(b.moves, own); Assert.AreEqual(own, b.OwnMoves); Assert.AreEqual(1, Meta.StarsFor(b), "добавленные ходы звёзд не дают");
+        }
+
+        [Test]
         public void ShadowBitesParty()
         {
             var b = new Battle(m.StartLevel("chapter1", 6), null, new Rng(4)); int bites = 0;

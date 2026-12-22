@@ -123,6 +123,16 @@ namespace Keepers.Core
             return damage;
         }
 
+        /// <summary>Ходы сверх уровня: Эликсир, «+5 ходов», Второе дыхание. Для звёзд они не считаются.</summary>
+        public int bonusMoves { get; private set; }
+        public int OwnMoves => moves - bonusMoves;
+
+        void AddBonusMoves(int n)
+        {
+            moves += n;
+            bonusMoves += n;
+        }
+
         public bool Done() => GoalLeft() <= 0;
 
         public bool CheckEnd()

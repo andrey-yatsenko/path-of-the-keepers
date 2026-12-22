@@ -94,7 +94,7 @@ namespace Keepers.Core
         }
         public bool AnyProgress => Stat("levels") > 0 || passed.Values.Any(n => n > 0);
 
-        public static int StarsFor(Battle b) => b.moves >= b.L.moves * R.starMoves[1] ? 3 : b.moves >= b.L.moves * R.starMoves[0] ? 2 : 1;
+        public static int StarsFor(Battle b) => b.OwnMoves >= b.L.moves * R.starMoves[1] ? 3 : b.OwnMoves >= b.L.moves * R.starMoves[0] ? 2 : 1;
         public static string FightKey(Run r) => (r.track ?? "run") + ":" + r.level;
 
         /// <summary>ТЕСТ: отмечает всё до уровня i пройденным на три звезды.</summary>

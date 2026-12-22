@@ -13,6 +13,8 @@ namespace Keepers.Core
         /* ----- Умения героев ----- */
         public string HeroDesc(int hero)
         {
+            // Под щитом врага не ранить: обещать урон нельзя.
+            if (Shielded && (hero == Hero.Jeff || hero == Hero.Nick)) return HeroAct(hero);
             string text = HeroBase(hero);
             if (L.weak != hero || Shielded) return text;
             return text + ". " + (hero == Hero.Jeff ? Loc.T("hero.weak.jeff") : Loc.T("hero.weak.other", R.weakHeroHit));
@@ -160,7 +162,7 @@ namespace Keepers.Core
             run.whisper = Math.Min(WhisperMax, run.whisper + 1);
             shadow = new bool[H, W];
             HitFoe(R.relicDamage);
-            var result = new ActionResult { msgs = { Loc.T("msg.relic", R.relicDamage, run.whisper) }, hits = { R.relicDamage } };
+            var result = new ActionResult { msgs = { Shielded ? Loc.T("msg.relic.goal", run.whisper) : Loc.T("msg.relic", R.relicDamage, run.whisper) }, hits = { R.relicDamage } };
             if (RelicSpent()) result.msgs.Add(Loc.T("msg.relic.spent"));
             PhaseCheck(result.msgs);
             CheckEnd();
@@ -169,10 +171,13 @@ namespace Keepers.Core
         }
 
         /* ----- Бустеры ----- */
+        /// <summary>Бустер работает только до первого хода, а бой уже идёт.</summary>
+        public bool BoostLate(string id) => !fresh && D.Boosters.Any(x => x.id == id && x.pre);
+
         public bool CanBoost(string id)
         {
             var booster = D.Boosters.FirstOrDefault(x => x.id == id);
-            return booster != null && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0 && (!booster.pre || fresh);
+            return booster != null && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0 && !BoostLate(id);
         }
 
         public ActionResult UseBooster(string id)
@@ -195,7 +200,7 @@ namespace Keepers.Core
                     int least = Enumerable.Range(0, Hero.Count).OrderBy(i => (double)charge[i] / Need(i)).First();
                     charge[least] = Need(least);
                     return Loc.T("msg.banner", D.Heroes[least].name);
-                case "elixir": moves += ElixirMoves; return Loc.T("msg.elixir", ElixirMoves);
+                case "elixir": AddBonusMoves(ElixirMoves); return Loc.T("msg.elixir", ElixirMoves);
                 case "staff": Shuffle(); return Loc.T("msg.staff");
                 default: throw new ArgumentException("Неизвестный бустер: " + id);
             }
@@ -246,7 +251,8 @@ namespace Keepers.Core
 
         void Revive(int extraMoves, int hp)
         {
-            moves = Math.Max(0, moves) + extraMoves;
+            moves = Math.Max(0, moves);
+            AddBonusMoves(extraMoves);
             party = Math.Max(0, party); Heal(hp);
             status = "play"; reason = "";
         }
