@@ -40,6 +40,7 @@ namespace Keepers.Game
         static readonly string[] Icons = { "arrow", "shield", "spark", "heart", "hourglass" };
         static readonly Color HurtPill = new Color(0.5f, 0.16f, 0.12f), PillInk = new Color(0.13f, 0.09f, 0.02f);
 
+        const int SmallText = 36; // строки под лентой: крупнее они сольются
         const float MaxStep = 0.235f, Gap = 0.004f; // шире карточка растянула бы рисунок рамки
         int placed; // кто уже расставлен, по биту на героя
 
@@ -65,13 +66,13 @@ namespace Keepers.Game
             h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
             h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
             var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, i); Square(gem.rectTransform, 0.95f, 0.84f, 52);
-            for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, p.transform, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.2f, 0.075f, 34); }
-            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.Bold(); h.name.rectTransform.Place(0.19f, 0.385f, 0.81f, 0.53f); h.name.resizeTextMinSize = 22; // ровная часть ленты, без завитков
-            h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.14f, 0.22f, 0.86f, 0.315f); h.act.resizeTextMinSize = 22;
+            for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, p.transform, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.2f, 0.072f, 32); }
+            h.name = Ui.Label("Name", p.transform, "", 32, Ink); h.name.Bold(); h.name.rectTransform.Place(0.1f, 0.35f, 0.9f, 0.53f); h.name.resizeTextMinSize = 24; // ровная часть ленты, без завитков
+            h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.17f, 0.215f, 0.83f, 0.365f); h.act.resizeTextMinSize = 24; h.act.resizeTextMaxSize = SmallText;
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
-            h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.168f, 40);
-            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.Bold(); h.info.rectTransform.Place(0.44f, 0.11f, 0.9f, 0.225f);
-            h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.11f, 0.9f, 0.225f);
+            h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.19f, 42);
+            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.Bold(); h.info.rectTransform.Place(0.44f, 0.115f, 0.9f, 0.265f); h.info.resizeTextMaxSize = SmallText;
+            h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.125f, 0.9f, 0.245f);
             h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, PillInk); h.pillText.Bold(); h.pillText.resizeTextMinSize = 20; h.pillText.rectTransform.Place(0.05f, 0, 0.95f, 1);
             h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.87f, 0.3f, 1.02f);
             h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.Bold(); h.tag.rectTransform.Place(0, 0, 1, 1);
@@ -127,7 +128,8 @@ namespace Keepers.Game
             if (who == h.who) return;
             h.who = who;
             Art.Set(h.por, "Portraits/" + (guest?.art ?? Db.D.Heroes[i].art), Ui.Circle, Elem.Main(i));
-            h.name.text = b.NameOf(i); h.act.text = b.HeroTag(i);
+            string name = b.NameOf(i); h.name.text = name.Substring(name.LastIndexOf(' ') + 1); // «Старый Пёс» на ленте — просто «Пёс»: целиком вышло бы слишком мелко
+            h.act.text = b.HeroTag(i);
             foreach (var star in h.stars) star.gameObject.SetActive(guest == null);
         }
 

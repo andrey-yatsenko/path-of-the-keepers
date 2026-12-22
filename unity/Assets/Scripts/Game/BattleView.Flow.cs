@@ -95,7 +95,7 @@ namespace Keepers.Game
                 Window(Db.D.Track(t)[i].name, Loc.T("ui.gate", Meta.Info(t).bossStars, Meta.Count(t) - 1, meta.Stars(t, true)), null, Loc.T("ui.ok"), CloseModal, tapOut: true); return;
             }
             Abandon();
-            WithLife(() => Begin(meta.StartLevel(t, i)));
+            WithLife(() => PlayScene(t, meta.TakeIntro(t, i), () => Begin(meta.StartLevel(t, i))));
         }
 
         void StartRun() { Abandon(); WithLife(() => Begin(meta.StartRun())); }
@@ -372,14 +372,15 @@ namespace Keepers.Game
 
         void ShowWin()
         {
-            var r = run; var w = meta.Win(r, b, Seconds, skipped); skipped = false; SaveMeta(); Rewards(); SaveMeta(); sfx.Play("coin");
+            var r = run; var w = meta.Win(r, b, Seconds, skipped); skipped = false; SaveMeta(); sfx.Play("coin");
+            if (!w.last) Rewards(); // после босса — когда закончится сценка, чтобы плашки её не закрывали
             var s = new StringBuilder(Loc.T("ui.win.copper", w.embers)); if (w.finale > 0) s.Append(" " + Loc.T("ui.win.finale", w.finale));
             if (w.partyHp >= 0) s.Append("\n" + (w.camp > 0 ? Loc.T("ui.win.camp", w.partyHp, w.partyMax, w.camp) : Loc.T("ui.win.party", w.partyHp, w.partyMax)));
             if (w.bonus > 0) s.Append("\n" + Loc.T("ui.win.bonus", w.bonus));
             var items = new List<Item>();
             if (r.track == null)
             {
-                if (w.last) { Window(Loc.T("ui.run.won"), s + "\n" + Loc.T("ui.run.won.text", r.runEmbers), null, Loc.T("ui.shelter"), () => Shelter(), w.stars); return; }
+                if (w.last) { Rewards(); SaveMeta(); Window(Loc.T("ui.run.won"), s + "\n" + Loc.T("ui.run.won.text", r.runEmbers), null, Loc.T("ui.shelter"), () => Shelter(), w.stars); return; }
                 items.AddRange(Meta.BoonChoices(r, meta, Rng.FromTime()).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc, fn = () => { r.boons.Add(x.id); r.level++; Begin(r); } }));
                 Window(Loc.T("ui.win"), s + "\n<b>" + Loc.T("ui.run.pick") + "</b>", items, null, null, w.stars); return;
             }
@@ -390,7 +391,8 @@ namespace Keepers.Game
             if (gate) s.Append("\n" + Loc.T("ui.win.gate", Meta.Info(t).bossStars, gap));
             // Навык предлагается один раз; окно навыков возвращает сюда же, кнопка следующего уровня остаётся.
             int? offer = meta.TakeSkillOffer(); SaveMeta();
-            WinWindow(w, s.ToString(), t, i, next, gate, offer, false);
+            void Show() => WinWindow(w, s.ToString(), t, i, next, gate, offer, false);
+            if (w.last) PlayScene(t, meta.TakeOutro(t, b.RelicSpent()), () => { ClearScreen(); Rewards(); SaveMeta(); Show(); }); else Show();
         }
 
         /// <summary>Окно победы главы. Строится заново после окна навыков (again — без повторной анимации).</summary>

@@ -191,12 +191,11 @@ namespace Keepers.Core
             return Booster(id) != null && id != "breath" && status == "play" && L.boosters && run.Boost(id) > 0 && BoostOpen(id);
         }
 
-        /// <summary>Бустер открыт: его герой уже в отряде или нужная глава пройдена.</summary>
+        /// <summary>Бустеры открываются по одному: каждый со своего уровня главы.</summary>
         public bool BoostOpen(string id)
         {
             var booster = Booster(id);
-            if (booster.hero is int hero) return inParty[hero] && Guest(hero) == null;
-            return booster.after == null || run.done.Contains(booster.after);
+            return booster.track == null || run.done.Contains(booster.track) || (run.track == booster.track && run.level >= booster.level);
         }
 
         public ActionResult UseBooster(string id)
