@@ -1,5 +1,5 @@
-"""Свои звуки игры: синтез и банк FluidR3 (лицензия MIT). Запуск: python3 sounds.py → Assets/Resources/sfx/*.mp3"""
-import os, subprocess, tempfile
+"""Свои звуки игры: синтез и банк FluidR3 (лицензия MIT). Запуск: python3 sounds.py [имена] → Assets/Resources/sfx/*.mp3"""
+import os, subprocess, sys, tempfile
 import mido, numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
@@ -54,7 +54,13 @@ def grains(sec, count, lo, hi, length, k):
 def norm(x): return x / np.abs(x).max()
 
 
+def gusts(sec, wide, *peaks):
+    """Свист рассечённого воздуха: полосы шума вспыхивают по очереди (частота, когда)."""
+    return sum(norm(band(noise(sec), f, f * 1.8)) * np.exp(-((t(sec) - c) / wide) ** 2) for f, c in peaks)
+
+
 def save(name, x):
+    if sys.argv[1:] and name not in sys.argv[1:]: return
     end = int(.02 * RATE); x = norm(x); x[-end:] *= np.linspace(1, 0, end)
     with tempfile.TemporaryDirectory() as d:
         wavfile.write(d + '/a.wav', RATE, (x * 0.89 * 32767).astype(np.int16))
@@ -74,18 +80,10 @@ save('land', at(.22, (0, 1, notes(.2, (0, MARIMBA, 'D3', 90))), (0, .3, norm(ban
 # Появилась спецруна: перелив вверх.
 save('forge', at(1.1, (0, 1, notes(1.1, *((i * .055, HARP if i % 2 else CELESTA, n, 80 + i * 6) for i, n in enumerate(('D5', 'F5', 'A5', 'C6', 'D6', 'A6')))))))
 # Луч спецруны и тяжёлый удар: низ с обертонами, иначе динамик телефона его не сыграет.
-wind = sum(norm(band(noise(.6), f, f * 1.8)) * np.exp(-((t(.6) - c) / .09) ** 2) for f, c in ((500, .08), (1100, .15), (2300, .22), (4200, .3)))
-save('whoosh', wind)
+save('whoosh', gusts(.6, .09, (500, .08), (1100, .15), (2300, .22), (4200, .3)))
 save('boom', at(1.1, (0, 1, np.tanh(3 * sweep(1.0, 170, 42, .5) * fall(1.0, 5))), (0, .5, norm(band(noise(.25), 200, 2600)) * fall(.25, 22, .001)), (.05, .35, norm(grains(.9, 40, 400, 2600, .04, 80)))))
 # Рвутся когти босса: три быстрых росчерка.
 save('rip', at(.6, *((i * .07, 1, norm(band(noise(.3), 900 + 500 * i, 5200)) * fall(.3, 13, .02)) for i in range(3)), (0, .5, np.tanh(2 * sweep(.4, 140, 60)) * fall(.4, 9))))
-# Стрела Джефа. Полёт: щелчок тетивы и чистый звонкий свист, который проносится мимо. Попадание: «дзынь».
-flight = t(.34) / .34
-whistle = sum(g * np.sin(2 * np.pi * np.cumsum(k * (2350 + 900 * np.sin(np.pi * flight ** .8) - 350 * flight)) / RATE) for k, g in ((1, 1), (2, .28), (3, .1)))
-save('arrowfly', at(.42, (0, .7, np.tanh(2 * sweep(.09, 620, 300)) * fall(.09, 45, .001)), (.01, 1, whistle * np.sin(np.pi * flight ** .7) ** 1.4), (.01, .3, norm(band(noise(.34), 3500, 8500)) * np.sin(np.pi * flight) ** 2)))
-ting = sum(g * np.sin(2 * np.pi * f * t(.55)) * np.exp(-t(.55) * k) for f, g, k in ((1174.7, .5, 11), (2349.3, 1, 9), (3520, .45, 13), (5920, .3, 20), (7900, .18, 30)))
-save('arrowhit', at(.6, (0, 1, norm(ting)), (0, .5, norm(band(noise(.03), 1800, 7000)) * fall(.03, 130, .0005))))
-
 # Молот: свист замаха, тяжёлый удар с железным звоном и каменная крошка.
 save('smash', at(1.0, (0, .3, norm(band(noise(.09), 700, 3000)) * np.linspace(0, 1, int(.09 * RATE)) ** 2), (.09, 1, np.tanh(4 * sweep(.5, 190, 48, .4) * fall(.5, 9, .001))),
                  (.09, .7, norm(band(noise(.16), 300, 4500)) * fall(.16, 32, .0005)), (.09, .4, norm(sum(np.sin(2 * np.pi * f * t(.7)) * np.exp(-t(.7) * k) for f, k in ((523, 9), (1244, 12), (2093, 15), (3310, 22))))), (.13, .5, norm(grains(.8, 46, 500, 3800, .035, 90)))))
