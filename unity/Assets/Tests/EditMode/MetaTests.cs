@@ -127,20 +127,24 @@ namespace Keepers.Tests
         }
 
         [Test]
-        public void BoulderIsPushedInAnyDirectionAndDropsAtTheEdge()
+        public void BoulderMovesOnlyForAMatch()
         {
-            var b = new Battle(m.StartLevel("chapter2", 0), null, new Rng(5)); int moves = b.moves;
-            Cell Boulder() { for (int y = 0; y < b.H; y++) for (int i = 0; i < b.W; i++) if (b.Rock(new Cell(i, y))) return new Cell(i, y); return default; }
-            var at = Boulder(); var near = Battle.Dirs.Select(d => at.Step(d)).Where(c => b.CanSwap(at, c) == null).ToList();
-            Assert.IsNotEmpty(near); Assert.IsTrue(b.Swap(at, near[0]).ok); Assert.AreEqual(moves - 1, b.moves, "толчок тратит ход");
-            // Ставим камень над нижней клеткой и толкаем вниз: он выпадает без совпадения.
-            for (int tries = 0; tries < 50 && b.rocksGot == 0 && b.status == "play"; tries++)
+            int moved = 0, stayed = 0;
+            for (int seed = 1; seed <= 20; seed++)
             {
-                var c = Boulder(); var down = new Cell(c.x, c.y + 1); if (b.CanSwap(c, down) != null) break;
-                b.moves++; b.party = b.maxP; Assert.IsTrue(b.Swap(c, down).ok);
+                var b = new Battle(m.StartLevel("chapter2", 0), null, new Rng(seed)); b.free = seed % 2 == 0; // свободный обмен камню не помогает
+                var rocks = Enumerable.Range(0, b.W * b.H).Select(i => new Cell(i % b.W, i / b.W)).Where(b.Rock).ToList();
+                foreach (var at in rocks)
+                    foreach (var to in Battle.Dirs.Select(d => at.Step(d)).Where(c => b.CanSwap(at, c) == null).ToList())
+                    {
+                        if (b.moves != b.L.moves) break; // камень уже сдвинули, доска другая
+                        bool match = Bot.ScoreSwap(b, at, to) > 0; var r = b.Swap(at, to);
+                        Assert.AreEqual(match, r.ok); if (!r.ok) { Assert.AreEqual("nomatch", r.reason); Assert.IsTrue(b.Rock(at)); }
+                        if (match) moved++; else stayed++;
+                    }
+                Assert.AreEqual("far", new Battle(m.StartLevel("chapter2", 0), null, new Rng(seed)) { free = true }.CanSwap(rocks[0], new Cell(rocks[0].x, rocks[0].y - 2)));
             }
-            Assert.Greater(b.rocksGot, 0); Assert.AreEqual(b.L.rocks - b.rocksGot, b.Count("rock"));
-            b.free = true; Assert.AreEqual("far", b.CanSwap(Boulder(), new Cell(Boulder().x, Boulder().y + 2)));
+            Assert.Greater(moved, 0); Assert.Greater(stayed, 0);
         }
 
         [Test]

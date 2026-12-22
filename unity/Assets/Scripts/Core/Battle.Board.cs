@@ -210,12 +210,9 @@ namespace Keepers.Core
             while (n-- > 0 && PlaceObject(new Tile { rock = 1 }, 0, lastRow) != null) rocksOut++;
         }
 
-        List<Cell> RocksAtEdge() => CellsWhere((t, c) => t.rock > 0 && AtEdge(c));
-        public bool AtEdge(Cell c) => c.y == columns[c.x][columns[c.x].Length - 1];
-
         List<Cell> DropRocks()
         {
-            var dropped = RocksAtEdge();
+            var dropped = CellsWhere((t, c) => t.rock > 0 && c.y == columns[c.x][columns[c.x].Length - 1]);
             foreach (var c in dropped) board[c.y, c.x] = null;
             rocksGot += dropped.Count;
             return dropped;

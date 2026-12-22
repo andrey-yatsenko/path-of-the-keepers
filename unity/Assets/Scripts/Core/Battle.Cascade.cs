@@ -34,7 +34,7 @@ namespace Keepers.Core
         Blast FindBlast(List<Cell> prefer)
         {
             var runs = FindRuns();
-            if (runs.Count == 0) return RocksAtEdge().Count > 0 ? new Blast { cells = new List<Cell>() } : null; // камень дотолкали до края: он выпадает и без совпадения
+            if (runs.Count == 0) return null;
             var cells = runs.SelectMany(r => r.cells).ToList();
             return new Blast { cells = cells, matched = cells, specials = PlanSpecials(runs, prefer) };
         }
