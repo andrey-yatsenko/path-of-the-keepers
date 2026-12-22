@@ -9,8 +9,8 @@ namespace Keepers.Game
         static Font font;
         static readonly System.Collections.Generic.Dictionary<string, Sprite> made = new System.Collections.Generic.Dictionary<string, Sprite>();
 
-        /// <summary>Шрифт лежит в проекте: встроенный берёт кириллицу из системы, а в браузере её нет.</summary>
-        public static Font Font => font != null ? font : (font = Resources.Load<Font>("Fonts/LiberationSans"));
+        /// <summary>Шрифт лежит в проекте: встроенный берёт кириллицу из системы, а в браузере её нет. Редкие знаки (−, ↔, ↕) берутся из LiberationSans, это указано в настройках импорта.</summary>
+        public static Font Font => font != null ? font : (font = Resources.Load<Font>("Fonts/Philosopher-Regular"));
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 

@@ -1,0 +1,24 @@
+fileFormatVersion: 2
+guid: 74d38cc4dbd44151ac21efdd3f90df7d
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Philosopher
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 2a69199c9ca342b4bf107c7d1ab246a6, type: 3}
+  - {fileID: 12800000, guid: e4870be7f68814bf2aa8ce2923c83f98, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  subsetRecipes: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
