@@ -59,11 +59,6 @@ def gusts(sec, wide, *peaks):
     return sum(norm(band(noise(sec), f, f * 1.8)) * np.exp(-((t(sec) - c) / wide) ** 2) for f, c in peaks)
 
 
-def modes(sec, *parts):
-    """Затухающие призвуки тела: (частота, громкость, скорость затухания)."""
-    return norm(sum(g * np.sin(2 * np.pi * f * t(sec)) * np.exp(-t(sec) * k) for f, g, k in parts))
-
-
 def save(name, x):
     if sys.argv[1:] and name not in sys.argv[1:]: return
     end = int(.02 * RATE); x = norm(x); x[-end:] *= np.linspace(1, 0, end)
@@ -89,14 +84,6 @@ save('whoosh', gusts(.6, .09, (500, .08), (1100, .15), (2300, .22), (4200, .3)))
 save('boom', at(1.1, (0, 1, np.tanh(3 * sweep(1.0, 170, 42, .5) * fall(1.0, 5))), (0, .5, norm(band(noise(.25), 200, 2600)) * fall(.25, 22, .001)), (.05, .35, norm(grains(.9, 40, 400, 2600, .04, 80)))))
 # Рвутся когти босса: три быстрых росчерка.
 save('rip', at(.6, *((i * .07, 1, norm(band(noise(.3), 900 + 500 * i, 5200)) * fall(.3, 13, .02)) for i in range(3)), (0, .5, np.tanh(2 * sweep(.4, 140, 60)) * fall(.4, 9))))
-# Стрела Джефа. Полёт: тугая тетива «тунг» и шорох воздуха, который уносится вниз. Чистого тона наверху нет: он звучит мышиным писком.
-string = modes(.3, *((165 * n * (1 + .004 * n * n), 1 / n ** .7, 12 + 5 * n) for n in range(1, 9)))
-flight = gusts(.36, .055, (3400, .07), (2100, .12), (1200, .18), (700, .24)) * (1 + .35 * np.sin(2 * np.pi * 42 * t(.36)))
-save('arrowfly', at(.38, (0, .5, norm(band(noise(.02), 500, 3000)) * fall(.02, 200, .0005)), (0, .75, string), (.01, .9, norm(flight))))
-# Попадание: наконечник входит в дерево, древко мелко дрожит.
-shaft = modes(.4, (290, 1, 11), (610, .6, 15), (980, .3, 22)) * (.55 + .45 * np.sin(2 * np.pi * 34 * t(.4)))
-save('arrowhit', at(.42, (0, .8, norm(band(noise(.04), 400, 3800)) * fall(.04, 110, .0005)), (0, 1, modes(.15, (210, 1, 30), (470, .8, 38), (890, .5, 50), (1430, .3, 70))), (.02, .4, shaft)))
-
 # Молот: свист замаха, тяжёлый удар с железным звоном и каменная крошка.
 save('smash', at(1.0, (0, .3, norm(band(noise(.09), 700, 3000)) * np.linspace(0, 1, int(.09 * RATE)) ** 2), (.09, 1, np.tanh(4 * sweep(.5, 190, 48, .4) * fall(.5, 9, .001))),
                  (.09, .7, norm(band(noise(.16), 300, 4500)) * fall(.16, 32, .0005)), (.09, .4, norm(sum(np.sin(2 * np.pi * f * t(.7)) * np.exp(-t(.7) * k) for f, k in ((523, 9), (1244, 12), (2093, 15), (3310, 22))))), (.13, .5, norm(grains(.8, 46, 500, 3800, .035, 90)))))

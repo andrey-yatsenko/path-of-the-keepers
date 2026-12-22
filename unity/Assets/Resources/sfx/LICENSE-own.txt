@@ -1,3 +1,6 @@
-note, land, forge, whoosh, boom, rip, el_leaf, el_stone, el_flame, el_water, el_star, arrowfly, arrowhit
+note, land, forge, whoosh, boom, rip, el_leaf, el_stone, el_flame, el_water, el_star
 and all tracks in StreamingAssets/music are original works made for this game (Tools~/music).
 Instruments: FluidR3 GM soundfont by Frank Wen, MIT License.
+Sounds arrowfly and arrowhit are trimmed from real longbow recordings on Freesound, Creative Commons 0:
+arrowfly: "Arrow Loose and Flyby" (freesound.org/s/394180) and "Longbow Release 1" (freesound.org/s/394178) by saturdaysoundguy
+arrowhit: "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_02" (freesound.org/s/534945) by JoeDinesSound
