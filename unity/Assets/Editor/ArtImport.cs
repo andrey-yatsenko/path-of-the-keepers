@@ -6,7 +6,7 @@ namespace Keepers.EditorTools
     public sealed class ArtImport : AssetPostprocessor
     {
         /// <summary>Увеличь, когда меняешь правила ниже: Unity заново импортирует все картинки.</summary>
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
 
         /// <summary>Края 9-slice для деталей UI-кита: слева, снизу, справа, сверху.</summary>
         static UnityEngine.Vector4 KitBorder(string n)
@@ -19,6 +19,15 @@ namespace Keepers.EditorTools
                 case "speech_bubble": return new UnityEngine.Vector4(56, 48, 24, 24);
                 default: return UnityEngine.Vector4.zero;
             }
+        }
+
+        /// <summary>Чем меньше деталей видно в игре, тем сильнее сжатие: картинки — почти весь вес страницы.</summary>
+        TextureImporterFormat WebFormat(bool photo, bool hero)
+        {
+            if (assetPath.Contains("/Portraits/")) return TextureImporterFormat.ASTC_8x8;
+            if (!photo || hero) return TextureImporterFormat.ASTC_6x6;
+            if (assetPath.Contains("/Bg/chapter")) return TextureImporterFormat.ASTC_12x12; // фон боя притемнён и наполовину закрыт доской
+            return assetPath.Contains("/Bg/map_") ? TextureImporterFormat.ASTC_10x10 : TextureImporterFormat.ASTC_8x8;
         }
 
         void OnPreprocessTexture()
@@ -41,9 +50,8 @@ namespace Keepers.EditorTools
             bool photo = assetPath.EndsWith(".jpg"), hero = assetPath.Contains("/Heroes/");
             ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
-                name = "WebGL", overridden = true, maxTextureSize = hero ? 512 : assetPath.Contains("/Portraits/") ? 256 : 2048,
-                // Фон боя притемнён и наполовину закрыт доской, ему хватает самого сильного сжатия.
-                format = !photo || hero ? TextureImporterFormat.ASTC_6x6 : assetPath.Contains("/chapter") ? TextureImporterFormat.ASTC_12x12 : TextureImporterFormat.ASTC_8x8, compressionQuality = 100,
+                name = "WebGL", overridden = true, maxTextureSize = hero ? 512 : 2048,
+                format = WebFormat(photo, hero), compressionQuality = 100,
             });
         }
     }

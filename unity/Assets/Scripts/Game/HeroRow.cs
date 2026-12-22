@@ -69,7 +69,7 @@ namespace Keepers.Game
             h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.Bold(); h.name.rectTransform.Place(0.19f, 0.385f, 0.81f, 0.53f); h.name.resizeTextMinSize = 22; // ровная часть ленты, без завитков
             h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.14f, 0.22f, 0.86f, 0.315f); h.act.resizeTextMinSize = 22;
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
-            h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.168f, 40);
+            h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.168f, 40);
             h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.Bold(); h.info.rectTransform.Place(0.44f, 0.11f, 0.9f, 0.225f);
             h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.11f, 0.9f, 0.225f);
             h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, PillInk); h.pillText.Bold(); h.pillText.resizeTextMinSize = 20; h.pillText.rectTransform.Place(0.05f, 0, 0.95f, 1);

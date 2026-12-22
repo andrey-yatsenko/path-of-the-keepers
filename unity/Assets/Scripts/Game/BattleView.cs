@@ -38,7 +38,7 @@ namespace Keepers.Game
             half = low = false; hintTurn = -99; foreach (var h in heroes) h.hint = false;
             var L = b.L; PickTheme();
             var place = run.track != null ? Meta.Info(run.track) : Db.D.Chapters[run.level % Db.D.Chapters.Count];
-            if (Art.Set(bg, "Bg/" + (place.bg ?? place.id) + "_art", null, new Color(0.07f, 0.12f, 0.09f)) && place.tint != null) bg.color = Ui.Hex(place.tint); // у новых глав пока чужой фон с оттенком
+            Art.Set(bg, "Bg/" + place.id + "_art", null, new Color(0.07f, 0.12f, 0.09f));
             title.text = $"{run.level + 1}/{Meta.Count(run.track)}"; // глава видна на карте, здесь только номер уровня
             foe.Show(L);
             shownHp = b.foeHp; shownParty = b.party; shownLeft = GoalCount();

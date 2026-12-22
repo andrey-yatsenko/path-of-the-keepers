@@ -138,8 +138,8 @@ namespace Keepers.Game
         /// <summary>Стрела Джефа: летит остриём вперёд по дуге и попадает в клетку.</summary>
         public void Arrow(Vector2 a, Vector2 b, Color c, float size, float dur, Action hit, float delay)
         {
-            var sp = Art.Get("Kit/Icons/w_arrow");
-            var im = Temp("Arrow", sp ?? Ui.Shard, Color.Lerp(c, Color.white, 0.3f), a, Vector2.one * size, 0, spareArrows); im.enabled = false;
+            var sp = Art.Get("Fx/prop_arrow");
+            var im = Temp("Arrow", sp ?? Ui.Shard, Color.white, a, Vector2.one * size, 0, spareArrows); im.enabled = false;
             var glow = im.transform.childCount > 0 ? im.transform.GetChild(0).GetComponent<Image>() : Ui.Img("Glow", im.transform, Color.clear, Ui.Glow);
             glow.color = Fade(c, 0.8f); glow.rectTransform.Place(-0.2f, -0.2f, 1.2f, 1.2f); glow.transform.SetAsFirstSibling(); glow.enabled = false;
             var lift = Vector2.up * Mathf.Min(220, (b - a).magnitude * 0.25f); var last = a; float acc = 0;
@@ -147,7 +147,7 @@ namespace Keepers.Game
             {
                 im.enabled = glow.enabled = true;
                 var p = Vector2.Lerp(a, b, t) + lift * (4 * t * (1 - t));
-                var d = p - last; if (d.sqrMagnitude > 0.01f) im.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 45);
+                var d = p - last; if (d.sqrMagnitude > 0.01f) im.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90);
                 last = p; im.rectTransform.anchoredPosition = p;
                 acc += Time.deltaTime; if (acc > 0.025f) { acc = 0; bits.Emit(Bit.Streak, c, p, d * 2 + Any(0, 60), size * 0.16f, 0.3f); }
             }, () => { Give(spareArrows, im); hit?.Invoke(); }, delay);

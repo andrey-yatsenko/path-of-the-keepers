@@ -12,14 +12,13 @@ namespace Keepers.Game
         /// <summary>Картинки UI-кита вместо первых заготовок: код по-прежнему просит по старому имени.</summary>
         static readonly Dictionary<string, string> KitName = new Dictionary<string, string>
         {
-            { "Gems/gem0", "Runes/rune_leaf" }, { "Gems/gem1", "Runes/rune_stone" }, { "Gems/gem2", "Runes/rune_flame" }, { "Gems/gem3", "Runes/rune_water" }, { "Gems/gem4", "Runes/rune_star" }, { "Gems/gem_dim_any", "Runes/rune_dim" },
+            { "Gems/gem0", "Runes/rune_leaf" }, { "Gems/gem1", "Runes/rune_stone" }, { "Gems/gem2", "Runes/rune_flame" }, { "Gems/gem3", "Runes/rune_water" }, { "Gems/gem4", "Runes/rune_star" },
             { "Specials/row", "Specials/arrow_row" }, { "Specials/col", "Specials/arrow_col" }, { "Specials/bomb", "Specials/seal" }, { "Specials/falcon", "Specials/falcon" }, { "Specials/star", "Specials/star" },
             { "Obj/ice1", "Obj/ice1" }, { "Obj/ice2", "Obj/ice2" }, { "Obj/shadow", "Obj/shadow" }, { "Obj/web", "Obj/web" }, { "Obj/rock", "Obj/rock2" }, { "Obj/rock1", "Obj/rock1" }, { "Obj/pot", "Obj/pot" }, { "Obj/pot1", "Obj/pot_cracked" },
             { "Obj/heart", "Obj/heart" }, { "Obj/heart1", "Obj/heart_crack3" }, { "Obj/heart2", "Obj/heart_crack1" }, { "Obj/bone", "Obj/bone" }, { "Obj/fly", "Obj/fly" }, { "Obj/root", "Obj/roots" }, { "Obj/mine", "Obj/mine" },
             { "Obj/fog", "Obj/fog" }, { "Obj/dark", "Obj/dark" }, { "Obj/ghost", "Obj/ghost" }, { "Obj/rubble", "Obj/rubble" }, { "Obj/cinder", "Obj/cinder" }, { "Obj/ash", "Obj/ash" },
             { "Icons/copper", "Currency/copper" }, { "Icons/gold", "Currency/gold" }, { "Icons/life", "Currency/life" }, { "Icons/life_empty", "Currency/life_empty" },
             { "Icons/torch", "Icons/torch" }, { "Icons/banner", "Icons/banner" }, { "Icons/elixir", "Icons/elixir" }, { "Icons/hammer", "Icons/hammer" }, { "Icons/staff", "Icons/wind_staff" }, { "Icons/breath", "Icons/breath" }, { "Icons/moves5", "Icons/moves5" },
-            { "Icons/gear", "Icons/w_gear" }, { "Icons/arrow", "Icons/w_arrow" }, { "Icons/shield", "Icons/w_shield" }, { "Icons/spark", "Icons/w_spark" }, { "Icons/heart", "Icons/w_heart" }, { "Icons/hourglass", "Icons/w_hourglass" },
         };
 
         /// <summary>Значки Даров, Убежища и достижений: номер файла Kit/Badges.</summary>
@@ -33,8 +32,8 @@ namespace Keepers.Game
         public static Sprite Get(string path)
         {
             if (cache.TryGetValue(path, out var s) && s != null) return s;
-            // Новые портреты лежат в Heroes и Portraits2; у кого их ещё нет, остаётся прежний из Portraits.
-            if (path.StartsWith("Portraits/")) { string n = path.Substring(10); s = Resources.Load<Sprite>("Art/Heroes/" + n); if (s == null) s = Resources.Load<Sprite>("Art/Portraits2/" + n); }
+            // Герои — картины с фоном в Heroes, враги и спутники — в Portraits.
+            if (path.StartsWith("Portraits/")) s = Resources.Load<Sprite>("Art/Heroes/" + path.Substring(10));
             else if (KitName.TryGetValue(path, out var kit)) s = Resources.Load<Sprite>("Art/Kit/" + kit);
             if (s == null) s = Resources.Load<Sprite>("Art/" + path);
             if (s != null) cache[path] = s;

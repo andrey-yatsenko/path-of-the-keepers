@@ -133,7 +133,7 @@ namespace Keepers.Game
             if (L.boss) return r => { var f = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); };
             if (sp == null && obj == null && !ice && !web && L.goal == null)
             {
-                if (L.armor > 0) return r => { var im = Ui.Img("Armor", r, Gold); Art.Set(im, "Icons/shield", Ui.Circle, Gold); im.color = Gold; im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 150); };
+                if (L.armor > 0) return r => { var im = Ui.Img("Armor", r, Gold); Art.Set(im, "Icons/shield", Ui.Circle, Gold); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 150); };
                 if (L.weak is int w && run.level > 0) return r => { PicGem(r, w, 0.42f); PicMark(r, "×2"); };
                 if ((bool?)t["relic"] == true) return r => { var im = Ui.Kit("Relic", r, "relic_stone"); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); };
                 if (run.level == 0) return r => { for (int k = 0; k < 3; k++) PicGem(r, 3, 0.3f + 0.2f * k, 130); };
@@ -144,8 +144,8 @@ namespace Keepers.Game
             bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || sp == "star"; int gem = obj == "mine" ? 2 : ice ? 3 : web ? 1 : 0;
             return r =>
             {
-                if (!alone) PicGem(r, gem, 0.5f);
-                var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); im.preserveAspect = true; if (ice) im.color = new Color(1, 1, 1, 0.72f); Square(im.rectTransform, 0.5f, 0.5f, 165);
+                bool ring = sp == "falcon"; if (!alone) PicGem(r, gem, 0.5f, ring ? 118 : 160);
+                var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); im.preserveAspect = true; if (ice) im.color = new Color(1, 1, 1, 0.72f); Square(im.rectTransform, 0.5f, ring ? 0.57f : 0.5f, ring ? 190 : 165);
             };
         }
 

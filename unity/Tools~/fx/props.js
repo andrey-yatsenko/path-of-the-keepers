@@ -49,6 +49,14 @@ async function scene() {
       const curve = new T.CatmullRomCurve3(pts), geo = new T.TubeGeometry(curve, 260, .105, 24), p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) { const ring = Math.floor(i / 25) / 260, k = (.35 * (1 - ring) - .32 * ring) * .1 + .013 * Math.sin(ring * 90 + (i % 25) * .75); p.setXYZ(i, p.getX(i) + n.getX(i) * k, p.getY(i) + n.getY(i) * k, p.getZ(i) + n.getZ(i) * k); } geo.computeVertexNormals(); add(g, geo, wood);
       [-.62, -.46].forEach(y => add(g, new T.TorusGeometry(.14, .03, 12, 40), gold, -.02, y, 0, Math.PI / 2)); add(g, new T.IcosahedronGeometry(.17, 1), new T.MeshPhysicalMaterial({ color: '#8fe6ff', emissive: '#38b8ff', emissiveIntensity: 1.1, roughness: .1, clearcoat: 1, flatShading: true }), .36, .74, .06); g.rotation.set(0, -.2, 0);
     },
+    // Наконечник вверху: код поворачивает стрелу по полёту. Оперение зелёное, как руна Джефа.
+    arrow(g) {
+      add(g, new T.CylinderGeometry(.055, .055, 2.1, 24), wood, 0, -.1); const head = add(g, new T.ConeGeometry(.24, .62, 4), steel, 0, 1.18, 0, 0, Math.PI / 4); head.scale.z = .45;
+      [.86, -.42, -1.12].forEach(y => add(g, new T.TorusGeometry(.066, .03, 12, 32), gold, 0, y, 0, Math.PI / 2));
+      const vane = new T.Shape([[0, .3], [.2, .16], [.3, -.1], [.3, -.42], [.16, -.3], [0, -.34]].map(p => new T.Vector2(...p))), feather = mat(paint('#4f9a46', ['#2f6b2b', '#8fd070', '#3f8536'], true), .8, 0, 3);
+      for (let i = 0; i < 3; i++) add(g, new T.ExtrudeGeometry(vane, { depth: .025, bevelEnabled: false }), feather, 0, -.78, 0, 0, .35 + i * Math.PI * 2 / 3);
+      g.rotation.set(.1, -.3, 0);
+    },
   };
   window.shoot = name => {
     const s = new T.Scene(); s.environment = env; s.environmentIntensity = .75; const g = new T.Group(); make[name](g); s.add(g);
@@ -62,7 +70,7 @@ async function scene() {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); p.on('pageerror', e => console.log(String(e)));
   await p.route('**/*.js', async r => { const x = await r.fetch(), t = (await x.text()).replace(/from 'three'/g, "from '/three/build/three.module.js'"); r.fulfill({ response: x, body: t }); });
   await p.goto('http://localhost:8399/'); await p.evaluate(scene);
-  for (const name of ['hammer', 'torch', 'banner', 'elixir', 'staff']) {
+  for (const name of ['hammer', 'torch', 'banner', 'elixir', 'staff', 'arrow']) {
     // Тёмный контур в тон рунам и героям, затем вдвое меньше: края получаются мягкими.
     const url = await p.evaluate(async n => { const im = new Image(); im.src = window.shoot(n); await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); for (let i = 0; i < 24; i++) g.drawImage(im, Math.cos(i / 24 * 6.283) * 9, Math.sin(i / 24 * 6.283) * 9); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#23140c'; g.fillRect(0, 0, 1024, 1024); g.globalCompositeOperation = 'source-over'; g.drawImage(im, 0, 0); const o = document.createElement('canvas'); o.width = o.height = 512; const q = o.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, 512, 512); return o.toDataURL('image/png'); }, name);
     fs.writeFileSync(path.join(OUT, `prop_${name}.png`), Buffer.from(url.split(',')[1], 'base64'));
