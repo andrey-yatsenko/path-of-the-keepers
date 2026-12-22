@@ -16,7 +16,7 @@ namespace Keepers.Game
 
         sealed class TileView
         {
-            public RectTransform rt, body; public Image gem, dim, sp, ice, root, mine; public Text num;
+            public RectTransform rt, body; public Image gem, dim, sp, ice, root, mine, ghost, ash; public Text num;
             public int id, cx, cy; public string key, kind;
             public float x, y, fx, fy, t, dur; public bool moving, fall;
             public float land = 1, born = 1, pop = -1, bump = 1, delay;
@@ -29,7 +29,8 @@ namespace Keepers.Game
 
         int W, H;
         RectTransform rect, tilesRt;
-        Image[,] cell, shade, web, mark; RectTransform holes; float[,] shadeA, webA;
+        Image[,] cell, shade, web, veil, mark; RectTransform holes; float[,] shadeA, webA, veilA;
+        string junk = Kind.Bone; // чем выглядят обломки на этом уровне
         Image cursor, markFrame;
         readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
         readonly List<int> dead = new List<int>();
@@ -41,7 +42,7 @@ namespace Keepers.Game
         public void Build(int w, int h, BattleView view)
         {
             W = w; H = h; rect = (RectTransform)transform;
-            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; mark = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W];
+            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; veil = new Image[H, W]; mark = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W]; veilA = new float[H, W];
             var cells = Ui.Rect("Cells", rect); cells.Place(0, 0, 1, 1);
             tilesRt = Ui.Rect("Tiles", rect); tilesRt.Place(0, 0, 1, 1); tilesRt.gameObject.AddComponent<RectMask2D>();
             var top = Ui.Rect("Overlays", rect); top.Place(0, 0, 1, 1); top.gameObject.AddComponent<RectMask2D>();
@@ -53,6 +54,7 @@ namespace Keepers.Game
                     var inp = c.gameObject.AddComponent<CellInput>(); inp.x = x; inp.y = y; inp.view = view;
                     web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
                     shade[y, x] = Ui.Img("Shadow", top, Color.white); Art.Set(shade[y, x], "Obj/shadow", Ui.Rounded, new Color(0.18f, 0.05f, 0.25f)); Put(shade[y, x].rectTransform, x, y, 0); shade[y, x].enabled = false;
+                    veil[y, x] = Ui.Img("Veil", top, Color.white); Put(veil[y, x].rectTransform, x, y, 0); veil[y, x].enabled = false;
                     mark[y, x] = Ui.Img("Mark", top, new Color(0.85f, 0.08f, 0.05f), Ui.Claws); Put(mark[y, x].rectTransform, x, y, 3); mark[y, x].enabled = false;
                 }
             holes = Ui.Rect("Holes", top); holes.Place(0, 0, 1, 1);
@@ -69,6 +71,7 @@ namespace Keepers.Game
         public void Shape(Battle b)
         {
             for (int i = holes.childCount - 1; i >= 0; i--) Destroy(holes.GetChild(i).gameObject);
+            junk = b.L.junk; foreach (var v in veil) Art.Set(v, b.L.relight > 0 ? "Obj/dark" : "Obj/fog", Ui.Rounded, new Color(0.5f, 0.55f, 0.6f));
             bool Cell(int x, int y) => b.InGrid(x, y) && !b.IsHole(x, y);
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -101,10 +104,13 @@ namespace Keepers.Game
                 }
         }
 
-        /// <summary>Линия, по которой ударит босс. null — отметки нет.</summary>
-        public void Mark(List<Cell> line)
+        static readonly Color ClawInk = new Color(0.85f, 0.08f, 0.05f), StrikeFrame = new Color(1, 0.5f, 0.2f), CaveFrame = new Color(0.95f, 0.75f, 0.35f);
+
+        /// <summary>Линия, по которой ударит босс, или столбец, где трещит свод (cave). null — отметки нет.</summary>
+        public void Mark(List<Cell> line, bool cave = false)
         {
-            foreach (var m in mark) m.enabled = false;
+            foreach (var m in mark) { m.enabled = false; if (cave) Art.Set(m, "Obj/crack", Ui.Claws, ClawInk); else { m.sprite = Ui.Claws; m.color = ClawInk; } }
+            markFrame.color = cave ? CaveFrame : StrikeFrame;
             markFrame.enabled = line != null && line.Count > 0; if (!markFrame.enabled) return;
             int x0 = W, x1 = 0, y0 = H, y1 = 0;
             foreach (var c in line) { mark[c.y, c.x].enabled = true; x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); y0 = Mathf.Min(y0, c.y); y1 = Mathf.Max(y1, c.y); }
@@ -132,7 +138,7 @@ namespace Keepers.Game
         {
             foreach (var t in tiles.Values) Destroy(t.rt.gameObject);
             tiles.Clear(); Select(null); Hint(null, null);
-            Array.Clear(shadeA, 0, shadeA.Length); Array.Clear(webA, 0, webA.Length);
+            Array.Clear(shadeA, 0, shadeA.Length); Array.Clear(webA, 0, webA.Length); Array.Clear(veilA, 0, veilA.Length);
         }
 
         /// <summary>Приводит доску к снимку. Возвращает, сколько секунд займёт движение.</summary>
@@ -143,7 +149,7 @@ namespace Keepers.Game
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    shadeA[y, x] = s.shadow[y, x] ? 1 : 0; webA[y, x] = s.web[y, x] > 0 ? 1 : 0;
+                    shadeA[y, x] = s.shadow[y, x] ? 1 : 0; webA[y, x] = s.web[y, x] > 0 ? 1 : 0; veilA[y, x] = s.veil[y, x] ? 1 : 0;
                     var t = s.board[y, x]; if (t == null) continue;
                     seen.Add(t.id);
                     bool isNew = !tiles.TryGetValue(t.id, out var v);
@@ -153,7 +159,7 @@ namespace Keepers.Game
                         if (s.spawn.TryGetValue(t.id, out var from)) v.y = Mathf.Min(from, y);
                         else { v.y = s.made.TryGetValue(t.id, out var at) ? Mathf.Min(at, y) : y; if (mode != Move.Instant) { v.born = 0; if (t.sp != null) onMade?.Invoke(x, (int)v.y, t.c); } }
                     }
-                    string key = $"{t.c}:{t.sp}:{t.ice}:{t.rock}:{t.pot}:{t.heart}:{t.bone}:{t.mine}:{t.root}";
+                    string key = $"{t.c}:{t.sp}:{t.ice}:{t.rock}:{t.pot}:{t.heart}:{t.bone}:{t.mine}:{t.root}:{t.ghost}:{t.fade}";
                     if (v.key != key)
                     {
                         if (!isNew && mode != Move.Instant) { v.bump = 0; if (t.sp != null && v.kind != t.sp) onMade?.Invoke(x, y, t.c); }
@@ -208,17 +214,17 @@ namespace Keepers.Game
             var v = new TileView { id = id, rt = Ui.Rect("Tile", tilesRt) };
             v.body = Ui.Rect("Body", v.rt); v.body.Place(0.06f, 0.06f, 0.94f, 0.94f);
             Image Layer(string n, float pad) { var im = Ui.Img(n, v.body, Color.white); im.rectTransform.Place(pad, pad, 1 - pad, 1 - pad); im.preserveAspect = true; im.enabled = false; return im; }
-            v.gem = Layer("Gem", 0); v.dim = Layer("Dim", 0); v.sp = Layer("Special", -0.03f); v.mine = Layer("Mine", 0); v.root = Layer("Root", -0.08f); v.ice = Layer("Ice", -0.06f);
+            v.gem = Layer("Gem", 0); v.dim = Layer("Dim", 0); v.sp = Layer("Special", -0.03f); v.mine = Layer("Mine", 0); v.root = Layer("Root", -0.08f); v.ash = Layer("Ash", -0.04f); v.ghost = Layer("Ghost", 0.02f); v.ice = Layer("Ice", -0.06f);
             v.mine.rectTransform.Place(0.5f, 0.5f, 1.05f, 1.05f);
-            v.num = Ui.Label("Num", v.body, "", 34, Color.white, TextAnchor.LowerRight); v.num.fontStyle = FontStyle.Bold; v.num.rectTransform.Place(0.3f, -0.04f, 1, 0.42f); v.num.Shade();
+            v.num = Ui.Label("Num", v.body, "", 34, Color.white, TextAnchor.LowerRight); v.num.Bold(); v.num.rectTransform.Place(0.3f, -0.04f, 1, 0.42f); v.num.Shade();
             return v;
         }
 
         static void Layer(Image im, bool on, string path, Sprite fb, Color c) { im.enabled = on; if (on) Art.Set(im, path, fb, c); else im.sprite = null; }
 
-        static void Paint(TileView v, Tile t)
+        void Paint(TileView v, Tile t)
         {
-            v.gem.enabled = true; string obj = Battle.Obj(t); int n = 0;
+            v.gem.enabled = true; string obj = Battle.Obj(t); int n = 0; if (obj == Kind.Bone) obj = junk;
             if (obj != null)
             {
                 // Чем меньше осталось ударов, тем больше трещин.
@@ -236,8 +242,10 @@ namespace Keepers.Game
             Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); if (t.ice > 0 && v.ice.sprite != Ui.Rounded) v.ice.color = new Color(1, 1, 1, t.ice > 1 ? 0.72f : 0.55f); // руну под льдом должно быть видно
             Layer(v.root, t.root > 0, "Obj/root", Ui.Shock, new Color(0.4f, 0.25f, 0.1f));
             Layer(v.mine, t.mine > 0, "Obj/mine", Ui.Circle, new Color(0.1f, 0.1f, 0.1f));
-            if (t.mine > 0) n = t.mine;
-            v.num.text = n > 0 ? n.ToString() : ""; v.num.color = t.mine > 0 && t.mine <= 2 ? new Color(1, 0.45f, 0.3f) : Color.white;
+            Layer(v.ash, t.fade > 0, "Obj/ash", Ui.Rounded, new Color(0.3f, 0.26f, 0.24f, 0.7f));
+            Layer(v.ghost, t.ghost, "Obj/ghost", Ui.Circle, new Color(0.85f, 0.95f, 1, 0.8f));
+            if (t.mine > 0) n = t.mine; else if (t.fade > 0) n = t.fade;
+            v.num.text = n > 0 ? n.ToString() : ""; v.num.color = t.mine > 0 && t.mine <= 2 || t.fade == 1 ? new Color(1, 0.45f, 0.3f) : Color.white;
         }
 
         void Place(TileView v)
@@ -271,6 +279,7 @@ namespace Keepers.Game
                     bool first = a.x == v.cx && a.y == v.cy; int sx = (b.x - a.x) * (first ? 1 : -1), sy = (b.y - a.y) * (first ? 1 : -1);
                     off += new Vector2(sx, -sy) * Mathf.Abs(w); s *= 1 + Mathf.Abs(w) * 0.9f;
                 }
+                if (v.ghost.enabled) v.ghost.rectTransform.anchoredPosition = new Vector2(0, 0.05f * CellSize * Mathf.Sin(now * 2.6f + v.id));
                 if (v.sp.enabled) v.sp.rectTransform.localScale = Vector3.one * (1 + 0.04f * Mathf.Sin(now * 3.5f + v.id));
                 v.body.localScale = s; v.body.anchoredPosition = off * CellSize;
             }
@@ -279,6 +288,7 @@ namespace Keepers.Game
                 {
                     Approach(shade[y, x], shadeA[y, x] * (0.88f + 0.12f * Mathf.Sin(now * 1.7f + x * 1.3f + y * 2.1f)), dt);
                     Approach(web[y, x], webA[y, x], dt);
+                    Approach(veil[y, x], veilA[y, x], dt);
                     if (mark[y, x].enabled) { var m = mark[y, x].color; m.a = 0.75f + 0.25f * Mathf.Sin(now * 6 - (x + y) * 0.7f); mark[y, x].color = m; }
                 }
             if (markFrame.enabled) { var c = markFrame.color; c.a = 0.7f + 0.3f * Mathf.Sin(now * 6); markFrame.color = c; }

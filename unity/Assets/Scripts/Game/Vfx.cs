@@ -181,7 +181,7 @@ namespace Keepers.Game
             var t = Take(spareNumbers);
             if (t == null)
             {
-                t = Ui.Label("Num", layer, text, size, c); t.fontStyle = FontStyle.Bold; t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+                t = Ui.Label("Num", layer, text, size, c); t.Bold(); t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
                 var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.08f, 0.04f, 0.02f, 0.9f); o.effectDistance = new Vector2(3, -3);
             }
             t.text = text; t.fontSize = Ui.Big(size); t.color = c;

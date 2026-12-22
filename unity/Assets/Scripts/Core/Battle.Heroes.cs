@@ -17,7 +17,7 @@ namespace Keepers.Core
             if (Shielded && (hero == Hero.Jeff || hero == Hero.Nick)) return HeroAct(hero);
             string text = HeroBase(hero);
             if (L.weak != hero || Shielded) return text;
-            return text + ". " + (hero == Hero.Jeff ? Loc.T("hero.weak.jeff") : Loc.T("hero.weak.other", R.weakHeroHit));
+            return text + ". " + (hero == Hero.Jeff ? Loc.T("hero.weak.jeff") : Loc.T("hero.weak.other", WeakHit));
         }
 
         public string HeroBase(int hero)
@@ -37,10 +37,10 @@ namespace Keepers.Core
         }
 
         /// <summary>Что герой делает прямо сейчас, одной короткой фразой: для плашки при нажатии.</summary>
-        public string HeroAct(int hero) => Guest(hero) != null ? Loc.T("hero.act.guest") : Loc.T("hero.act." + hero, HeroPower(hero));
+        public string HeroAct(int hero) => Guest(hero) != null ? Loc.T("hero.act.guest." + Guest(hero).act, Guest(hero).n) : Loc.T("hero.act." + hero, HeroPower(hero));
 
         /// <summary>Что герой делает, одним словом для карточки.</summary>
-        public string HeroTag(int hero) => Loc.T("hero.tag." + (Guest(hero) != null ? "guest" : hero.ToString()));
+        public string HeroTag(int hero) => Loc.T("hero.tag." + (Guest(hero) is GuestDef g ? "guest." + g.act : hero.ToString()));
 
         /// <summary>Сила умения одним числом: стрелы, удары щита, спецруны, лечение, ходы.</summary>
         public int HeroPower(int hero)
@@ -51,7 +51,7 @@ namespace Keepers.Core
                 case Hero.Nick: return NickShield();
                 case Hero.Sem: return SemN();
                 case Hero.Jessica: return HealAmt();
-                default: return Guest(hero) != null ? 1 : StealN();
+                default: return Guest(hero)?.n ?? StealN();
             }
         }
 
@@ -67,15 +67,18 @@ namespace Keepers.Core
                 case Hero.Nick: RaiseShield(result); break;
                 case Hero.Sem: Enchant(result); break;
                 case Hero.Jessica: HealParty(result); break;
-                case Hero.Charles when Guest(hero) != null: free = true; result.msgs.Add(Loc.T("msg.guest", NameOf(hero))); break;
+                case Hero.Charles when Guest(hero) != null: AskGuest(result); break;
                 case Hero.Charles: StealTime(result); break;
             }
             PhaseCheck(result.msgs);
             if (L.weak == hero && hero != Hero.Jeff && !Shielded)
             {
-                HitFoe(R.weakHeroHit); result.hits.Add(R.weakHeroHit);
-                result.msgs.Add(Loc.T("msg.weakhero", NameOf(hero), R.weakHeroHit));
+                HitFoe(WeakHit); result.hits.Add(WeakHit);
+                result.msgs.Add(Loc.T("msg.weakhero", NameOf(hero), WeakHit));
             }
+            LightAll();
+            if (!Done()) TryPair(hero, result);
+            lastHero = reflected = hero;
             CheckEnd();
             return result;
         }
@@ -85,6 +88,11 @@ namespace Keepers.Core
         {
             var targets = JeffTargets(JeffN());
             result.msgs.Add(Loc.T("msg.jeff", targets.Count));
+            HitTargets(targets, result);
+        }
+
+        void HitTargets(List<Cell> targets, ActionResult result)
+        {
             if (targets.Count == 0) return;
             fx = targets.Select(c => new Fx { sp = Sp.Jeff, x = c.x, y = c.y, c = Rune.Leaf }).ToList();
             result.steps.AddRange(Resolve(new Blast { cells = targets, arrows = targets }, result.msgs));
@@ -97,7 +105,7 @@ namespace Keepers.Core
             {
                 ServesGoal,
                 (t, c) => Dangerous(t),
-                (t, c) => t.ice > 0 || t.root > 0 || t.bone > 0 || web[c.y, c.x] > 0,
+                (t, c) => t.ice > 0 || t.root > 0 || t.bone > 0 || web[c.y, c.x] > 0 || Veiled(c),
                 (t, c) => Dark(c),
                 (t, c) => PlainLit(t, c) && t.c == Rune.Leaf,
                 PlainLit,

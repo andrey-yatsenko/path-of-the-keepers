@@ -57,15 +57,16 @@ namespace Keepers.Core
         {
             this.run = run; this.up = up ?? new Upgrades(); this.rand = rand ?? Rng.FromTime();
             L = D.Track(run.track)[run.level];
+            trophy = D.BossTrophies.Find(t => t.id == this.up.trophy);
             guest = D.Guests.Find(g => g.track == run.track);
             inParty = Enumerable.Range(0, Hero.Count).Select(h => run.heroes.Contains(h) || guest?.slot == h).ToArray();
             CountWounds();
-            maxP = R.partyHp + 10 * this.up.L("hp") + (Sk(Hero.Nick) >= 3 ? 20 : 0);
+            maxP = R.partyHp + 10 * this.up.L("hp") + (Sk(Hero.Nick) >= 3 ? 20 : 0) + TrophyN("silk");
             party = Math.Max(1, Math.Min(maxP, run.partyHp ?? maxP));
             foeHp = foeMax = L.hp;
             timer = L.every;
-            moves = L.moves + this.up.L("moves") + (Has("hands") ? 3 : 0);
-            relic = L.relicStart;
+            moves = L.moves + this.up.L("moves") + (Has("hands") ? 3 : 0) + TrophyN("pick");
+            relic = Math.Min(RelicFull, L.relicStart + TrophyN("staff"));
             charge = Enumerable.Range(0, Hero.Count).Select(StartCharge).ToArray();
             Fill();
         }
@@ -94,7 +95,15 @@ namespace Keepers.Core
             msgs.Add(Loc.T("msg.join", D.Heroes[hero].name));
         }
 
-        int StartCharge(int hero) => JsMath.Ceil(Need(hero) * (Has("songs") ? 0.4 : hero == Hero.Sem && Sk(Hero.Sem) >= 3 ? 0.5 : 0));
+        int StartCharge(int hero)
+        {
+            double share = Has("songs") ? 0.4 : hero == Hero.Sem && Sk(Hero.Sem) >= 3 ? 0.5 : 0;
+            return JsMath.Ceil(Need(hero) * Math.Max(share, TrophyN("lantern") / 100.0));
+        }
+
+        /// <summary>Трофей, который отряд взял с собой.</summary>
+        readonly BossTrophyDef trophy;
+        int TrophyN(string id) => trophy?.id == id ? trophy.n : 0;
 
         void Tally(string counter, double n = 1)
         {
@@ -112,7 +121,9 @@ namespace Keepers.Core
         /// <summary>Контрудар Ника, когда щит держит удар.</summary>
         public int CounterDmg() => JsMath.Round((Sk(Hero.Nick) >= 1 ? 30 : R.nickCounter) * Mult(Rune.Stone));
         public int SemN() => R.semSpecials + Math.Min(2, Sk(Hero.Sem));
-        public int HealAmt() => Sk(Hero.Jessica) >= 1 ? 40 : 30;
+        public int HealAmt() => (Sk(Hero.Jessica) >= 1 ? 40 : 30) + TrophyN("moonleaf");
+        /// <summary>Сколько умение героя добавляет по слабости врага.</summary>
+        public int WeakHit => R.weakHeroHit + TrophyN("fang");
         /// <summary>Сколько клеток Тени снимает Джессика. На уровне «выжечь Тень» навык не решает всё одним нажатием.</summary>
         public int BurnN() => Sk(Hero.Jessica) < 3 ? 4 : L.goal == Goal.Shadow ? 6 : W * H;
         /// <summary>На сколько ходов Чарльз задерживает врага. Шёпот Тени мешает ему по-разному.</summary>
@@ -135,6 +146,8 @@ namespace Keepers.Core
                 case Goal.Rocks: return L.rocks - rocksGot;
                 case Goal.Ice: return IceCount();
                 case Goal.Shadow: return ShadowCount();
+                case Goal.Ghosts: return L.ghosts - ghostsGot;
+                case Goal.Collect: return Math.Max(0, L.collectN - collected);
                 default: return Math.Max(0, foeHp);
             }
         }

@@ -12,7 +12,7 @@ namespace Keepers.Game
     sealed class HeroCard
     {
         public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, act, info, pillText, tag; public Image icon, tagBg;
-        public Image por, panel; public string who; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
+        public Image por, panel; public string who; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint, pair; // pair — вместе с уже сработавшим умением выйдет парный приём
         /// <summary>Звёзды открытых навыков своей строкой внизу карточки, чтобы не закрывали имя; skill — сколько их горит сейчас.</summary>
         public readonly Image[] stars = new Image[SkillStars]; public int skill = -1;
         public const int SkillStars = 3;
@@ -24,11 +24,11 @@ namespace Keepers.Game
             shown = Mathf.MoveTowards(shown, charge, dt * 1.6f); ring.fillAmount = shown;
             ring.color = Color.Lerp(color, hurt ? new Color(0.2f, 0.18f, 0.18f) : Color.white, hurt ? 0.7f : 0.15f);
             pulse = Mathf.Min(1, pulse + dt / 0.25f);
-            hint &= ready;
-            float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * (hint ? 9 : 5)) : 0;
+            hint &= ready; bool call = hint || pair;
+            float beat = ready ? 0.5f + 0.5f * Mathf.Sin(now * (call ? 9 : 5)) : 0;
             // Подсказка: карточка мигает заметно сильнее обычной готовности.
-            ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + (hint ? 0.12f : 0.03f) * beat);
-            glow.color = Vfx.Fade(hint ? Color.Lerp(color, Color.white, 0.35f) : color, hint ? 0.55f + 0.45f * beat : ready ? 0.45f + 0.35f * beat : 0.35f * (1 - pulse));
+            ((RectTransform)face.transform.parent).localScale = Vector3.one * (1 + 0.1f * Mathf.Sin(pulse * Mathf.PI) + (call ? 0.12f : 0.03f) * beat);
+            glow.color = Vfx.Fade(call ? Color.Lerp(color, Color.white, 0.35f) : color, call ? 0.55f + 0.45f * beat : ready ? 0.45f + 0.35f * beat : 0.35f * (1 - pulse));
             frame.color = new Color(1, 1, 1, ready ? 0.8f + 0.2f * beat : 0); info.color = Ink;
             pill.rectTransform.localScale = Vector3.one * (1 + 0.05f * beat);
         }
@@ -66,15 +66,15 @@ namespace Keepers.Game
             h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
             var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, i); Square(gem.rectTransform, 0.95f, 0.84f, 52);
             for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, p.transform, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.2f, 0.075f, 34); }
-            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.08f, 0.385f, 0.92f, 0.52f); h.name.resizeTextMinSize = 24;
+            h.name = Ui.Label("Name", p.transform, "", 28, Ink); h.name.Bold(); h.name.rectTransform.Place(0.13f, 0.385f, 0.87f, 0.52f); h.name.resizeTextMinSize = 24;
             h.act = Ui.Label("Act", p.transform, "", 26, Ink); h.act.rectTransform.Place(0.07f, 0.25f, 0.93f, 0.375f); h.act.resizeTextMinSize = 24;
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
             h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.185f, 40);
-            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.fontStyle = FontStyle.Bold; h.info.rectTransform.Place(0.44f, 0.115f, 0.96f, 0.255f);
+            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.Bold(); h.info.rectTransform.Place(0.44f, 0.115f, 0.9f, 0.255f);
             h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.12f, 0.9f, 0.255f);
-            h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, PillInk); h.pillText.fontStyle = FontStyle.Bold; h.pillText.rectTransform.Place(0, 0, 1, 1);
+            h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, PillInk); h.pillText.Bold(); h.pillText.rectTransform.Place(0, 0, 1, 1);
             h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.87f, 0.3f, 1.02f);
-            h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.fontStyle = FontStyle.Bold; h.tag.rectTransform.Place(0, 0, 1, 1);
+            h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.Bold(); h.tag.rectTransform.Place(0, 0, 1, 1);
             return h;
         }
 
@@ -88,6 +88,7 @@ namespace Keepers.Game
                 bool here = Shows(b, i); h.card.gameObject.SetActive(here); if (!here) { h.ready = false; continue; }
                 bool hurt = b.Wounded(i, shownParty), was = h.ready; h.ready = !hurt && b.charge[i] >= need && b.status == "play";
                 if (h.ready && !was) ready();
+                h.pair = h.ready && b.PairWith(i) != null;
                 h.charge = Mathf.Clamp01((float)b.charge[i] / need);
                 Identity(b, i, h);
                 bool number = !h.ready && !hurt;
@@ -131,7 +132,7 @@ namespace Keepers.Game
         }
 
         /// <summary>Сила умения числом; у лечения и времени с плюсом.</summary>
-        static string Power(Battle b, int i) => (i == Hero.Jessica || i == Hero.Charles ? "+" : "×") + b.HeroPower(i);
+        static string Power(Battle b, int i) => (i == Hero.Jessica || i == Hero.Charles && b.Guest(i) == null ? "+" : "×") + b.HeroPower(i);
 
         static void Stars(HeroCard h, int skill)
         {

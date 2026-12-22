@@ -75,6 +75,7 @@ namespace Keepers.Core
                 foreach (int element in elements) ApplyElement(element);
                 if (b.vulnT > 0) Scale(R.vulnMul);
                 if (breaksStrike) b.BreakTele(msgs);
+                if (b.cave != null && SpecialHit() && cells.Any(b.cave.Contains)) b.PropCave(msgs);
                 b.Tally("weak", weakDamage);
                 ChargeRelic();
                 Scale(b.Shielded ? 0 : 1);
@@ -107,12 +108,14 @@ namespace Keepers.Core
             void HitCell(Cell c)
             {
                 var t = b.At(c);
+                if (b.Veiled(c)) { LiftVeil(c); Survive(c, t); return; }
                 bool web = b.web[c.y, c.x] != 0;
                 if (web) { b.web[c.y, c.x] = 0; Crack(c, Kind.Web, 0); b.Tally(Kind.Web); }
                 if (t.root > 0) { CutRoot(c); keep.Add(c); return; }
                 if (t.ice > 0) { CrackIce(c); if (Stone && t.ice > 0) CrackIce(c); return; }
                 bool dark = b.Dark(c);
                 if (dark) { b.shadow[c.y, c.x] = false; burned.Add(c); }
+                if (t.ghost) CatchGhost(c, t);
                 if (t.c < 0) { if (HitObject(c, false) > 0 && Stone) HitObject(c, false); return; }
                 // Паутина и Тень забирают удар руны на себя.
                 if (!web && !dark && t.sp != Sp.Star && t.sp != Sp.Used) HitRune(t.c, blast.arrows.Contains(c));
@@ -122,6 +125,8 @@ namespace Keepers.Core
             void HitRune(int color, bool arrow)
             {
                 if (!arrow) b.charge[color]++;
+                if (color == Rune.Water) b.watered = true;
+                if (b.L.goal == Goal.Collect && color == b.L.collect) b.collected++;
                 if (color == Rune.Star && !b.InParty(Hero.Charles)) AddRelic(R.relicPerStar);
                 double d = (arrow ? b.JeffA() : 1) * (color == Rune.Flame && b.Has("forge") ? 1.5 : 1) * b.Mult(color);
                 damage += d;
@@ -131,6 +136,7 @@ namespace Keepers.Core
             /// <summary>Совпадение рядом снимает с помехи один слой, один раз за шаг.</summary>
             void HitNeighbours()
             {
+                foreach (var c in blast.matched.SelectMany(b.LitFrom)) if (b.Inside(c)) LiftVeil(c);
                 var hit = new HashSet<Cell>(cells);
                 foreach (var m in blast.matched)
                     foreach (var d in Dirs)
@@ -141,6 +147,19 @@ namespace Keepers.Core
                         else if (b.At(c).root > 0) CutRoot(c);
                         else HitObject(c, true);
                     }
+            }
+
+            /// <summary>Скрытая клетка открывается. Освещённая в темноте ещё и светит дольше.</summary>
+            void LiftVeil(Cell c)
+            {
+                if (b.Veiled(c)) { Crack(c, Kind.Veil, 0); b.Tally(Kind.Veil); }
+                b.Unveil(c);
+            }
+
+            void CatchGhost(Cell c, Tile t)
+            {
+                t.ghost = false; b.ghostsGot++;
+                Crack(c, Kind.Ghost, 0); b.Tally(Kind.Ghost);
             }
 
             void CrackIce(Cell c) { Crack(c, Kind.Ice, --b.At(c).ice); keep.Add(c); }

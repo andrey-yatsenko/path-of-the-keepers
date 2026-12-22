@@ -20,6 +20,7 @@ namespace Keepers.Core
         {
             if (status != "play") return "over";
             if (!Inside(a) || !Inside(b)) return "outside";
+            if (Veiled(a) || Veiled(b)) return "veil";
             if (Dark(a) || Dark(b)) return "shadow";
             if (Frozen(a.x, a.y) || Frozen(b.x, b.y)) return "ice";
             if (At(a).root > 0 || At(b).root > 0) return "root";
@@ -44,8 +45,8 @@ namespace Keepers.Core
                 return new ActionResult { ok = false, reason = "nomatch", swapped = swapped, back = TakeSnapshot() };
             }
 
-            free = false; fresh = false; burnedThisTurn = false;
-            moves--; turns++;
+            free = false; fresh = false; burnedThisTurn = false; watered = false;
+            moves--; turns++; lastHero = null;
             var result = new ActionResult { msgs = msgs };
             result.steps.Add(new Step { snap = swapped });
             if (convertedBoard != null) { result.steps.Add(new Step { convert = true, snap = convertedBoard }); convertedBoard = null; }
@@ -148,7 +149,7 @@ namespace Keepers.Core
         /* ----- Конец хода: всё, что вредит отряду и помогает врагу ----- */
         void EndTurn(List<string> msgs)
         {
-            strike = null; heal = 0; bite = 0; booms = new List<Cell>();
+            strike = null; heal = 0; bite = 0; burn = 0; booms = new List<Cell>();
             if (WoundedN() > 0) woundTurns++;
             if (CheckEnd()) return;
             TickMines(msgs);
@@ -157,11 +158,16 @@ namespace Keepers.Core
             if (armorT > 0) armorT--;
             if (vulnT > 0) vulnT--;
             GrowRoots(msgs);
+            Scorch(msgs);
+            FadeRunes(msgs);
+            TickCave(msgs);
             if (CheckEnd()) return;
             if (--timer <= 0) FoeStrike(msgs);
             PhaseCheck(msgs);
             AimBig(msgs);
             CreepShadow();
+            MoveGhosts();
+            DimLights();
             if (CheckEnd()) return;
             if (!HasMove()) { Shuffle(); msgs.Add(Loc.T("msg.shuffle")); }
         }
@@ -222,7 +228,7 @@ namespace Keepers.Core
             }
             else if (L.dmg != 0)
             {
-                int damage = JsMath.Round(L.dmg * (big ? R.bigDmg : 1) * (Has("skin") ? 0.75 : 1));
+                int damage = JsMath.Round(L.dmg * (big ? R.bigDmg : 1) * (Has("skin") ? 0.75 : 1) * (1 - TrophyN("ember") / 100.0));
                 party -= damage; strike.dmg += damage;
                 msgs.Add(Loc.T("msg.strike", L.name, damage));
             }
@@ -239,6 +245,8 @@ namespace Keepers.Core
                 for (int i = 0; i < count; i++) if (place() != null && i == 0) msgs.Add(text());
             }
             Leave(L.mineOnStrike, PlaceMine, () => Loc.T("msg.mineplant"));
+            Leave(L.fogOnStrike, AddVeil, () => Loc.T("msg.fog", L.name));
+            if (L.mirror) Mirror(msgs);
             Leave(L.webOnStrike, AddWeb, () => Loc.T("msg.web", L.name));
             Leave(L.bones, () => PlaceObject(new Tile { bone = 1 }), () => Loc.T("msg.bones", L.name));
             if (L.boss) AddShadow();
@@ -259,7 +267,7 @@ namespace Keepers.Core
 
         void AimBig(List<string> msgs)
         {
-            if (tele != null || timer > AimTurns || !BigNext()) return;
+            if (tele != null || cave != null || timer > AimTurns || !BigNext()) return;
             var lines = Enumerable.Range(0, H).Select(RowCells).Concat(Enumerable.Range(0, W).Select(ColumnCells))
                 .Select(line => line.Where(Inside).ToList()).Where(line => line.Count(c => Plain(At(c))) >= AimMinRunes).ToList();
             if (lines.Count == 0) return;

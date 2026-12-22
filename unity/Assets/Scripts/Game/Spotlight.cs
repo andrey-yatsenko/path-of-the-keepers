@@ -30,7 +30,7 @@ namespace Keepers.Game
             table = Ui.Kit("Table", root, "btn_wood_dark", 150).rectTransform; var r = table;
             r.anchorMin = new Vector2(0.03f, 0); r.anchorMax = new Vector2(0.97f, 0); r.pivot = new Vector2(0.5f, 0); r.sizeDelta = new Vector2(0, TableHeight);
             face = Portrait(r, out var holder); Square(holder, 0.14f, 0.55f, 210);
-            title = Ui.Label("Title", r, "", 44, Gold, TextAnchor.MiddleLeft).Shade(); title.fontStyle = FontStyle.Bold; title.rectTransform.Place(0.27f, 0.76f, 0.95f, 0.94f);
+            title = Ui.Label("Title", r, "", 44, Gold, TextAnchor.MiddleLeft).Shade(); title.Bold(); title.rectTransform.Place(0.27f, 0.76f, 0.95f, 0.94f);
             text = Ui.Label("Text", r, "", 34, Cream, TextAnchor.UpperLeft); text.rectTransform.Place(0.27f, 0.2f, 0.95f, 0.75f);
             var hint = Ui.Label("Hint", r, Loc.T("ui.tap.next"), 28, Soft); hint.rectTransform.Place(0.27f, 0.05f, 0.95f, 0.19f);
             root.gameObject.SetActive(false);

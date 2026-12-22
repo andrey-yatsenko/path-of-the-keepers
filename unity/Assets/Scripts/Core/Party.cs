@@ -6,8 +6,8 @@ namespace Keepers.Core
     /// <summary>Когда герой приходит в отряд: после уровня level главы track. Без track — пока нигде.</summary>
     public sealed class JoinDef { public int hero, level; public string track; }
 
-    /// <summary>Попутчик: занимает место отсутствующего героя на время одной главы.</summary>
-    public sealed class GuestDef { public string track, id, art, name, role; public int slot, need; }
+    /// <summary>Попутчик: занимает место отсутствующего героя на время одной главы. act — его умение: swap, reveal или dig, n — сила.</summary>
+    public sealed class GuestDef { public string track, id, art, name, role, act; public int slot, need, n; }
 
     /// <summary>Состав отряда. Отряд собирается по пути: сначала трое, остальных находят по сюжету (joins в game-data.json).</summary>
     public static class Party

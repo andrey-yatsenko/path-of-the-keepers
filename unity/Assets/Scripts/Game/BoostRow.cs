@@ -33,7 +33,7 @@ namespace Keepers.Game
             var stone = Ui.Rect("Stone", relic.transform); stone.anchorMin = stone.anchorMax = new Vector2(0.16f, 0.62f); stone.sizeDelta = new Vector2(82, 74);
             stone.gameObject.AddComponent<RectMask2D>();
             RelicIcon = Ui.Kit("Icon", stone, "relic_stone"); RelicIcon.rectTransform.Place(0, -0.24f, 1, 1);
-            relicText = Ui.Label("T", relic.transform, "", 29, Cream, TextAnchor.MiddleLeft).Shade(); relicText.fontStyle = FontStyle.Bold; relicText.rectTransform.Place(0.28f, 0.38f, 0.97f, 0.9f);
+            relicText = Ui.Label("T", relic.transform, "", 29, Cream, TextAnchor.MiddleLeft).Shade(); relicText.Bold(); relicText.rectTransform.Place(0.28f, 0.38f, 0.97f, 0.9f);
             RelicBar = new Bar("Bar", relic.transform, Gold, new Color(1, 0.95f, 0.7f), 32); RelicBar.root.rectTransform.Place(0.07f, 0.11f, 0.93f, 0.345f);
             foreach (var id in Ids) if (Db.D.Boosters.Any(x => x.id == id)) Boosts[id] = Booster(id, useBoost);
         }
@@ -44,9 +44,9 @@ namespace Keepers.Game
             var x = new BoostBtn { button = Clickable(p, () => use(id)), frame = p.Frame(Line), rt = p.rectTransform };
             x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.5f, 0.6f, 118);
             // Под значком — что бустер делает; имя и подробности видны в его окне.
-            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.fontStyle = FontStyle.Bold; x.name.resizeTextMinSize = 24; x.name.rectTransform.Place(0.03f, 0.04f, 0.97f, 0.29f);
+            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.Bold(); x.name.resizeTextMinSize = 24; x.name.rectTransform.Place(0.03f, 0.04f, 0.97f, 0.29f);
             var c = Ui.Kit("N", p.transform, "round_dark"); Square(c.rectTransform, 0.84f, 0.86f, 52);
-            x.count = Ui.Label("T", c.transform, "", 27, Gold); x.count.fontStyle = FontStyle.Bold; x.count.Shade(); x.count.rectTransform.Place(0, 0, 1, 1);
+            x.count = Ui.Label("T", c.transform, "", 27, Gold); x.count.Bold(); x.count.Shade(); x.count.rectTransform.Place(0, 0, 1, 1);
             return x;
         }
 

@@ -35,10 +35,10 @@ namespace Keepers.Game
             }
         }
 
-        public void Show(string goal)
+        public void Show(Level L)
         {
-            root.gameObject.SetActive(goal != null); if (goal == null) return;
-            flash = 0; Art.Set(icon, GoalIcon(goal), Ui.Circle, Gold); Wear(1);
+            root.gameObject.SetActive(L.goal != null); if (L.goal == null) return;
+            flash = 0; Art.Set(icon, GoalIcon(L), Ui.Circle, Gold); Wear(1);
         }
 
         /// <summary>share — сколько цели осталось, от 1 до 0.</summary>
@@ -56,6 +56,16 @@ namespace Keepers.Game
             plate.localScale = Vector3.one * (1 + 0.2f * flash);
         }
 
-        static string GoalIcon(string goal) => goal == Goal.Ice ? "Obj/ice1" : goal == Goal.Shadow ? "Obj/shadow" : "Obj/rock";
+        static string GoalIcon(Level L)
+        {
+            switch (L.goal)
+            {
+                case Goal.Ice: return "Obj/ice1";
+                case Goal.Shadow: return "Obj/shadow";
+                case Goal.Ghosts: return "Obj/ghost";
+                case Goal.Collect: return "Gems/gem" + L.collect;
+                default: return "Obj/rock";
+            }
+        }
     }
 }

@@ -20,7 +20,7 @@ namespace Keepers.Game
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
         bool busy, hammerMode, hinted;
         Cell? selected;
-        bool half, low; double shownHp; int shownParty, shownLeft; float idle; int flying, broken, wounds, hintTurn = -99;
+        bool half, low; double shownHp; int shownParty, shownLeft; float idle; int flying, broken, propped, wounds, hintTurn = -99;
 
         Coroutine turn;
 
@@ -37,12 +37,13 @@ namespace Keepers.Game
             busy = false; hammerMode = false; flying = 0; Deselect();
             half = low = false; hintTurn = -99; foreach (var h in heroes) h.hint = false;
             var L = b.L;
-            Art.Set(bg, "Bg/" + (run.track ?? "chapter" + (run.level % Db.D.Chapters.Count + 1)) + "_art", null, new Color(0.07f, 0.12f, 0.09f)); // фоны глав: Bg/chapterN_art
+            var place = run.track != null ? Meta.Info(run.track) : Db.D.Chapters[run.level % Db.D.Chapters.Count];
+            if (Art.Set(bg, "Bg/" + (place.bg ?? place.id) + "_art", null, new Color(0.07f, 0.12f, 0.09f)) && place.tint != null) bg.color = Ui.Hex(place.tint); // у новых глав пока чужой фон с оттенком
             title.text = $"{run.level + 1}/{Meta.Count(run.track)}"; // глава видна на карте, здесь только номер уровня
             foe.Show(L);
             shownHp = b.foeHp; shownParty = b.party; shownLeft = GoalCount();
             partyBar.Reset(); boostRow.RelicBar.Reset();
-            board.Clear(); board.Shape(b); board.Mark(b.tele); broken = b.broken; wounds = b.WoundedN();
+            board.Clear(); board.Shape(b); ShowMark(); broken = b.broken; propped = b.propped; wounds = b.WoundedN();
             var s = b.TakeSnapshot();
             // Вступление: руны ссыпаются на доску.
             if (mode == BoardView.Move.Fall) for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
@@ -83,8 +84,11 @@ namespace Keepers.Game
             selected = c; board.Select(c); sfx.Play("click");
         }
 
+        /// <summary>Отметка на доске: удар босса или трещина в своде. Вместе их не бывает.</summary>
+        void ShowMark() => board.Mark(b.tele ?? b.cave, b.tele == null);
+
         /// <summary>События прошлого хода не должны проиграться ещё раз.</summary>
-        void Clean() { b.strike = null; b.heal = 0; b.bite = 0; b.booms.Clear(); }
+        void Clean() { b.strike = null; b.heal = 0; b.bite = 0; b.burn = 0; b.booms.Clear(); }
 
         void TrySwap(Cell a, Cell c)
         {
@@ -119,8 +123,9 @@ namespace Keepers.Game
             var h = heroes[i]; var at = vfx.At(h.face); h.hint = false;
             vfx.Shock(at, Elem.Bright(i), 330); vfx.Burst(at, i, 14);
             vfx.Tween(h.card, 0.4f, t => h.card.localScale = Vector3.one * (1 + 0.14f * Mathf.Sin(t * Mathf.PI)));
-            Banner(b.NameOf(i) + "!", Elem.Bright(i));
-            Say(act);
+            Banner((r.pair != null ? r.pair.name : b.NameOf(i)) + "!", r.pair != null ? Gold : Elem.Bright(i));
+            if (r.pair != null) foreach (int k in r.pair.heroes) { heroes[k].Pulse(); vfx.Shock(vfx.At(heroes[k].face), Gold, 420); }
+            Say(r.pair != null ? r.pair.desc : act);
             PlayTurn(PlayResult(r, h.face, false, i, true));
         }
 
@@ -180,20 +185,21 @@ namespace Keepers.Game
                 broken = b.broken; board.Mark(null); sfx.Play("hitbig"); vfx.Shake(boardFrame, 14); vfx.Shock(vfx.At(foeFace), Gold, 420);
                 Banner(Loc.T("ui.big.broken"), Gold); Hud(); yield return new WaitForSeconds(0.35f);
             }
-            if (b.heal > 0) { vfx.Number(vfx.At(foeFace), "+" + Mathf.RoundToInt((float)b.heal), new Color(0.5f, 1, 0.5f), 60); sfx.Play("bubble"); shownHp += b.heal; Hud(); yield return new WaitForSeconds(0.25f); }
-            if (b.bite > 0)
+            if (b.propped > propped)
             {
-                // Тень кусает отряд.
-                vfx.Number(vfx.At(partyBar.root), "−" + b.bite, new Color(0.8f, 0.55f, 1), 60); vfx.Shake(heroRow.Root, 6); sfx.Play("magic");
-                shownParty = Mathf.Max(0, shownParty - b.bite); Hud(); yield return new WaitForSeconds(0.25f);
+                // Спецруна подпёрла свод: обвала не будет.
+                propped = b.propped; board.Mark(null); sfx.Play("rockhit"); vfx.Shake(boardFrame, 8); Banner(Loc.T("ui.cave.held"), Gold);
             }
+            if (b.heal > 0) { vfx.Number(vfx.At(foeFace), "+" + Mathf.RoundToInt((float)b.heal), new Color(0.5f, 1, 0.5f), 60); sfx.Play("bubble"); shownHp += b.heal; Hud(); yield return new WaitForSeconds(0.25f); }
+            if (b.bite > 0) yield return PartyHurt(b.bite, new Color(0.8f, 0.55f, 1), "magic"); // Тень кусает отряд
+            if (b.burn > 0) yield return PartyHurt(b.burn, new Color(1, 0.6f, 0.25f), "rockhit"); // жара и обвалы
             if (b.strike != null) yield return FoeStrike(b.strike);
 
             yield return new WaitForSeconds(board.Show(b.TakeSnapshot(), BoardView.Move.Fall));
             if (shownParty < b.party) { vfx.Number(vfx.At(partyBar.root), "+" + (b.party - shownParty), new Color(0.55f, 1, 0.6f), 54); vfx.Burst(vfx.At(partyBar.root), 3, 10); }
             shownHp = b.foeHp; shownParty = b.party;
             if (r.msgs.Count > 0 && !told) Say(string.Join(" ", r.msgs.Skip(Mathf.Max(0, r.msgs.Count - 2))));
-            busy = false; Touch(); board.Mark(b.tele); Hud();
+            busy = false; Touch(); ShowMark(); Hud();
             if (b.status != "play") { busy = true; yield return Finish(); yield break; }
             if (!b.fresh) { meta.Track(run, b, Seconds); SaveMeta(); }
             if (b.newcomer is int friend) { b.newcomer = null; Meet(friend); yield break; }
@@ -204,6 +210,13 @@ namespace Keepers.Game
             if (!half && b.L.goal == null && b.foeHp <= b.foeMax / 2) { half = true; if (foe.Enrage()) vfx.Shock(vfx.At(foeFace), new Color(1, 0.35f, 0.2f), 300); FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
             else if (!low && b.party < b.maxP * 0.3f) { low = true; HeroBark("low"); }
             else if (r.steps.Any(st => st.cascade >= 4)) HeroBark("combo");
+        }
+
+        /// <summary>Отряд теряет здоровье не от врага, а от самой доски.</summary>
+        IEnumerator PartyHurt(int dmg, Color color, string sound)
+        {
+            vfx.Number(vfx.At(partyBar.root), "−" + dmg, color, 60); vfx.Shake(heroRow.Root, 6); sfx.Play(sound);
+            shownParty = Mathf.Max(0, shownParty - dmg); Hud(); yield return new WaitForSeconds(0.25f);
         }
 
         /// <summary>
@@ -222,10 +235,11 @@ namespace Keepers.Game
                 Ok(Hero.Nick) && soon ? Hero.Nick :
                 Ok(Hero.Charles) && b.Guest(Hero.Charles) == null && soon && !Ok(Hero.Nick) ? Hero.Charles :
                 Ok(Hero.Sem) && b.tele != null && !SpecialHitsLine() ? Hero.Sem :
-                Ok(Hero.Jeff) && Blocked() ? Hero.Jeff : -1;
+                Ok(Hero.Jeff) && Blocked() ? Hero.Jeff :
+                Ok(Hero.Charles) && b.Guest(Hero.Charles)?.act is string act && act != "swap" && Blocked() ? Hero.Charles : -1;
             if (who < 0) return false;
-            hintTurn = b.turns; heroes[who].hint = true; foreach (Transform c in noteLayer) Destroy(c.gameObject); // заметка ушла бы под пузырь
-            Bark(who, Loc.T("ui.herohint." + who));
+            hintTurn = b.turns; heroes[who].hint = true; ClearNotes(); // заметка ушла бы под пузырь
+            Bark(who, b.Guest(who) != null ? b.HeroAct(who) : Loc.T("ui.herohint." + who));
             return true;
         }
 
@@ -254,7 +268,7 @@ namespace Keepers.Game
                 for (int x = 0; x < b.W; x++)
                 {
                     var t = b.board[y, x];
-                    if (b.shadow[y, x] || b.web[y, x] > 0 || (t != null && (t.ice > 0 || t.root > 0 || t.bone > 0))) return true;
+                    if (b.shadow[y, x] || b.veil[y, x] || b.web[y, x] > 0 || (t != null && (t.ice > 0 || t.root > 0 || t.bone > 0))) return true;
                 }
             return false;
         }
@@ -282,11 +296,11 @@ namespace Keepers.Game
             foreach (var kind in st.cracked.Select(c => c.kind).Distinct())
             {
                 bool gone = st.cracked.Any(c => c.kind == kind && c.left == 0);
-                sfx.Play(kind == "ice" ? (gone ? "ice" : "icehit") : kind == "web" || kind == "root" ? kind : kind == "heart" && gone ? "heart" : gone ? "rockbreak" : "rockhit");
+                sfx.Play(kind == Kind.Veil ? "bubble" : kind == Kind.Ghost ? "magic" : kind == "ice" ? (gone ? "ice" : "icehit") : kind == "web" || kind == "root" ? kind : kind == "heart" && gone ? "heart" : gone ? "rockbreak" : "rockhit");
             }
             foreach (var c in st.cracked)
             {
-                vfx.Burst(CellPos(c.x, c.y), c.kind == "ice" ? Elem.Frost : c.kind == "web" ? 4 : c.kind == "root" ? 0 : 1, c.left == 0 ? 12 : 6);
+                vfx.Burst(CellPos(c.x, c.y), c.kind == "ice" || c.kind == Kind.Veil || c.kind == Kind.Ghost ? Elem.Frost : c.kind == "web" ? 4 : c.kind == "root" ? 0 : 1, c.left == 0 ? 12 : 6);
                 board.Bump(c.x, c.y);
             }
 
@@ -323,14 +337,22 @@ namespace Keepers.Game
             return wait;
         }
 
-        /// <summary>Сколько цели осталось: камни, лёд, Тень. На обычном уровне не показывается.</summary>
+        /// <summary>Сколько цели осталось: камни, лёд, Тень, призраки, руны. На обычном уровне не показывается.</summary>
         int GoalCount() => b.Shielded ? (int)b.GoalLeft() : 0;
 
         /// <summary>Сожжённая Тень, расколотый лёд и выпавшие камни летят в щит врага. Возвращает, сколько их.</summary>
         int GoalPieces(Step st)
         {
-            var cells = b.L.goal == Goal.Rocks ? st.dropped : b.L.goal == Goal.Shadow ? st.burned : st.cracked.Where(c => c.kind == Kind.Ice && c.left == 0).Select(c => new Cell(c.x, c.y)).ToList();
-            int elem = b.L.goal == Goal.Rocks ? Rune.Stone : b.L.goal == Goal.Shadow ? Elem.Shade : Elem.Frost; var owner = b;
+            List<Cell> Cracked(string kind) => st.cracked.Where(c => c.kind == kind && c.left == 0).Select(c => new Cell(c.x, c.y)).ToList();
+            List<Cell> cells; int elem; var owner = b;
+            switch (b.L.goal)
+            {
+                case Goal.Rocks: cells = st.dropped; elem = Rune.Stone; break;
+                case Goal.Shadow: cells = st.burned; elem = Elem.Shade; break;
+                case Goal.Ice: cells = Cracked(Kind.Ice); elem = Elem.Frost; break;
+                case Goal.Ghosts: cells = Cracked(Kind.Ghost); elem = Elem.Frost; break;
+                default: cells = Popped(st, b.L.collect); elem = b.L.collect; break;
+            }
             for (int k = 0; k < cells.Count; k++)
             {
                 flying++;
@@ -341,6 +363,14 @@ namespace Keepers.Game
                 }, k * 0.1f);
             }
             return cells.Count;
+        }
+
+        /// <summary>Где лопнули руны этого цвета.</summary>
+        List<Cell> Popped(Step st, int color)
+        {
+            var cells = new List<Cell>();
+            foreach (int id in st.pop) if (board.TryFind(id, out int x, out int y, out int c) && c == color) cells.Add(new Cell(x, y));
+            return cells;
         }
 
         /// <summary>Цель тает: щит трескается, враг это чувствует.</summary>

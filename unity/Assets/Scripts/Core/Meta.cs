@@ -48,7 +48,9 @@ namespace Keepers.Core
         static GameData D => Db.D;
         static Rules R => Db.R;
 
-        const int Version = 32;
+        const int Version = 33;
+        /// <summary>Уровни, вставленные в главы в версии 33: их индексы. Старый прогресс сдвигается, чтобы боссы остались пройденными.</summary>
+        static readonly Dictionary<string, int[]> Inserted33 = new Dictionary<string, int[]> { ["chapter2"] = new[] { 4, 9 }, ["chapter3"] = new[] { 3, 5, 7, 8, 10, 11 } };
         public static Meta New() => new Meta { v = Version, gems = D.Economy.startGems, lives = R.livesMax, boost = new Dictionary<string, int>(D.StartBoosters) };
 
         public static Meta Load(string json)
@@ -57,6 +59,7 @@ namespace Keepers.Core
             if (!string.IsNullOrEmpty(json)) try { m = Json.Parse<Meta>(json); } catch (JsonException) { }
             if (m == null) return New();
             if (m.skills == null || m.skills.Length != 5) m.skills = new int[5];
+            if (m.v < 33) m.ShiftProgress(Inserted33);
             if (m.v != Version) { m.v = Version; m.seen.Clear(); }
             m.RefundSkills();
             if (m.boost == null) m.boost = new Dictionary<string, int>(D.StartBoosters);
@@ -69,7 +72,7 @@ namespace Keepers.Core
         public int Stat(string k) => stats.TryGetValue(k, out var n) ? n : 0;
         public void Add(string k, int n = 1) => stats[k] = Stat(k) + n;
         static int Get(Dictionary<string, int> d, string k) => d.TryGetValue(k, out var n) ? n : 0;
-        public Upgrades Ups() => new Upgrades { lv = new Dictionary<string, int>(up), sk = (int[])skills.Clone() };
+        public Upgrades Ups() => new Upgrades { lv = new Dictionary<string, int>(up), sk = (int[])skills.Clone(), trophy = Worn?.id };
 
         /* ---------- Главы и звёзды ---------- */
         static int Ix(string t) => D.Chapters.FindIndex(c => c.id == t);
@@ -118,6 +121,29 @@ namespace Keepers.Core
             GiftSkills();
         }
 
+        /// <summary>Глава выросла: места новых уровней внутри пройденного считаются пройденными, но без звёзд.</summary>
+        void ShiftProgress(Dictionary<string, int[]> inserted)
+        {
+            foreach (var (t, places) in inserted.Select(p => (p.Key, p.Value)))
+            {
+                int won = Passed(t); if (won == 0) continue;
+                stars.TryGetValue(t, out var row);
+                foreach (int place in places.Where(place => place < won))
+                {
+                    if (row != null && place <= row.Count) row.Insert(place, 0);
+                    won++;
+                }
+                passed[t] = won; trophies.Remove(t);
+            }
+        }
+
+        /* ---------- Трофеи с боссов: носить можно один ---------- */
+        public string worn;
+        public bool HasTrophy(BossTrophyDef trophy) => Done(trophy.track);
+        /// <summary>Надетый трофей. Первый добытый отряд надевает сам.</summary>
+        public BossTrophyDef Worn => D.BossTrophies.Find(t => t.id == worn && HasTrophy(t)) ?? D.BossTrophies.Find(HasTrophy);
+        public void Wear(BossTrophyDef trophy) { if (HasTrophy(trophy)) worn = trophy.id; }
+
         /* ---------- Отряд ---------- */
         /// <summary>Герой уже в отряде: он был с начала или встреча с ним пройдена.</summary>
         public bool HasHero(int hero) => !(Party.Join(hero) is JoinDef j) || (j.track != null && Passed(j.track) > j.level);
@@ -162,12 +188,12 @@ namespace Keepers.Core
             rand.Shuffle(D.Boons.Where(b => !r.boons.Contains(b.id) && b.heroes.All(r.heroes.Contains)).ToList()).Take(3 + Get(m.up, "lib")).ToList();
 
         /* ---------- Итог боя ---------- */
-        public sealed class WinInfo { public int stars, embers, finale, gift, bonus, partyHp = -1, partyMax, camp, needHp; public bool last; }
+        public sealed class WinInfo { public BossTrophyDef trophy; public int? found; public int stars, embers, finale, gift, bonus, partyHp = -1, partyMax, camp, needHp; public bool last; }
 
         /// <summary>Счётчики боя переносятся один раз за бой.</summary>
         public void Bank(Battle b)
         {
-            foreach (var k in new[] { "row", "falcon", "bomb", "star", "ice", "weak", "relic" }) Add(k, JsMath.Round(b.cnt[k]));
+            foreach (var k in new[] { "row", "falcon", "bomb", "star", "ice", "weak", "relic", "ghost", "pairs" }) Add(k, JsMath.Round(b.cnt.GetValueOrDefault(k)));
             if (b.L.heroes && Enumerable.Range(0, Hero.Count).Where(b.InParty).All(b.heroesUsed.Contains)) Add("team");
         }
 
@@ -188,11 +214,12 @@ namespace Keepers.Core
                 return w;
             }
             string t = r.track; int i = r.level, n = Count(t); w.last = i == n - 1;
+            var met = Heroes.ToList();
             // Привал: здоровье переходит на следующий новый уровень, после босса — полное.
             if (i == Passed(t))
             {
                 w.gift = b.L.gift; embers += w.gift;
-                if (w.last) party.Remove(t);
+                if (w.last) { party.Remove(t); w.trophy = D.BossTrophies.Find(x => x.track == t); }
                 else { w.camp = R.campHeal + (skills[3] >= 2 ? 10 : 0); w.partyMax = b.maxP; w.partyHp = party[t] = Math.Min(b.maxP, Math.Max(0, b.party) + w.camp); }
             }
             if (!stars.TryGetValue(t, out var a)) stars[t] = a = new List<int>();
@@ -200,6 +227,7 @@ namespace Keepers.Core
             a[i] = Math.Max(a[i], w.stars);
             Add(Key(t) + "won"); if (w.last) { Add(Key(t) + "boss"); if (t == D.Chapters[0].id && b.cnt["relic"] == 0) Add("pureBoss"); }
             passed[t] = Math.Max(Passed(t), Math.Min(i + 1, n)); GiftSkills();
+            foreach (int h in Heroes.Except(met).Where(h => !b.InParty(h) || b.Guest(h) != null)) w.found = h; // кто пришёл посреди боя, того уже встретили
             if (!trophies.Contains(t) && Stars(t) == n * 3) { trophies.Add(t); w.bonus = Info(t).allStarsEmbers; embers += w.bonus; }
             return w;
         }
