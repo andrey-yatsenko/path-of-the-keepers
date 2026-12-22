@@ -19,6 +19,7 @@ namespace Keepers.Game
         {
             if (screen == "title") return HomeTheme;
             if (screen == "map") return RoadTheme;
+            if (screen == StoryScreen) return storyEnd && b.status == "win" ? FarewellTheme : RoadTheme;
             if (b == null) return null;
             if (b.status != "play" && ModalOpen) return b.status == "win" && storyEnd ? FarewellTheme : null;
             return levelTheme;

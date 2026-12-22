@@ -56,6 +56,10 @@ namespace Keepers.Core
 
         static bool IsChapter(string k) => k.StartsWith("chapter") && int.TryParse(k.Substring(7), out _);
 
+        /// <summary>Имя по картинке портрета: герой, попутчик или враг этой главы.</summary>
+        public string NameOf(string art, string track) =>
+            Heroes.Find(h => h.art == art)?.name ?? Guests.Find(g => g.art == art)?.name ?? Track(track).Find(l => l.art == art)?.name;
+
         public List<Level> Track(string track) => Tracks[string.IsNullOrEmpty(track) ? "levels" : track];
     }
 
@@ -85,11 +89,20 @@ namespace Keepers.Core
     public sealed class HeroDef { public string id, art, name, role, desc, @short, icon; public int color, need; }
     /// <summary>Бустер открывается вместе с героем hero или после главы after; без них он есть сразу.</summary>
     /// <summary>aim — бустер наводят на клетку: радиус квадрата, который он задевает. null — срабатывает сразу.</summary>
-    public sealed class BoosterDef { public string id, name, desc, after; public int? hero, aim; }
+    /// <summary>track и level — с какого уровня главы бустер открыт; без track — всегда. aim — радиус, если бустеру нужен прицел.</summary>
+    public sealed class BoosterDef { public string id, name, desc, track; public int level; public int? aim; }
     /// <summary>heroes — чьи умения нужны Дару: без них его не предлагаем.</summary>
     public sealed class BoonDef { public string id, name, desc; public int[] heroes = new int[0]; }
     /// <summary>Картинки главы: карта Bg/map_id и фон боя Bg/id_art. trail — середина тропы на карте от начала главы: доли картинки, x слева, y снизу.</summary>
-    public sealed class ChapterDef { public string id, title, music; public float[][] trail; public int bossStars, allStarsEmbers; }
+    /// <summary>intro и outro — сценки до первого боя и после босса. outroDark — концовка для тех, кто победил с Реликвией.</summary>
+    public sealed class ChapterDef
+    {
+        public string id, title, music; public float[][] trail; public int bossStars, allStarsEmbers;
+        public List<SceneLine> intro, outro, outroDark;
+    }
+
+    /// <summary>Реплика сценки. who — картинка портрета говорящего; без неё это слова рассказчика.</summary>
+    public sealed class SceneLine { public string who, text; }
 
     /// <summary>Парный приём: умения heroes подряд в один ход. Открыт после главы after. n — его сила.</summary>
     public sealed class PairDef { public string id, name, desc, after; public int[] heroes; public int n; }

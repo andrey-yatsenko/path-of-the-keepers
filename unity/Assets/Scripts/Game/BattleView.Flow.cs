@@ -95,7 +95,7 @@ namespace Keepers.Game
                 Window(Db.D.Track(t)[i].name, Loc.T("ui.gate", Meta.Info(t).bossStars, Meta.Count(t) - 1, meta.Stars(t, true)), null, Loc.T("ui.ok"), CloseModal, tapOut: true); return;
             }
             Abandon();
-            WithLife(() => Begin(meta.StartLevel(t, i)));
+            WithLife(() => PlayScene(t, meta.TakeIntro(t, i), () => Begin(meta.StartLevel(t, i))));
         }
 
         void StartRun() { Abandon(); WithLife(() => Begin(meta.StartRun())); }
@@ -390,7 +390,8 @@ namespace Keepers.Game
             if (gate) s.Append("\n" + Loc.T("ui.win.gate", Meta.Info(t).bossStars, gap));
             // Навык предлагается один раз; окно навыков возвращает сюда же, кнопка следующего уровня остаётся.
             int? offer = meta.TakeSkillOffer(); SaveMeta();
-            WinWindow(w, s.ToString(), t, i, next, gate, offer, false);
+            void Show() => WinWindow(w, s.ToString(), t, i, next, gate, offer, false);
+            if (w.last) PlayScene(t, meta.TakeOutro(t, b.RelicSpent()), () => { ClearScreen(); Show(); }); else Show();
         }
 
         /// <summary>Окно победы главы. Строится заново после окна навыков (again — без повторной анимации).</summary>

@@ -139,7 +139,7 @@ namespace Keepers.Game
         bool showHeroes = true, showBoosts = true;
         const float TopEdge = 0.795f, BoardW = 7 * 118 + 40, BoardH = 8 * 118 + 40;
         // Нижние ряды в единицах холста (ширина колонки 1080): герои и бустеры крупнее, чем были в колонке 9:16.
-        const float HeroRowH = 330, BoostRowH = 190, RowGap = 12, EdgeGap = 8, RowW = 0.97f;
+        const float HeroRowH = 352, BoostRowH = 190, RowGap = 12, EdgeGap = 8, RowW = 0.97f;
 
         /* ---------- Сборка ---------- */
         void BuildUi()

@@ -133,7 +133,7 @@ namespace Keepers.Tests
             m.PassUntil("chapter5", 13); Assert.IsFalse(m.HasHero(Hero.Charles));
             var run = m.StartLevel("chapter5", 13); var b = m.NewBattle(run, new Rng(1)); Assert.AreEqual("dachshund", b.Guest(Hero.Charles)?.id);
             b.status = "win"; var w = m.Win(run, b, 1); Assert.AreEqual(Hero.Charles, w.found); Assert.AreEqual("pick", w.trophy.id);
-            var next = m.NewBattle(m.StartLevel("chapter6", 0), new Rng(1)); Assert.IsNull(next.Guest(Hero.Charles)); Assert.IsTrue(next.InParty(Hero.Charles)); Assert.IsTrue(next.CanBoost("elixir"));
+            var next = m.NewBattle(m.StartLevel("chapter6", 0), new Rng(1)); Assert.IsNull(next.Guest(Hero.Charles)); Assert.IsTrue(next.InParty(Hero.Charles));
         }
 
         [Test]
