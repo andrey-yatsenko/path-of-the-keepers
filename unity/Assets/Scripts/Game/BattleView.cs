@@ -127,7 +127,7 @@ namespace Keepers.Game
             var h = heroes[i]; var at = vfx.At(h.face); h.hint = false;
             vfx.Shock(at, Elem.Bright(i), 330); vfx.Burst(at, i, 14);
             vfx.Tween(h.card, 0.4f, t => h.card.localScale = Vector3.one * (1 + 0.14f * Mathf.Sin(t * Mathf.PI)));
-            Banner((r.pair != null ? r.pair.name : b.NameOf(i)) + "!", r.pair != null ? Gold : Elem.Bright(i));
+            Banner((r.pair != null ? r.pair.name : b.HeroTag(i)) + "!", r.pair != null ? Gold : Elem.Bright(i));
             if (r.pair != null) foreach (int k in r.pair.heroes) { heroes[k].Pulse(); vfx.Shock(vfx.At(heroes[k].face), Gold, 420); }
             Say(r.pair != null ? r.pair.desc : act);
             PlayTurn(PlayResult(r, h.face, false, i, true));
@@ -177,6 +177,7 @@ namespace Keepers.Game
                 if (st.convert) { sfx.Play("made"); d = Mathf.Max(d, 0.35f); }
                 yield return new WaitForSeconds(d);
                 if (act && d > 0) sfx.Play("land");
+                if (st.dropped.Count > 0) BouldersOut(st);
                 if (act) yield return new WaitForSeconds(0.05f);
             }
             // Ждём, пока долетят снаряды.
@@ -337,7 +338,7 @@ namespace Keepers.Game
             }
             else if (st.dmg > 0 && b.L.goal == null) Shoot(vfx.At(boardFrame), 4, st.dmg, false, 0, 60);
 
-            if (b.Shielded && GoalPieces(st) == 0 && n > 0) vfx.Shot(from / n, vfx.At(foeFace), Elem.Bright(System.Array.IndexOf(by, by.Max())), 36, ShotTime, ShieldHold, 0.06f);
+            if (b.Shielded && st.dropped.Count == 0 && GoalPieces(st) == 0 && n > 0) vfx.Shot(from / n, vfx.At(foeFace), Elem.Bright(System.Array.IndexOf(by, by.Max())), 36, ShotTime, ShieldHold, 0.06f);
             for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
             if (st.cascade >= 2) { CascadeBanner(st.cascade); vfx.Punch(boardFrame, Mathf.Min(0.035f, 0.012f * st.cascade)); }
             if (st.fx.Any(Blast)) { vfx.HitStop(0.06f); vfx.Punch(boardFrame, 0.03f); }
@@ -358,29 +359,45 @@ namespace Keepers.Game
         /// <summary>Сколько цели осталось: камни, лёд, Тень, призраки, руны. На обычном уровне не показывается.</summary>
         int GoalCount() => b.Shielded ? (int)b.GoalLeft() : 0;
 
-        /// <summary>Сожжённая Тень, расколотый лёд и выпавшие камни летят в щит врага. Возвращает, сколько их.</summary>
+        /// <summary>Камни вывалились за край поля: грохот, пыль, и каждый бьёт в щит врага.</summary>
+        void BouldersOut(Step st)
+        {
+            var at = st.dropped.Select(c => CellPos(c.x, b.H - 1) + Vector2.down * board.CellSize).ToList();
+            foreach (var p in at) { vfx.Burst(p, Rune.Stone, 14, 1.3f); vfx.Puff(p, new Color(0.75f, 0.66f, 0.52f), board.CellSize * 2.2f, 0.45f); }
+            sfx.Play("rockbreak"); vfx.Shake(boardFrame, 12); Haptics.Heavy();
+            HitShield(at, Rune.Stone);
+        }
+
+        /// <summary>Сожжённая Тень и расколотый лёд летят в щит врага. Возвращает, сколько их. Камни бьют позже, когда упадут: BouldersOut.</summary>
         int GoalPieces(Step st)
         {
             List<Cell> Cracked(string kind) => st.cracked.Where(c => c.kind == kind && c.left == 0).Select(c => new Cell(c.x, c.y)).ToList();
-            List<Cell> cells; int elem; var owner = b;
+            List<Cell> cells; int elem;
             switch (b.L.goal)
             {
-                case Goal.Rocks: cells = st.dropped; elem = Rune.Stone; break;
+                case Goal.Rocks: return 0;
                 case Goal.Shadow: cells = st.burned; elem = Elem.Shade; break;
                 case Goal.Ice: cells = Cracked(Kind.Ice); elem = Elem.Frost; break;
                 case Goal.Ghosts: cells = Cracked(Kind.Ghost); elem = Elem.Frost; break;
                 default: cells = Popped(st, b.L.collect); elem = b.L.collect; break;
             }
-            for (int k = 0; k < cells.Count; k++)
+            HitShield(cells.Select(c => CellPos(c.x, c.y)).ToList(), elem);
+            return cells.Count;
+        }
+
+        /// <summary>Осколки цели по одному летят в щит врага.</summary>
+        void HitShield(List<Vector2> from, int elem)
+        {
+            var owner = b;
+            for (int k = 0; k < from.Count; k++)
             {
                 flying++;
-                vfx.Shot(CellPos(cells[k].x, cells[k].y), vfx.At(foe.Shield.Target), Elem.Bright(elem), 76, 0.5f, () =>
+                vfx.Shot(from[k], vfx.At(foe.Shield.Target), Elem.Bright(elem), 76, 0.5f, () =>
                 {
                     if (owner != b) return;
                     flying--; shownLeft = Mathf.Max(GoalCount(), shownLeft - 1); ShieldHit(elem);
                 }, k * 0.1f);
             }
-            return cells.Count;
         }
 
         /// <summary>Где лопнули руны этого цвета.</summary>
@@ -418,8 +435,9 @@ namespace Keepers.Game
             var from = vfx.At(heroes[Hero.Jeff].face); float u = board.CellSize, end = 0; int k = 0;
             foreach (var f in st.fx.Where(f => f.sp == Sp.Jeff))
             {
-                var at = CellPos(f.x, f.y); float delay = k++ * 0.09f, dur = 0.3f;
-                vfx.Arrow(from, at, Elem.Bright(Rune.Leaf), u * 1.3f, dur, () => { vfx.Shock(at, Elem.Bright(Rune.Leaf), u * 1.5f); board.Bump(f.x, f.y); sfx.Play("arrow"); }, delay);
+                var at = CellPos(f.x, f.y); float ring = Pitch(k), delay = k++ * 0.09f, dur = 0.3f; // каждая стрела на ступень выше
+                vfx.Arrow(from, at, Elem.Bright(Rune.Leaf), u * 1.3f, dur, () => { vfx.Shock(at, Elem.Bright(Rune.Leaf), u * 1.5f); board.Bump(f.x, f.y); sfx.Play("arrowhit", ring); }, delay);
+                vfx.After(delay, () => sfx.Play("arrowfly", ring));
                 end = delay + dur;
             }
             return end + 0.05f;

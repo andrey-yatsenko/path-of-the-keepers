@@ -72,8 +72,7 @@ namespace Keepers.Core
         public bool Frozen(int x, int y) => board[y, x] != null && board[y, x].ice > 0;
         /// <summary>Не падает: держит столбец над собой.</summary>
         public bool Fixed(int x, int y) { var t = board[y, x]; return t != null && (t.ice > 0 || t.pot > 0 || t.heart > 0 || t.root > 0); }
-        /// <summary>Нельзя сдвинуть свайпом: закреплено или это камень (камень только падает).</summary>
-        public bool Stuck(int x, int y) => Fixed(x, y) || Obj(board[y, x]) == Kind.Rock;
+        public bool Rock(Cell c) => Obj(At(c)) == Kind.Rock;
         /// <summary>Ломается совпадением рядом.</summary>
         public bool Hard(int x, int y) => Fixed(x, y) || Obj(board[y, x]) == Kind.Bone;
         static bool Plain(Tile t) => t != null && t.c >= 0 && t.sp == null && t.ice == 0 && t.mine == 0 && t.root == 0 && t.fade == 0 && !t.ghost;
@@ -211,9 +210,12 @@ namespace Keepers.Core
             while (n-- > 0 && PlaceObject(new Tile { rock = 1 }, 0, lastRow) != null) rocksOut++;
         }
 
+        List<Cell> RocksAtEdge() => CellsWhere((t, c) => t.rock > 0 && AtEdge(c));
+        public bool AtEdge(Cell c) => c.y == columns[c.x][columns[c.x].Length - 1];
+
         List<Cell> DropRocks()
         {
-            var dropped = CellsWhere((t, c) => t.rock > 0 && c.y == columns[c.x][columns[c.x].Length - 1]);
+            var dropped = RocksAtEdge();
             foreach (var c in dropped) board[c.y, c.x] = null;
             rocksGot += dropped.Count;
             return dropped;

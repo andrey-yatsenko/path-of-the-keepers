@@ -8,14 +8,27 @@ namespace Keepers.Core
     public static class Bot
     {
         const int TurnLimit = 200, NoviceChoices = 3;
-        const double SpecialPairScore = 40, StarScore = 30;
+        const double SpecialPairScore = 40, StarScore = 30, RockPushScore = 4, RockOutScore = 14;
 
         /// <summary>Насколько хорош обмен. 0 — совпадения нет.</summary>
         public static double ScoreSwap(Battle b, Cell from, Cell to)
         {
             var first = b.board[from.y, from.x]; var second = b.board[to.y, to.x];
+            if (b.Rock(from) || b.Rock(to)) return ScorePush(b, from, to) + ScoreMatch(b, from, to);
             if (first.sp != null && second.sp != null) return SpecialPairScore;
             if (first.sp == Sp.Star || second.sp == Sp.Star) return StarScore;
+            return ScoreMatch(b, from, to);
+        }
+
+        /// <summary>Камень толкают вниз: у нижнего края он выпадает.</summary>
+        static double ScorePush(Battle b, Cell from, Cell to)
+        {
+            if (!b.Rock(from) || b.Rock(to) || to.y <= from.y) return 0;
+            return b.AtEdge(to) ? RockOutScore : RockPushScore;
+        }
+
+        static double ScoreMatch(Battle b, Cell from, Cell to)
+        {
             b.SwapRaw(from.x, from.y, to.x, to.y);
             double score = b.MakesMatch(from.x, from.y) || b.MakesMatch(to.x, to.y) ? ScoreRuns(b, b.FindRuns()) : 0;
             b.SwapRaw(from.x, from.y, to.x, to.y);

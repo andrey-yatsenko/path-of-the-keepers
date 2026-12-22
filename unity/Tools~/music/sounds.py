@@ -79,3 +79,9 @@ save('whoosh', wind)
 save('boom', at(1.1, (0, 1, np.tanh(3 * sweep(1.0, 170, 42, .5) * fall(1.0, 5))), (0, .5, norm(band(noise(.25), 200, 2600)) * fall(.25, 22, .001)), (.05, .35, norm(grains(.9, 40, 400, 2600, .04, 80)))))
 # Рвутся когти босса: три быстрых росчерка.
 save('rip', at(.6, *((i * .07, 1, norm(band(noise(.3), 900 + 500 * i, 5200)) * fall(.3, 13, .02)) for i in range(3)), (0, .5, np.tanh(2 * sweep(.4, 140, 60)) * fall(.4, 9))))
+# Стрела Джефа. Полёт: щелчок тетивы и чистый звонкий свист, который проносится мимо. Попадание: «дзынь».
+flight = t(.34) / .34
+whistle = sum(g * np.sin(2 * np.pi * np.cumsum(k * (2350 + 900 * np.sin(np.pi * flight ** .8) - 350 * flight)) / RATE) for k, g in ((1, 1), (2, .28), (3, .1)))
+save('arrowfly', at(.42, (0, .7, np.tanh(2 * sweep(.09, 620, 300)) * fall(.09, 45, .001)), (.01, 1, whistle * np.sin(np.pi * flight ** .7) ** 1.4), (.01, .3, norm(band(noise(.34), 3500, 8500)) * np.sin(np.pi * flight) ** 2)))
+ting = sum(g * np.sin(2 * np.pi * f * t(.55)) * np.exp(-t(.55) * k) for f, g, k in ((1174.7, .5, 11), (2349.3, 1, 9), (3520, .45, 13), (5920, .3, 20), (7900, .18, 30)))
+save('arrowhit', at(.6, (0, 1, norm(ting)), (0, .5, norm(band(noise(.03), 1800, 7000)) * fall(.03, 130, .0005))))

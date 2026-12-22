@@ -35,10 +35,12 @@ namespace Keepers.Game
         void PopSound(Step st)
         {
             int step = Mathf.Clamp(st.cascade - 1, 0, Scale.Length - 1);
-            sfx.Play("pop", 1 + 0.05f * Mathf.Min(step, 6)); sfx.Play("note", Mathf.Pow(2, Scale[step] / 12f));
+            sfx.Play("pop", 1 + 0.05f * Mathf.Min(step, 6)); sfx.Play("note", Pitch(step));
             int main = MainColor(st); if (main >= 0) sfx.Play(ElementSound[main]);
             if (st.cascade >= 3 || st.pop.Count >= 9) Haptics.Medium(); else Haptics.Light();
         }
+
+        static float Pitch(int step) => Mathf.Pow(2, Scale[Mathf.Min(step, Scale.Length - 1)] / 12f);
 
         /// <summary>Каких рун лопнуло больше всего; −1 — цветных не было.</summary>
         int MainColor(Step st)
@@ -48,10 +50,10 @@ namespace Keepers.Game
             int most = by.Max(); return most == 0 ? -1 : System.Array.IndexOf(by, most);
         }
 
-        /// <summary>Спецруна сработала: свист луча или тяжёлый взрыв под её собственный звук.</summary>
+        /// <summary>Спецруна сработала: свист луча или тяжёлый взрыв под её собственный звук. Стрелы Джефа звенят сами, в залпе.</summary>
         void SpecialSound(Step st)
         {
-            foreach (string sp in st.fx.Select(f => f.sp == Sp.Row || f.sp == Sp.Col || f.sp == Sp.Jeff ? "arrow" : f.sp).Distinct()) sfx.Play(sp);
+            foreach (string sp in st.fx.Where(f => f.sp != Sp.Jeff).Select(f => f.sp == Sp.Row || f.sp == Sp.Col ? "arrow" : f.sp).Distinct()) sfx.Play(sp);
             if (st.fx.Any(f => f.sp == Sp.Row || f.sp == Sp.Col || f.sp == Sp.Falcon)) sfx.Play("whoosh");
             if (st.fx.Any(Blast)) { sfx.Play("boom"); Haptics.Heavy(); }
         }

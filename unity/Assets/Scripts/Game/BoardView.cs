@@ -18,10 +18,14 @@ namespace Keepers.Game
         {
             public RectTransform rt, body; public Image gem, dim, sp, ice, root, mine, ghost, ash; public Text num;
             public int id, cx, cy; public string key, kind;
-            public float x, y, fx, fy, t, dur; public bool moving, fall;
+            public float x, y, fx, fy, t, dur; public bool moving, fall, rock;
             public float land = 1, born = 1, pop = -1, bump = 1, delay, fuse;
         }
 
+        /// <summary>Камень, который вываливается за нижний край поля.</summary>
+        sealed class Boulder { public TileView v; public float y, t, dur, spin; }
+
+        const float OutTime = 1.8f, OutDepth = 1.5f; // вываливается медленнее, чем падают руны, и на столько клеток ниже поля
         const float PopTime = 0.2f, BornTime = 0.26f, GashTime = 0.32f, RipTime = 0.35f;
         // Падение: у всех рун одно ускорение (путь = k², время = корень из высоты), поэтому столбец летит вместе и руны не догоняют друг друга.
         const float FallHang = 0.08f, FallTime = 0.135f;
@@ -33,7 +37,7 @@ namespace Keepers.Game
         string junk = Kind.Bone; // чем выглядят обломки на этом уровне
         Image cursor, markFrame, gash; List<Cell> marked = new List<Cell>(); float gashT = 1, ripT = 1;
         readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
-        readonly List<int> dead = new List<int>();
+        readonly List<int> dead = new List<int>(); readonly List<Boulder> boulders = new List<Boulder>();
         Cell? selected; Cell? hintA, hintB; float hintT;
 
         /// <summary>Руна стала спецруной или появилась новая: координаты клетки и стихия.</summary>
@@ -172,7 +176,8 @@ namespace Keepers.Game
         public void Clear()
         {
             foreach (var t in tiles.Values) Destroy(t.rt.gameObject);
-            tiles.Clear(); Select(null); Hint(null, null);
+            foreach (var r in boulders) Destroy(r.v.rt.gameObject);
+            tiles.Clear(); boulders.Clear(); Select(null); Hint(null, null);
             Array.Clear(shadeA, 0, shadeA.Length); Array.Clear(webA, 0, webA.Length); Array.Clear(veilA, 0, veilA.Length);
         }
 
@@ -198,7 +203,7 @@ namespace Keepers.Game
                     if (v.key != key)
                     {
                         if (!isNew && mode != Move.Instant) { v.bump = 0; if (t.sp != null && v.kind != t.sp) onMade?.Invoke(x, y, t.c); }
-                        v.key = key; v.kind = t.sp; Paint(v, t);
+                        v.key = key; v.kind = t.sp; v.rock = t.rock > 0; Paint(v, t);
                     }
                     v.pop = -1; v.fuse = 0; v.cx = x; v.cy = y;
                     if (mode == Move.Instant) { v.x = x; v.y = y; v.moving = false; }
@@ -221,8 +226,31 @@ namespace Keepers.Game
                 }
             dead.Clear();
             foreach (var kv in tiles) if (!seen.Contains(kv.Key)) dead.Add(kv.Key);
-            foreach (int id in dead) { Destroy(tiles[id].rt.gameObject); tiles.Remove(id); }
+            foreach (int id in dead)
+            {
+                var v = tiles[id]; tiles.Remove(id);
+                if (v.rock && mode == Move.Fall) longest = Mathf.Max(longest, TumbleOut(v)); else Destroy(v.rt.gameObject);
+            }
             return longest;
+        }
+
+        /// <summary>Камень с доски не исчезает, а падает поверх рамы за нижний край. Возвращает время падения.</summary>
+        float TumbleOut(TileView v)
+        {
+            v.rt.SetParent(rect, false); v.rt.SetAsLastSibling(); v.body.localScale = Vector3.one; v.body.anchoredPosition = Vector2.zero;
+            var r = new Boulder { v = v, y = v.y, dur = FallTime * OutTime * Mathf.Sqrt(H + OutDepth - 1 - v.y), spin = v.id % 2 == 0 ? 35 : -35 };
+            boulders.Add(r); return r.dur;
+        }
+
+        void TickBoulders(float dt)
+        {
+            for (int i = boulders.Count - 1; i >= 0; i--)
+            {
+                var r = boulders[i]; r.t += dt / r.dur; float k = Mathf.Min(1, r.t);
+                if (k >= 1) { Destroy(r.v.rt.gameObject); boulders.RemoveAt(i); continue; }
+                r.v.y = Mathf.Lerp(r.y, H + OutDepth - 1, k * k); Place(r.v);
+                r.v.body.localRotation = Quaternion.Euler(0, 0, r.spin * k * k);
+            }
         }
 
         public bool TryFind(int id, out int x, out int y, out int c)
@@ -328,7 +356,7 @@ namespace Keepers.Game
                     Approach(web[y, x], webA[y, x], dt);
                     Approach(veil[y, x], veilA[y, x], dt);
                 }
-            TickGash(dt, now);
+            TickGash(dt, now); TickBoulders(dt);
             if (cursor.enabled) { var c = cursor.color; c.a = 0.75f + 0.25f * Mathf.Sin(now * 8); cursor.color = c; }
         }
 

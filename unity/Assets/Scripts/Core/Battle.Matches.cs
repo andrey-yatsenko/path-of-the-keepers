@@ -219,7 +219,7 @@ namespace Keepers.Core
         /* ----- Есть ли ход ----- */
         public void SwapRaw(int x1, int y1, int x2, int y2) => (board[y1, x1], board[y2, x2]) = (board[y2, x2], board[y1, x1]);
 
-        bool CanMove(int x, int y) => Inside(x, y) && !shadow[y, x] && !veil[y, x] && !Stuck(x, y);
+        bool CanMove(int x, int y) => Inside(x, y) && !shadow[y, x] && !veil[y, x] && !Fixed(x, y);
 
         public bool HasMove()
         {

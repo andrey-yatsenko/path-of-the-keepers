@@ -127,6 +127,23 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void BoulderIsPushedInAnyDirectionAndDropsAtTheEdge()
+        {
+            var b = new Battle(m.StartLevel("chapter2", 0), null, new Rng(5)); int moves = b.moves;
+            Cell Boulder() { for (int y = 0; y < b.H; y++) for (int i = 0; i < b.W; i++) if (b.Rock(new Cell(i, y))) return new Cell(i, y); return default; }
+            var at = Boulder(); var near = Battle.Dirs.Select(d => at.Step(d)).Where(c => b.CanSwap(at, c) == null).ToList();
+            Assert.IsNotEmpty(near); Assert.IsTrue(b.Swap(at, near[0]).ok); Assert.AreEqual(moves - 1, b.moves, "толчок тратит ход");
+            // Ставим камень над нижней клеткой и толкаем вниз: он выпадает без совпадения.
+            for (int tries = 0; tries < 50 && b.rocksGot == 0 && b.status == "play"; tries++)
+            {
+                var c = Boulder(); var down = new Cell(c.x, c.y + 1); if (b.CanSwap(c, down) != null) break;
+                b.moves++; b.party = b.maxP; Assert.IsTrue(b.Swap(c, down).ok);
+            }
+            Assert.Greater(b.rocksGot, 0); Assert.AreEqual(b.L.rocks - b.rocksGot, b.Count("rock"));
+            b.free = true; Assert.AreEqual("far", b.CanSwap(Boulder(), new Cell(Boulder().x, Boulder().y + 2)));
+        }
+
+        [Test]
         public void GoalLevelsAreWonOnlyByTheGoal()
         {
             foreach (var c in Db.D.Chapters) for (int i = 0; i < Meta.Count(c.id); i++)
