@@ -11,9 +11,9 @@ namespace Keepers.Game
     /// <summary>Карточка героя: портрет с кольцом заряда, сила умения, «Нажми!» или «Ранен».</summary>
     sealed class HeroCard
     {
-        public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, info, pillText, tag; public Image icon, tagBg;
+        public RectTransform card; public Button button; public Image face, ring, glow, frame, pill; public Text name, act, info, pillText, tag; public Image icon, tagBg;
         public Image por, panel; public bool hurt; public Color color; public float charge, shown, pulse = 1; public bool ready, hint;
-        /// <summary>Звёзды открытых навыков под портретом; skill — сколько их горит сейчас.</summary>
+        /// <summary>Звёзды открытых навыков своей строкой внизу карточки, чтобы не закрывали имя; skill — сколько их горит сейчас.</summary>
         public readonly Image[] stars = new Image[SkillStars]; public int skill = -1;
         public const int SkillStars = 3;
 
@@ -56,18 +56,19 @@ namespace Keepers.Game
             h.glow = Ui.Img("Glow", slot, Color.clear, Ui.Glow); h.glow.rectTransform.Place(-0.3f, -0.15f, 1.3f, 1.25f);
             var p = Ui.Kit("Panel", slot, "card_wood"); p.rectTransform.Place(0, 0, 1, 1); h.button = Clickable(p, () => use(i));
             h.frame = Ui.Kit("Ready", p.transform, "card_gold"); h.frame.rectTransform.Place(-0.05f, -0.035f, 1.05f, 1.035f); h.frame.color = Color.clear;
-            h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.72f, 168); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
+            h.face = Portrait(p.transform, out var holder); Square(holder, 0.5f, 0.765f, 164); Art.Set(h.face, "Portraits/" + def.art, Ui.Circle, Elem.Main(i));
             h.panel = p; h.por = h.face; h.face = Wrap(holder);
             var track = Ui.Img("Track", holder, new Color(0.03f, 0.06f, 0.05f), Ui.Ring); track.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
             h.ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(i), Color.white, 0.15f), Ui.Ring); h.ring.rectTransform.Place(-0.03f, -0.03f, 1.03f, 1.03f);
             h.ring.type = Image.Type.Filled; h.ring.fillMethod = Image.FillMethod.Radial360; h.ring.fillOrigin = (int)Image.Origin360.Top; h.ring.fillAmount = 0;
             var gem = Ui.Img("Gem", holder, Color.white); Art.Gem(gem, def.color); Square(gem.rectTransform, 0.95f, 0.84f, 52);
-            for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, holder, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.24f, k == 1 ? 0.01f : 0.04f, 42); }
-            h.name = Ui.Label("Name", p.transform, def.name, 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.04f, 0.265f, 0.96f, 0.405f);
+            for (int k = 0; k < HeroCard.SkillStars; k++) { h.stars[k] = Ui.Img("Star" + k, p.transform, Color.white); h.stars[k].preserveAspect = true; Square(h.stars[k].rectTransform, 0.5f + (k - 1) * 0.2f, 0.075f, 34); }
+            h.name = Ui.Label("Name", p.transform, def.name, 28, Ink); h.name.fontStyle = FontStyle.Bold; h.name.rectTransform.Place(0.08f, 0.385f, 0.92f, 0.52f); h.name.resizeTextMinSize = 24;
+            h.act = Ui.Label("Act", p.transform, Loc.T("hero.tag." + i), 26, Ink); h.act.rectTransform.Place(0.07f, 0.25f, 0.93f, 0.375f); h.act.resizeTextMinSize = 24;
             h.icon = Ui.Img("Icon", p.transform, h.color); Art.Set(h.icon, "Icons/" + Icons[i], Ui.Circle, h.color);
-            h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.27f, 0.16f, 44);
-            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.fontStyle = FontStyle.Bold; h.info.rectTransform.Place(0.42f, 0.05f, 0.96f, 0.265f);
-            h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.06f, 0.9f, 0.25f);
+            h.icon.color = Color.Lerp(Elem.Main(i), Ink, 0.35f); h.icon.preserveAspect = true; Square(h.icon.rectTransform, 0.3f, 0.185f, 40);
+            h.info = Ui.Label("Info", p.transform, "", 28, Cream, TextAnchor.MiddleLeft); h.info.fontStyle = FontStyle.Bold; h.info.rectTransform.Place(0.44f, 0.115f, 0.96f, 0.255f);
+            h.pill = Ui.Img("Pill", p.transform, Gold, Ui.Rounded); h.pill.pixelsPerUnitMultiplier = 1.6f; h.pill.rectTransform.Place(0.1f, 0.12f, 0.9f, 0.255f);
             h.pillText = Ui.Label("T", h.pill.transform, Loc.T("ui.tap"), 27, PillInk); h.pillText.fontStyle = FontStyle.Bold; h.pillText.rectTransform.Place(0, 0, 1, 1);
             h.tagBg = Ui.Img("Tag", p.transform, Color.green, Ui.Rounded); h.tagBg.pixelsPerUnitMultiplier = 1.8f; h.tagBg.rectTransform.Place(-0.03f, 0.87f, 0.3f, 1.02f);
             h.tag = Ui.Label("T", h.tagBg.transform, "", 26, Color.white); h.tag.fontStyle = FontStyle.Bold; h.tag.rectTransform.Place(0, 0, 1, 1);
@@ -90,20 +91,13 @@ namespace Keepers.Game
                 h.hurt = hurt; h.panel.color = hurt ? new Color(0.6f, 0.58f, 0.6f) : Color.white; h.por.color = hurt ? new Color(0.36f, 0.34f, 0.36f) : Color.white;
                 h.info.text = Power(b, i);
                 Stars(h, b.Sk(i));
-                bool weak = L.weak == i, res = L.resist == i;
+                bool weak = L.weak == i && !b.Shielded, res = L.resist == i && !b.Shielded;
                 h.tagBg.gameObject.SetActive(weak || res); h.tag.text = weak ? "×2" : "×½"; h.tagBg.color = weak ? new Color(0.2f, 0.5f, 0.2f) : new Color(0.4f, 0.32f, 0.25f);
             }
         }
 
-        /// <summary>Сила умения строкой: стрелы×урон, щит, спецруны, лечение, ходы.</summary>
-        static string Power(Battle b, int i) => i switch
-        {
-            Hero.Jeff => $"{b.JeffN()}×{Mathf.RoundToInt((float)(b.JeffA() * b.Mult(Hero.Jeff)))}",
-            Hero.Nick => b.NickShield().ToString(),
-            Hero.Sem => b.SemN().ToString(),
-            Hero.Jessica => "+" + b.HealAmt(),
-            _ => "+" + b.StealN(),
-        };
+        /// <summary>Сила умения числом; у лечения и времени с плюсом.</summary>
+        static string Power(Battle b, int i) => (i == Hero.Jessica || i == Hero.Charles ? "+" : "×") + b.HeroPower(i);
 
         static void Stars(HeroCard h, int skill)
         {

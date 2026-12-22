@@ -52,7 +52,8 @@ namespace Keepers.Core
             readonly HashSet<Cell> keep;
             /// <summary>Плитки, которые пережили шаг, и предметы, разбитые совпадением рядом.</summary>
             readonly HashSet<int> survivors = new HashSet<int>(); readonly List<int> broken = new List<int>();
-            double damage, weakDamage; int burned;
+            readonly List<Cell> burned = new List<Cell>();
+            double damage, weakDamage;
 
             public CascadeStep(Battle battle, Blast blast, int number)
             {
@@ -69,14 +70,15 @@ namespace Keepers.Core
                 foreach (var c in cells) HitCell(c);
                 HitNeighbours();
                 b.Tally(Kind.Ice, cracked.Count(c => c.kind == Kind.Ice && c.left == 0));
-                if (burned > 0) { b.burnedThisTurn = true; if (b.Has("blood")) b.Heal(3 * burned); }
+                if (burned.Count > 0) { b.burnedThisTurn = true; if (b.Has("blood")) b.Heal(3 * burned.Count); }
                 Scale(1 + R.cascadeBonus * (number - 1));
                 foreach (int element in elements) ApplyElement(element);
                 if (b.vulnT > 0) Scale(R.vulnMul);
                 if (breaksStrike) b.BreakTele(msgs);
                 b.Tally("weak", weakDamage);
                 ChargeRelic();
-                b.foeHp -= damage;
+                Scale(b.Shielded ? 0 : 1);
+                b.HitFoe(damage);
 
                 var made = ClearCells();
                 foreach (var c in cracked.Where(c => c.kind == Kind.Ice || c.kind == Kind.Root))
@@ -88,7 +90,7 @@ namespace Keepers.Core
                 {
                     pop = popped.Where(id => !survivors.Contains(id)).Concat(broken).ToList(),
                     dmg = damage, wk = weakDamage, cascade = number, cracked = cracked, fx = b.fx, elemFx = elemFx,
-                    dropped = dropped, snap = b.TakeSnapshot(spawn, made),
+                    dropped = dropped, burned = burned, snap = b.TakeSnapshot(spawn, made),
                 };
                 b.fx = new List<Fx>();
                 return step;
@@ -110,7 +112,7 @@ namespace Keepers.Core
                 if (t.root > 0) { CutRoot(c); keep.Add(c); return; }
                 if (t.ice > 0) { CrackIce(c); if (Stone && t.ice > 0) CrackIce(c); return; }
                 bool dark = b.Dark(c);
-                if (dark) { b.shadow[c.y, c.x] = false; burned++; }
+                if (dark) { b.shadow[c.y, c.x] = false; burned.Add(c); }
                 if (t.c < 0) { if (HitObject(c, false) > 0 && Stone) HitObject(c, false); return; }
                 // Паутина и Тень забирают удар руны на себя.
                 if (!web && !dark && t.sp != Sp.Star && t.sp != Sp.Used) HitRune(t.c, blast.arrows.Contains(c));

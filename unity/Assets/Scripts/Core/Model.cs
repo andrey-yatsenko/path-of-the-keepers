@@ -81,6 +81,7 @@ namespace Keepers.Core
         public List<int> pop = new List<int>();
         public double dmg, wk; public int cascade;
         public List<Cell> dropped = new List<Cell>();   // камни, выпавшие с доски: откуда они ушли
+        public List<Cell> burned = new List<Cell>();    // клетки, где сгорела Тень
         public List<Cracked> cracked = new List<Cracked>();
         public List<Fx> fx = new List<Fx>();
         public List<ElemFx> elemFx = new List<ElemFx>();

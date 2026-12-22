@@ -8,7 +8,7 @@ namespace Keepers.Core
     public static class Sim
     {
         /// <summary>Средние по уровню главы. first — доля побед с первой попытки; left и hpOut — среди этих побед, wounds и dead — тоже по первым попыткам.</summary>
-        public sealed class StepResult { public int level; public string name; public double first, tries, hpIn, hpOut, dead, wounds, left, skills; }
+        public sealed class StepResult { public int level; public string name; public double stars, first, tries, hpIn, hpOut, dead, wounds, left, skills; }
 
         public sealed class LevelResult { public int level; public string name; public double rate, left; }
 
@@ -31,7 +31,7 @@ namespace Keepers.Core
             foreach (var r in results)
             {
                 double wins = Math.Max(1, r.first);
-                r.left /= wins; r.hpOut /= wins;
+                r.stars /= players; r.left /= wins; r.hpOut /= wins;
                 r.first /= players; r.tries /= players; r.hpIn /= players; r.dead /= players; r.wounds /= players; r.skills /= players;
             }
             return results;
@@ -64,7 +64,7 @@ namespace Keepers.Core
                 bool win = Bot.PlayBattle(battle, true, novice);
                 result.tries++;
                 if (attempt == 0) AddFirstTry(result, battle, hpIn, win);
-                if (win) { meta.Win(run, battle, 1); return; }
+                if (win) { result.stars += Meta.StarsFor(battle); meta.Win(run, battle, 1); return; }
                 meta.Lose(run, battle, 1);
             }
             meta.PassUntil(track, level + 1);

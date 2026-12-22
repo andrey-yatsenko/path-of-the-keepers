@@ -126,6 +126,47 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void GoalLevelsAreWonOnlyByTheGoal()
+        {
+            foreach (var c in Db.D.Chapters) for (int i = 0; i < Meta.Count(c.id); i++)
+                {
+                    if (Db.D.Track(c.id)[i].goal == null) continue;
+                    var b = new Battle(m.StartLevel(c.id, i), null, new Rng(6)); double hp = b.foeHp;
+                    Bot.PlayBattle(b, true, false, r => { if (r != null) { Assert.IsEmpty(r.hits); Assert.IsTrue(r.steps.All(s => s.dmg == 0)); } });
+                    Assert.AreEqual(hp, b.foeHp, "враг под щитом не теряет здоровья"); Assert.AreEqual(b.status == "win", b.GoalLeft() <= 0);
+                }
+        }
+
+        [Test]
+        public void BoughtMovesGiveNoStars()
+        {
+            var b = new Battle(m.StartLevel("chapter1", 0), null, new Rng(3)); int own = (int)System.Math.Ceiling(b.L.moves * Db.R.starMoves[0]) - 1;
+            b.moves = own; Assert.AreEqual(1, Meta.StarsFor(b));
+            b.status = "lose"; b.SecondWind();
+            Assert.Greater(b.moves, own); Assert.AreEqual(own, b.OwnMoves); Assert.AreEqual(1, Meta.StarsFor(b), "добавленные ходы звёзд не дают");
+        }
+
+        [Test]
+        public void WoundedPartyGetsNoThirdStar()
+        {
+            var b = new Battle(m.StartLevel("chapter1", 5), null, new Rng(3)); int need = b.WoundHeal(Db.R.woundOrder[0]);
+            b.moves = b.L.moves; b.party = need; Assert.AreEqual(3, Meta.StarsFor(b));
+            b.party = need - 1; Assert.AreEqual(2, Meta.StarsFor(b), "есть раненый герой");
+        }
+
+        [Test]
+        public void EveryBoosterWorksAfterTheFirstMove()
+        {
+            foreach (var booster in Db.D.Boosters.Where(x => x.id != "breath"))
+            {
+                var run = m.StartLevel("chapter1", 10); run.boost[booster.id] = 1;
+                var b = new Battle(run, null, new Rng(3)); var move = Bot.BestMove(b).Value; b.Swap(move.Item1, move.Item2);
+                Assert.IsFalse(b.fresh); Assert.IsTrue(b.CanBoost(booster.id), booster.id);
+                Assert.IsNotNull(booster.id == "hammer" ? b.Hammer(new Cell(3, 3)) : b.UseBooster(booster.id));
+            }
+        }
+
+        [Test]
         public void ShadowBitesParty()
         {
             var b = new Battle(m.StartLevel("chapter1", 6), null, new Rng(4)); int bites = 0;

@@ -119,22 +119,37 @@ namespace Keepers.Game
 
         static string BoonName(string id) => Db.D.Boons.Find(x => x.id == id)?.name ?? id;
 
-        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {h.role}" }).ToList();
+        List<Item> HeroLegend() => Db.D.Heroes.Select((h, i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {b.HeroAct(i)}" }).ToList();
 
         /// <summary>Картинка к карточке: сама спецруна или предмет, о котором речь.</summary>
         Action<RectTransform> TeachPic(JObject t)
         {
-            var o = t["obj"] as JObject; var obj = o?.Properties().FirstOrDefault()?.Name;
-            bool ice = (bool?)t["ice"] == true || b.L.goal == "ice";
-            string art = t["sp"] != null ? "Specials/" + t["sp"] : obj != null ? "Obj/" + obj : ice ? "Obj/ice2" : (bool?)t["web"] == true ? "Obj/web" : b.L.goal == "shadow" ? "Obj/shadow" : null;
+            var L = b.L; var obj = (t["obj"] as JObject)?.Properties().FirstOrDefault()?.Name; var sp = (string)t["sp"];
+            bool ice = (bool?)t["ice"] == true || L.goal == Goal.Ice, web = (bool?)t["web"] == true;
+            if ((bool?)t["heroes"] == true) return null; // у окна героев свой список с портретами
+            // Босс — его портрет; слабость — руна с ×2; первое окно — три руны в ряд; Реликвия — её камень.
+            if (L.boss) return r => { var f = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); };
+            if (sp == null && obj == null && !ice && !web && L.goal == null)
+            {
+                if (L.armor > 0) return r => { var im = Ui.Img("Armor", r, Gold); Art.Set(im, "Icons/shield", Ui.Circle, Gold); im.color = Gold; im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 150); };
+                if (L.weak is int w && run.level > 0) return r => { PicGem(r, w, 0.42f); PicMark(r, "×2"); };
+                if ((bool?)t["relic"] == true) return r => { var im = Ui.Kit("Relic", r, "relic_stone"); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); };
+                if (run.level == 0) return r => { for (int k = 0; k < 3; k++) PicGem(r, 3, 0.3f + 0.2f * k, 130); };
+                return null;
+            }
+            string art = sp != null ? "Specials/" + sp : obj != null ? "Obj/" + obj : ice ? "Obj/ice2" : web ? "Obj/web" : L.goal == Goal.Shadow ? "Obj/shadow" : null;
             if (art == null) return null;
-            bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || (string)t["sp"] == "star"; int gem = obj == "mine" ? 2 : ice ? 3 : (bool?)t["web"] == true ? 1 : 0;
+            bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || sp == "star"; int gem = obj == "mine" ? 2 : ice ? 3 : web ? 1 : 0;
             return r =>
             {
-                if (!alone) { var g = Ui.Img("Gem", r, Color.white); g.preserveAspect = true; Art.Gem(g, gem); Square(g.rectTransform, 0.5f, 0.5f, 160); }
+                if (!alone) PicGem(r, gem, 0.5f);
                 var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); im.preserveAspect = true; if (ice) im.color = new Color(1, 1, 1, 0.72f); Square(im.rectTransform, 0.5f, 0.5f, 165);
             };
         }
+
+        static void PicGem(RectTransform r, int c, float x, float size = 160) { var g = Ui.Img("Gem", r, Color.white); g.preserveAspect = true; Art.Gem(g, c); Square(g.rectTransform, x, 0.5f, size); }
+
+        static void PicMark(RectTransform r, string text) { var t = Ui.Label("Mark", r, text, 72, new Color(0.3f, 0.62f, 0.25f)); t.fontStyle = FontStyle.Bold; t.rectTransform.Place(0.52f, 0.1f, 0.8f, 0.9f); }
 
         /* ---------- Жизни ---------- */
         void NoLives(Action go)
@@ -273,22 +288,40 @@ namespace Keepers.Game
         void HeroInfo(int i)
         {
             var h = Db.D.Heroes[i]; int need = b.Need(i), have = Mathf.Min(need, b.charge[i]); var s = new StringBuilder(b.Wounded(i) ? $"<color=#ff9a70><b>{Loc.T("ui.hero.wounded", b.WoundHeal(i))}</b></color>\n" : ""); s.Append(b.HeroDesc(i));
-            if (b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
+            if (!b.Shielded && b.L.weak == i) s.Append($"\n<color=#8fe08a>{Loc.T("ui.hero.weak")}</color>"); if (!b.Shielded && b.L.resist == i) s.Append($"\n<color=#ff9a70>{Loc.T("ui.hero.resist")}</color>");
             Window($"{h.name}, {h.role}", s.ToString(), Db.D.HeroSkills[i].Take(b.Sk(i)).Select((x, n) => new Item { icon = $"Kit/Skills/{h.art}_{n + 1}", title = x.name, desc = x.desc }).Prepend(new Item { icon = "Gems/gem" + i, title = Loc.T("ui.hero.charge", have, need), desc = Loc.T("ui.hero.how", Elem.Name(i)), progress = (float)have / need }).ToList(), Loc.T("ui.ok"), CloseModal, tapOut: true,
                 pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); Art.Set(f, "Portraits/" + h.art, Ui.Circle, Gold); });
         }
 
+        /// <summary>Первое нажатие на бустер объясняет, что он делает; дальше он срабатывает сразу.</summary>
+        void BoostInfo(string id)
+        {
+            var def = Db.D.Boosters.Find(x => x.id == id);
+            Window(def.name, char.ToUpper(def.desc[0]) + def.desc.Substring(1) + ".", null, Loc.T("ui.boost.use"), () => { meta.seen.Add(BoostSeen + id); SaveMeta(); CloseModal(); UseBooster(id); }, tapOut: true, pic: r => { var im = Ui.Img("Boost", r, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + id, Ui.Circle, Gold); Square(im.rectTransform, 0.5f, 0.5f, 170); });
+            modalOut = CloseModal; // мимо окна — закрыть, а не потратить бустер
+        }
+
+        /// <summary>Первый большой замах босса: всё темнеет, кроме линии удара, рядом объяснение.</summary>
+        void BigInfo()
+        {
+            meta.seen.Add(BigSeen); SaveMeta(); busy = true; sfx.Play("roar");
+            spotlight.Show(board.MarkRect, foeFace.sprite, Loc.T("ui.big.title"), Loc.T("ui.big.text"), () => { sfx.Play("click"); busy = false; Touch(); Buttons(); });
+        }
+
+        const string BoostSeen = "boost:", BigSeen = "big";
+
         void RelicInfo()
         {
-            var adv = b.RelicSpent() ? "ui.relic.info.spent" : b.foeHp <= Db.R.relicDamage ? "ui.relic.info.kill" : b.ShadowCount() >= 4 ? "ui.relic.info.shadow" : "ui.relic.info.wait";
-            Window(Loc.T("ui.relic.name"), Loc.T("ui.relic.info", Db.R.relicDamage) + "\n" + (run.track != null ? Loc.T("ui.relic.cost.level") : Loc.T("ui.relic.cost.run", run.whisper)), new List<Item> { new Item { icon = "Icons/sun", title = Loc.T("ui.relic", (int)b.relic), desc = Loc.T(adv), progress = (float)(b.relic / 100) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
+            var adv = b.RelicSpent() ? "ui.relic.info.spent" : !b.Shielded && b.foeHp <= Db.R.relicDamage ? "ui.relic.info.kill" : b.ShadowCount() >= 4 ? "ui.relic.info.shadow" : "ui.relic.info.wait";
+            Window(Loc.T("ui.relic.name"), (b.Shielded ? Loc.T("ui.relic.info.goal") : Loc.T("ui.relic.info", Db.R.relicDamage)) + "\n" + (run.track != null ? Loc.T("ui.relic.cost.level") : Loc.T("ui.relic.cost.run", run.whisper)), new List<Item> { new Item { icon = "Icons/sun", title = Loc.T("ui.relic", (int)b.relic), desc = Loc.T(adv), progress = (float)(b.relic / 100) } }, Loc.T("ui.ok"), CloseModal, tapOut: true);
         }
 
         void FoeInfo()
         {
             var L = b.L; var items = new List<Item>();
-            if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
-            if (L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", Elem.Name(rs)) });
+            if (b.Shielded) items.Add(new Item { icon = "Kit/shield", title = Loc.T("ui.foe.shield"), desc = Loc.T("ui.foe.shield.text") });
+            else if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = L.heroes != false ? Loc.T("ui.foe.hero", Db.D.Heroes[w].name) : null });
+            if (!b.Shielded && L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", Elem.Name(rs)) });
             if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc })); }
             Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal != null ? GoalText() : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); string rage = "Portraits/" + L.art + "_rage"; Art.Set(f, half && Art.Get(rage) != null ? rage : "Portraits/" + L.art, Ui.Circle, Gold); });
         }
@@ -315,7 +348,8 @@ namespace Keepers.Game
         {
             var r = run; var w = meta.Win(r, b, Seconds, skipped); skipped = false; SaveMeta(); Rewards(); SaveMeta(); sfx.Play("coin");
             var s = new StringBuilder(Loc.T("ui.win.copper", w.embers)); if (w.finale > 0) s.Append(" " + Loc.T("ui.win.finale", w.finale));
-            if (w.partyHp >= 0) s.Append("\n" + Loc.T("ui.win.camp", w.partyHp, w.partyMax, w.camp)); if (w.bonus > 0) s.Append("\n" + Loc.T("ui.win.bonus", w.bonus));
+            if (w.partyHp >= 0) s.Append("\n" + (w.camp > 0 ? Loc.T("ui.win.camp", w.partyHp, w.partyMax, w.camp) : Loc.T("ui.win.party", w.partyHp, w.partyMax)));
+            if (w.bonus > 0) s.Append("\n" + Loc.T("ui.win.bonus", w.bonus));
             var items = new List<Item>();
             if (r.track == null)
             {
@@ -355,7 +389,7 @@ namespace Keepers.Game
             }
             if (best != null) items.Insert(0, best);
             if (GrowthItem(offer, () => WinWindow(w, text, t, i, next, gate, offer, true)) is Item grow) items.Insert(best != null ? 1 : 0, grow);
-            if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
+            if (w.stars < 3) items.Add(new Item { icon = "Icons/star_off", title = Loc.T("ui.win.replay"), desc = w.needHp > 0 ? Loc.T("ui.win.replay.hp", w.needHp) : Loc.T("ui.win.replay.text", Mathf.CeilToInt((float)(Db.D.Track(t)[i].moves * Db.R.starMoves[1]))), fn = () => StartLevel(t, i) });
             Window(w.last ? Loc.T("ui.win.chapter.title", Meta.Number(t)) : Loc.T("ui.win"), text, items, Loc.T("ui.tomap"), () => MapScreen(true), w.stars, keep: again);
         }
 

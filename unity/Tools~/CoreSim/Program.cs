@@ -49,7 +49,7 @@ static class Program
             Console.WriteLine(id + ": победа с 1-й попытки (цель) · попыток · здоровье на входе → выходе · гибель · ранены · ходов осталось · навыков");
             foreach (var r in Sim.Campaign(id, count, SimSeed))
                 Console.WriteLine($"{r.level,2} {r.name,-30} {r.first * 100,4:0}% ({Db.D.Track(id)[r.level - 1].target})  {r.tries:0.0}  {r.hpIn,3:0} → {r.hpOut,3:0}  "
-                                  + $"гибель {r.dead * 100,3:0}%  раны {r.wounds:0.0}  ходы {r.left:0.0}  нав {r.skills:0.0}");
+                                  + $"гибель {r.dead * 100,3:0}%  раны {r.wounds:0.0}  ходы {r.left:0.0}  нав {r.skills:0.0}  звёзды {r.stars:0.0}");
         }
         return Ok;
     }

@@ -13,7 +13,7 @@ namespace Keepers.Game
     public sealed partial class BattleView
     {
         RectTransform screens, screenSafe; string screen = ""; // "", title, map
-        bool Overlay => screen != "" || ModalOpen;
+        bool Overlay => screen != "" || ModalOpen || spotlight.Open;
         readonly List<(Text star, Text life, Image heart, Text copper, Text gold)> bars = new List<(Text, Text, Image, Text, Text)>();
         string mapAt; float autoAt; Action autoGo; float metaTick;
 

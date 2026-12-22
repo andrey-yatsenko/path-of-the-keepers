@@ -20,7 +20,7 @@ namespace Keepers.Game
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
         bool busy, hammerMode, hinted;
         Cell? selected;
-        bool half, low; double shownHp; int shownParty; float idle; int flying, broken, wounds, hintTurn = -99;
+        bool half, low; double shownHp; int shownParty, shownLeft; float idle; int flying, broken, wounds, hintTurn = -99;
 
         Coroutine turn;
 
@@ -40,7 +40,7 @@ namespace Keepers.Game
             Art.Set(bg, "Bg/" + (run.track ?? "chapter" + (run.level % Db.D.Chapters.Count + 1)) + "_art", null, new Color(0.07f, 0.12f, 0.09f)); // фоны глав: Bg/chapterN_art
             title.text = $"{run.level + 1}/{Meta.Count(run.track)}"; // глава видна на карте, здесь только номер уровня
             foe.Show(L);
-            shownHp = b.foeHp; shownParty = b.party;
+            shownHp = b.foeHp; shownParty = b.party; shownLeft = GoalCount();
             partyBar.Reset(); boostRow.RelicBar.Reset();
             board.Clear(); board.Shape(b); board.Mark(b.tele); broken = b.broken; wounds = b.WoundedN();
             var s = b.TakeSnapshot();
@@ -112,6 +112,7 @@ namespace Keepers.Game
         void UseHero(int i)
         {
             if (busy || b.status != "play") return;
+            string act = b.HeroAct(i);
             Clean(); var r = b.UseHero(i); if (r == null) { sfx.Play("click"); HeroInfo(i); return; }
             Deselect();
             sfx.Play("hero"); if (i == 2) sfx.Play("magic");
@@ -119,7 +120,8 @@ namespace Keepers.Game
             vfx.Shock(at, Elem.Bright(i), 330); vfx.Burst(at, i, 14);
             vfx.Tween(h.card, 0.4f, t => h.card.localScale = Vector3.one * (1 + 0.14f * Mathf.Sin(t * Mathf.PI)));
             Banner(Db.D.Heroes[i].name + "!", Elem.Bright(i));
-            PlayTurn(PlayResult(r, h.face, false, i));
+            Say(act);
+            PlayTurn(PlayResult(r, h.face, false, i, true));
         }
 
         void UseRelic()
@@ -136,7 +138,8 @@ namespace Keepers.Game
             if (busy || b.status != "play") return;
             Deselect();
             if (run.Boost(id) <= 0) { sfx.Play("click"); BuyBoosters(); return; }
-            if (!b.CanBoost(id)) { sfx.Play("bad"); Say(Loc.T("ui.boost.early")); return; }
+            if (!b.CanBoost(id)) return;
+            if (!meta.seen.Contains(BoostSeen + id)) { sfx.Play("click"); BoostInfo(id); return; }
             if (id == "hammer") { hammerMode = !hammerMode; Say(hammerMode ? Loc.T("ui.hammer") : ""); Hud(); return; }
             Clean(); var r = b.UseBooster(id); if (r == null) return; meta.Add("boosters");
             sfx.Play("made"); vfx.Shock(vfx.At(boostRow.Boosts[id].button), Gold, 260);
@@ -146,7 +149,8 @@ namespace Keepers.Game
         /* ---------- Порядок анимаций ---------- */
         Vector2 CellPos(int x, int y) => vfx.At(board.CellAt(x, y));
 
-        IEnumerator PlayResult(ActionResult r, Component from, bool swap, int elem = 4)
+        /// <param name="told">О действии уже сказано плашкой: итог хода её не перебивает.</param>
+        IEnumerator PlayResult(ActionResult r, Component from, bool swap, int elem = 4, bool told = false)
         {
             busy = true; movesText.text = Mathf.Max(0, b.moves).ToString(); Buttons();
             // Удары умений и Реликвии летят от героя.
@@ -156,7 +160,7 @@ namespace Keepers.Game
             for (int i = 0; i < r.steps.Count; i++)
             {
                 var st = r.steps[i];
-                bool act = st.pop.Count > 0 || st.cracked.Count > 0 || st.dropped.Count > 0;
+                bool act = st.pop.Count > 0 || st.cracked.Count > 0 || st.dropped.Count > 0 || st.burned.Count > 0;
                 // Стрелы Джефа долетают до клеток раньше, чем руны лопаются.
                 if (st.fx.Any(f => f.sp == Sp.Jeff)) yield return new WaitForSeconds(Volley(st));
                 if (act) yield return new WaitForSeconds(Explode(st));
@@ -166,6 +170,9 @@ namespace Keepers.Game
             }
             // Ждём, пока долетят снаряды.
             for (float w = 0; flying > 0 && w < 1.5f; w += Time.deltaTime) yield return null;
+
+            // Реликвия выжигает Тень сразу, без осколков; а разросшаяся Тень щит чинит.
+            if (b.Shielded && shownLeft != GoalCount()) { bool less = GoalCount() < shownLeft; shownLeft = GoalCount(); if (less) ShieldHit(Elem.Shade); else Hud(); }
 
             if (b.broken > broken)
             {
@@ -185,14 +192,15 @@ namespace Keepers.Game
             yield return new WaitForSeconds(board.Show(b.TakeSnapshot(), BoardView.Move.Fall));
             if (shownParty < b.party) { vfx.Number(vfx.At(partyBar.root), "+" + (b.party - shownParty), new Color(0.55f, 1, 0.6f), 54); vfx.Burst(vfx.At(partyBar.root), 3, 10); }
             shownHp = b.foeHp; shownParty = b.party;
-            if (r.msgs.Count > 0) Say(string.Join(" ", r.msgs.Skip(Mathf.Max(0, r.msgs.Count - 2))));
+            if (r.msgs.Count > 0 && !told) Say(string.Join(" ", r.msgs.Skip(Mathf.Max(0, r.msgs.Count - 2))));
             busy = false; Touch(); board.Mark(b.tele); Hud();
             if (b.status != "play") { busy = true; yield return Finish(); yield break; }
             if (!b.fresh) { meta.Track(run, b, Seconds); SaveMeta(); }
             if (WoundNews()) yield break;
+            if (b.tele != null && !meta.seen.Contains(BigSeen)) { BigInfo(); yield break; }
             if (HeroHint()) yield break;
             // Реплики на переломах боя.
-            if (!half && b.L.goal == null && b.foeHp <= b.foeMax / 2) { half = true; if (Art.Get("Portraits/" + b.L.art + "_rage") != null) { Art.Set(foeFace, "Portraits/" + b.L.art + "_rage", Ui.Circle, Color.white); vfx.Shock(vfx.At(foeFace), new Color(1, 0.35f, 0.2f), 300); } FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
+            if (!half && b.L.goal == null && b.foeHp <= b.foeMax / 2) { half = true; if (foe.Enrage()) vfx.Shock(vfx.At(foeFace), new Color(1, 0.35f, 0.2f), 300); FoeBark("half"); Later(1.4f, () => HeroBark("half")); }
             else if (!low && b.party < b.maxP * 0.3f) { low = true; HeroBark("low"); }
             else if (r.steps.Any(st => st.cascade >= 4)) HeroBark("combo");
         }
@@ -304,16 +312,52 @@ namespace Keepers.Game
             }
             else if (st.dmg > 0 && b.L.goal == null) Shoot(vfx.At(boardFrame), 4, st.dmg, false, 0, 60);
 
-            // Камень выпал с доски: летит во врага.
-            if (st.dropped.Count > 0)
-            {
-                sfx.Play("rockhit");
-                for (int k = 0; k < st.dropped.Count; k++) vfx.Shot(CellPos(st.dropped[k].x, st.dropped[k].y), vfx.At(foeFace), Elem.Bright(1), 80, 0.6f, () => { sfx.Play("hitbig"); vfx.Shake(foeFace.rectTransform, 14); }, k * 0.12f);
-            }
+            if (b.Shielded && GoalPieces(st) == 0 && n > 0) vfx.Shot(from / n, vfx.At(foeFace), Elem.Bright(System.Array.IndexOf(by, by.Max())), 36, ShotTime, ShieldHold, 0.06f);
             for (int k = 0; k < st.elemFx.Count; k++) vfx.Number(vfx.At(boardFrame) + new Vector2(0, -60 * k), st.elemFx[k].t, Elem.Bright(st.elemFx[k].c), 46, 1.1f);
             if (st.cascade >= 2) Banner(Loc.T("ui.cascade", st.cascade), st.cascade >= 4 ? new Color(1, 0.55f, 0.3f) : Gold);
             if (st.pop.Count >= 9 || st.fx.Any(f => f.sp == "bomb" || f.sp == "star")) vfx.Shake(boardFrame, Mathf.Min(20, 7 + st.pop.Count * 0.5f), 0.3f);
             return wait;
+        }
+
+        /// <summary>Сколько цели осталось: камни, лёд, Тень. На обычном уровне не показывается.</summary>
+        int GoalCount() => b.Shielded ? (int)b.GoalLeft() : 0;
+
+        /// <summary>Сожжённая Тень, расколотый лёд и выпавшие камни летят в щит врага. Возвращает, сколько их.</summary>
+        int GoalPieces(Step st)
+        {
+            var cells = b.L.goal == Goal.Rocks ? st.dropped : b.L.goal == Goal.Shadow ? st.burned : st.cracked.Where(c => c.kind == Kind.Ice && c.left == 0).Select(c => new Cell(c.x, c.y)).ToList();
+            int elem = b.L.goal == Goal.Rocks ? Rune.Stone : b.L.goal == Goal.Shadow ? Elem.Shade : Elem.Frost; var owner = b;
+            for (int k = 0; k < cells.Count; k++)
+            {
+                flying++;
+                vfx.Shot(CellPos(cells[k].x, cells[k].y), vfx.At(foe.Shield.Target), Elem.Bright(elem), 76, 0.5f, () =>
+                {
+                    if (owner != b) return;
+                    flying--; shownLeft = Mathf.Max(GoalCount(), shownLeft - 1); ShieldHit(elem);
+                }, k * 0.1f);
+            }
+            return cells.Count;
+        }
+
+        /// <summary>Цель тает: щит трескается, враг это чувствует.</summary>
+        void ShieldHit(int elem)
+        {
+            var at = vfx.At(foe.Shield.Target); foe.Shield.Flash(); foe.Hurt(); Hud();
+            sfx.Play("hitbig"); vfx.Shock(at, Elem.Bright(elem), 260); vfx.Burst(at, elem, 10, 1.2f); vfx.Shake(foeBody, 12, 0.24f);
+        }
+
+        /// <summary>Обычный удар щит не пробивает: только рябь.</summary>
+        void ShieldHold()
+        {
+            if (b == null || !foe.Shield.Up) return;
+            foe.Shield.Flash(); vfx.Shock(vfx.At(foeFace), Elem.Bright(Elem.Frost), 210);
+        }
+
+        void ShieldBreak()
+        {
+            var at = vfx.At(foe.Shield.Target); foe.Shield.Break(); foe.Hurt(); shownLeft = 0; Hud();
+            sfx.Play("rockbreak"); vfx.Shock(vfx.At(foeFace), Elem.Bright(Elem.Frost), 480); vfx.Burst(at, Elem.Frost, 24, 1.8f); vfx.Burst(at, Rune.Stone, 14, 1.5f); vfx.Shake(foeBody, 20);
+            Banner(Loc.T("ui.shield.broken"), Gold);
         }
 
         /// <summary>Залп Джефа: стрелы по одной вылетают из его карточки в клетки. Возвращает время до последнего попадания.</summary>
@@ -370,15 +414,14 @@ namespace Keepers.Game
 
         void HitFoe(int elem, double dmg, bool weak)
         {
+            if (b.Shielded) { ShieldHold(); return; }
             var at = vfx.At(foeFace);
-            // Цель на доске: врага не победить, цифры урона только путают.
-            if (b.L.goal != null) { vfx.Burst(at, elem, 6); return; }
             shownHp = System.Math.Max(0, shownHp - dmg); Hud();
             sfx.Play(dmg >= 40 ? "hitbig" : "hit");
             vfx.Burst(at, elem, dmg >= 40 ? 18 : 9, 1.3f); vfx.Shock(at, Elem.Bright(elem), dmg >= 40 ? 340 : 230);
             vfx.Number(at + new Vector2(Random.Range(-60f, 60f), 20), "−" + Mathf.Max(1, Mathf.RoundToInt((float)dmg)) + (weak ? "!" : ""), weak ? new Color(1, 0.8f, 0.25f) : Color.white, dmg >= 40 ? 84 : weak ? 72 : 58);
             vfx.Shake(foeBody, dmg >= 40 ? 20 : 11, 0.26f);
-            foe.Flash = 1;
+            foe.Flash = 1; foe.Hurt();
         }
 
         IEnumerator FoeStrike(Strike s)
@@ -429,12 +472,10 @@ namespace Keepers.Game
             bool win = b.status == "win"; Hud();
             if (win)
             {
+                if (foe.Shield.Up) { ShieldBreak(); yield return new WaitForSeconds(0.6f); }
                 yield return Finale(); FoeBark("die");
-                if (b.L.goal == null)
-                {
-                    for (int k = 0; k < 3; k++) { var p = vfx.At(foeFace) + Random.insideUnitCircle * 60; vfx.Shock(p, Gold, 260); vfx.Burst(p, 4, 14, 1.6f); vfx.Shake(foeBody, 16, 0.2f); sfx.Play("hit"); yield return new WaitForSeconds(0.16f); }
-                    vfx.Tween(foeFace, 0.45f, t => { foeFace.rectTransform.localScale = Vector3.one * (1 - 0.75f * Ease.In(t)); foeFace.color = new Color(1 - 0.6f * t, 1 - 0.6f * t, 1 - 0.6f * t, 1 - t); });
-                }
+                for (int k = 0; k < 3; k++) { var p = vfx.At(foeFace) + Random.insideUnitCircle * 60; vfx.Shock(p, Gold, 260); vfx.Burst(p, 4, 14, 1.6f); vfx.Shake(foeBody, 16, 0.2f); sfx.Play("hit"); yield return new WaitForSeconds(0.16f); }
+                vfx.Tween(foeFace, 0.45f, t => { foeFace.rectTransform.localScale = Vector3.one * (1 - 0.75f * Ease.In(t)); foeFace.color = new Color(1 - 0.6f * t, 1 - 0.6f * t, 1 - 0.6f * t, 1 - t); });
                 vfx.Confetti(); sfx.Play("confetti"); HeroBark("win");
                 yield return new WaitForSeconds(1.1f);
             }

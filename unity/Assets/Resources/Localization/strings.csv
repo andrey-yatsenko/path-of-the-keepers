@@ -2,6 +2,16 @@
 _readme;Edit texts here. Add a language = add a column (code like de, pl). Empty cell = English. {0} {1} are numbers or names, keep them. A cell starting with + needs an apostrophe in front.;Тексты игры. Новый язык = новый столбец. Пустая ячейка = английский. {0} {1} — числа и имена, не удаляйте. Ячейку, которая начинается с +, пишите с апострофом.;Тексти гри. Нова мова = новий стовпчик. Порожня клітинка = англійська. {0} {1} — числа та імена, не видаляйте. Клітинку, що починається з +, пишіть з апострофом.;
 hero.weak.jeff;Hits the foe's weakness: damage ×2;Бьёт по слабости врага: урон ×2;Б'є по слабкості ворога: шкода ×2;
 hero.weak.other;Knows the foe's weakness: {0} extra damage;Знает слабость врага: ещё {0} урона;Знає слабкість ворога: ще {0} шкоди;{0} = bonus damage
+hero.act.0;Arrows clear obstacles and green runes: {0};Стрелы сбивают помехи и зелёные руны: {0};Стріли збивають перешкоди й зелені руни: {0};{0} = number of arrows
+hero.act.1;The shield blocks the foe's strikes: {0};Щит держит удары врага: {0};Щит тримає удари ворога: {0};{0} = strikes
+hero.act.2;Runes become special runes: {0};Руны становятся спецрунами: {0};Руни стають спецрунами: {0};{0} = runes
+hero.act.3;Heals the party: +{0};Лечит отряд: +{0};Лікує загін: +{0};{0} = health
+hero.act.4;The foe strikes later: +{0} turns. Swap any two runes!;Враг ударит позже: +{0} хода. Поменяй любые две руны!;Ворог ударить пізніше: +{0} ходи. Поміняй будь-які дві руни!;{0} = turns
+hero.tag.0;Arrows;Стрелы;Стріли;what the hero does, one word on the card
+hero.tag.1;Shield;Щит;Щит;
+hero.tag.2;Magic;Чары;Чари;
+hero.tag.3;Healing;Лечение;Лікування;
+hero.tag.4;Time;Время;Час;
 hero.desc.jeff;"Arrows at the board: {0}. They clear obstacles; an arrow through a green rune deals {1} damage";Стрел по доске: {0}. Сносят помехи, а выстрел через зелёную руну наносит {1} урона;Стріл по дошці: {0}. Зносять перешкоди, а постріл крізь зелену руну завдає {1} шкоди;{0} = arrows, {1} = damage of one arrow
 hero.desc.nick;Shield against {0} strikes, counterattack {1} each;Щит от ударов: {0}, ответный удар {1};Щит від ударів: {0}, удар у відповідь {1};{0} = strikes blocked, {1} = counter damage
 hero.desc.sem;Enchants runes of the weak colour into specials: {0} ({1} Arrows and a Seal);Чары: руны цвета слабости становятся спецрунами: {0} (Стрелы: {1}, и Печать);Чари: руни кольору слабкості стають спецрунами: {0} (Стріли: {1}, і Печатка);{0} = runes, {1} = arrows
@@ -20,6 +30,7 @@ msg.charles.w4;Charles steals a move from the foe and some of Jessica's power.;�
 msg.charles;Charles stole enemy moves: {0}. Next swap: any two runes.;Чарльз украл ходы врага: {0}. Следующий обмен: любые две руны.;Чарльз украв ходи ворога: {0}. Наступний обмін: будь-які дві руни.;
 msg.weakhero;{0} knows the foe's weakness: {1} extra damage.;{0} знает слабость врага: ещё {1} урона.;{0} знає слабкість ворога: ще {1} шкоди.;{0} = hero name
 msg.relic;The Relic flares: {0} damage, Shadow burned away. Shadow Whisper: {1}.;Реликвия вспыхивает: {0} урона, Тень выжжена. Шёпот Тени: {1}.;Реліквія спалахує: {0} шкоди, Тінь випалено. Шепіт Тіні: {1}.;
+msg.relic.goal;The Relic flares: Shadow burned away. Shadow Whisper: {0}.;Реликвия вспыхивает: Тень выжжена. Шёпот Тени: {0}.;Реліквія спалахує: Тінь випалено. Шепіт Тіні: {0}.;
 msg.relic.spent;The Relic fades until the next battle.;Реликвия угасает до следующего боя.;Реліквія згасає до наступного бою.;
 msg.torch;The Torch lights up the board: two special runes.;Факел освещает доску: две спецруны.;Факел освітлює дошку: дві спецруни.;
 msg.banner;The Banner is raised: {0} is ready.;Знамя поднято: {0} готов к бою.;Знамено піднято: {0} готовий до бою.;{0} = hero name
@@ -50,6 +61,7 @@ msg.bite;The Shadow bites the party: {0} damage.;Тень кусает отря�
 msg.pot;The cauldron bubbles: the foe heals {0}.;Котёл булькает: враг лечится на {0}.;Казан булькає: ворог лікується на {0}.;
 msg.roots;The roots creep further.;Корни ползут дальше.;Коріння повзе далі.;
 msg.block;{0} strikes, but Nick's shield holds and he hits back: {1} damage.;{0} бьёт, но щит Ника держит удар, и Ник бьёт в ответ: {1} урона.;{0} б'є, але щит Ніка тримає удар, і Нік б'є у відповідь: {1} шкоди.;{0} = foe name
+msg.block.only;{0} strikes, but Nick's shield holds.;{0} бьёт, но щит Ника держит удар.;{0} б'є, але щит Ніка тримає удар.;{0} = foe name
 msg.strike;{0} deals {1} damage.;{0} наносит {1} урона.;{0} завдає {1} шкоди.;{0} = foe name
 msg.armor;{0} hides in armour: for {1} moves only the weakness gets through.;{0} закрывается бронёй: ходов {1} её пробивает только слабость.;{0} ховається в броню: ходів {1} її пробиває лише слабкість.;
 msg.shadowstrike;{0} lets the Shadow in.;{0} напускает Тень.;{0} напускає Тінь.;{0} = foe name
@@ -83,9 +95,12 @@ ui.goal.shadow;Goal: burn away all the Shadow;Цель: выжечь всю Те
 ui.weak;Weakness: {0} ×2;Слабость: {0} ×2;Слабкість: {0} ×2;{0} = coloured element name
 ui.resist;Resists: {0} ×½;Устойчив: {0} ×½;Стійкий: {0} ×½;
 ui.armor;Armour {0}: only the weakness gets through.;Броня {0}: пробивает только слабость.;Броня {0}: пробиває лише слабкість.;
-ui.big.tip;Hit the marked line with a special rune!;Задень линию спецруной: удар сорвётся!;Зачепи лінію спецруною: удар зірветься!;
+ui.big.tip;Hit the clawed line with a special rune!;Задень линию с когтями спецруной!;Зачепи лінію з кігтями спецруною!;
 ui.stun;Wide open: damage ×{0}, moves: {1};Открыт: урон ×{0}, ходов: {1};Відкритий: шкода ×{0}, ходів: {1};
 ui.big.broken;Strike stopped!;Замах сбит!;Замах збито!;
+ui.big.title;The boss winds up!;Босс замахнулся!;Бос замахнувся!;
+ui.big.text;The boss will strike along the clawed line. Hit it with a special rune in time, and the strike fails. Too late, and the party takes heavy damage.;Босс ударит по линии с когтями. Успей задеть её спецруной, и удар сорвётся. Не успеешь — отряду будет очень больно.;Бос ударить по лінії з кігтями. Встигни зачепити її спецруною, і удар зірветься. Не встигнеш — загону буде дуже боляче.;
+ui.tap.next;Tap to continue;Нажми, чтобы продолжить;Натисни, щоб продовжити;
 ui.goal.default;Defeat the foe with runes;Победи врага рунами;Переможи ворога рунами;
 ui.timer.none;doesn't strike;не бьёт;не б'є;
 ui.timer.now;Strikes after your move!;Ударит после хода!;Вдарить після ходу!;
@@ -179,7 +194,12 @@ ui.party.next;Next: {0};Дальше: {0};Далі: {0};
 ui.party.go;To chapter {0};В главу {0};До розділу {0};
 ui.party.look;Skills of all five heroes;Навыки всех пяти героев;Навички всіх п'яти героїв;
 ui.boosters;Boosters;Бустеры;Бустери;
-ui.boost.early;This booster works only before the first move.;Этот бустер работает только до первого хода.;Цей бустер працює лише до першого ходу.;
+ui.boost.use;Use;Применить;Застосувати;button in the booster window
+boost.tag.torch;Specials;Спецруны;Спецруни;what the booster does, one short word under its icon
+boost.tag.banner;Charge;Заряд;Заряд;
+boost.tag.elixir;'+5 moves;'+5 ходов;'+5 ходів;
+boost.tag.hammer;Smash;Разбить;Розбити;
+boost.tag.staff;Shuffle;Смешать;Змішати;
 ui.ach;Achievements;Достижения;Досягнення;
 ui.ach.count;Earned: {0} of {1};Получено: {0} из {1};Отримано: {0} із {1};
 ui.ach.next;Closest: <b>{0}</b> ({1}/{2});Ближайшее: <b>{0}</b> ({1}/{2});Найближче: <b>{0}</b> ({1}/{2});
@@ -224,8 +244,12 @@ ui.herohint.2;I'll enchant runes to break that strike!;Я зачарую рун�
 ui.herohint.3;We are hurt. Tap me, I'll heal us!;Мы ранены! Нажми, я вылечу отряд!;Ми поранені! Натисни, я вилікую загін!;hero hint bubble: Jessica
 ui.herohint.4;I can hold off that strike!;Я задержу этот удар!;Я затримаю цей удар!;hero hint bubble: Charles
 ui.foe.hero;{0} is strong against this foe;Против этого врага силён {0};Проти цього ворога сильний герой {0};
+ui.foe.shield;Under a shield;Под щитом;Під щитом;
+ui.foe.shield.text;Ordinary strikes do not hurt this foe. Complete the goal and the shield breaks.;Обычные удары его не ранят. Выполни цель, и щит разобьётся.;Звичайні удари його не ранять. Виконай мету, і щит розіб'ється.;
+ui.shield.broken;Shield broken!;Щит разбит!;Щит розбито!;
 ui.relic.name;Relic;Реликвия;Реліквія;
 ui.relic.info;{0} damage to the foe and burns away all Shadow. Once per battle.;Наносит врагу {0} урона и выжигает всю Тень. Один раз за бой.;Завдає ворогу {0} шкоди й випалює всю Тінь. Один раз за бій.;
+ui.relic.info.goal;Burns away all Shadow. Once per battle.;Выжигает всю Тень. Один раз за бой.;Випалює всю Тінь. Один раз за бій.;
 ui.relic.cost.level;Price: +1 Shadow Whisper until the end of this battle.;Цена: +1 Шёпот Тени до конца этого боя.;Ціна: +1 Шепіт Тіні до кінця цього бою.;
 ui.relic.cost.run;Price: +1 Shadow Whisper until the end of the Journey (now {0}): later battles get darker.;Цена: +1 Шёпот Тени до конца Похода (сейчас {0}): следующие бои станут мрачнее.;Ціна: +1 Шепіт Тіні до кінця Походу (зараз {0}): наступні бої стануть похмурішими.;
 ui.relic.info.spent;Already used in this battle.;В этом бою уже использована.;У цьому бою вже використана.;
@@ -235,6 +259,7 @@ ui.relic.info.wait;Charges from cascades and special runes. Best saved for when 
 ui.finale;Finale! Copper +{0};Финал! Медь +{0};Фінал! Мідь +{0};
 ui.win.copper;Copper: +{0}.;Медь: +{0}.;Мідь: +{0}.;
 ui.win.finale;Includes {0} for spare moves.;Из них за ходы в запасе: {0}.;З них за ходи в запасі: {0}.;
+ui.win.party;Party health: {0}/{1}.;Здоровье отряда: {0}/{1}.;Здоров'я загону: {0}/{1}.;
 ui.win.camp;Party health: {0}/{1} (+{2} at the campfire).;Здоровье отряда: {0}/{1} (+{2} на привале).;Здоров'я загону: {0}/{1} (+{2} на привалі).;
 ui.win.bonus;All the stars of the chapter! A trophy and +{0} copper.;Все звёзды главы! Трофей и +{0} меди.;Усі зірки розділу! Трофей і +{0} міді.;
 ui.win.chapter;Now open: {0}.;Открыта {0}.;Відкрито: {0}.;
@@ -244,7 +269,8 @@ ui.win.gate;"The boss needs {0} stars; you are {1} short. Replay levels with few
 ui.win.next;Next: level {0};Дальше: уровень {0};Далі: рівень {0};
 ui.win.new;new: {0};новое: {0};нове: {0};
 ui.win.replay;Replay for three stars;Переиграть за три звезды;Переграти за три зірки;
-ui.win.replay.text;Finish with at least {0} moves left;Закончи, сохранив ходов: {0} или больше;Заверши, зберігши ходів: {0} або більше;
+ui.win.replay.text;Finish with at least {0} moves left. Extra moves from boosters do not count;Закончи, сохранив ходов: {0} или больше. Ходы от бустеров не считаются;Заверши, зберігши ходів: {0} або більше. Ходи від бустерів не рахуються;
+ui.win.replay.hp;Finish with no wounded heroes: party health {0} or more;Закончи бой без раненых: здоровье отряда {0} или больше;Заверши бій без поранених: здоров'я загону {0} або більше;
 ui.lose.near;So close!;Почти!;Майже!;
 ui.lose.hp;The foe has {0} of {1} health left;У врага осталось здоровья: {0} из {1};У ворога залишилося здоров'я: {0} із {1};
 ui.lose.map;Costs 1 life;Минус 1 жизнь;Мінус 1 життя;
@@ -300,10 +326,10 @@ data.chapter1.5.teach.title;Seal;Печать;Печатка;
 data.chapter1.5.teach.text;Runes in an L or T shape make a Seal. Match it in a row and it explodes 3×3.;Руны буквой L или T дают Печать. Соберите её в ряд, и она взорвётся 3×3.;Руни літерою L або T дають Печатку. Зберіть її в ряд, і вона вибухне 3×3.;
 data.chapter1.6.name;Bat at the Old Well;Нетопырь у старого колодца;Кажан біля старої криниці;
 data.chapter1.6.teach.title;Burn the Shadow;Выжечь Тень;Випалити Тінь;
-data.chapter1.6.teach.text;A new goal: burn away all the Shadow before you run out of moves. Make a match with a rune that lies under the Shadow. The Shadow spreads and hits the party every turn: the more of it, the harder it hits.;Новая цель: выжечь всю Тень, пока не кончились ходы. Соберите совпадение с руной, на которой лежит Тень. Тень расползается и каждый ход бьёт по отряду: чем её больше, тем больнее.;Нова мета: випалити всю Тінь, доки не скінчилися ходи. Зберіть збіг із руною, на якій лежить Тінь. Тінь розповзається і щоходу б'є по загону: що її більше, то болючіше.;
+data.chapter1.6.teach.text;The foe hides behind a shield: ordinary runes don't hurt him. Burn away all the Shadow and the shield breaks. Make a match with a rune that lies under the Shadow. The Shadow spreads and hits the party every turn.;Враг закрыт щитом, обычные руны его не ранят. Выжгите всю Тень, и щит разобьётся. Соберите совпадение с руной, на которой лежит Тень. Тень расползается и каждый ход бьёт по отряду.;Ворог закритий щитом, звичайні руни його не ранять. Випаліть усю Тінь, і щит розіб'ється. Зберіть збіг із руною, на якій лежить Тінь. Тінь розповзається і щоходу б'є по загону.;
 data.chapter1.7.name;Frost Spirit;Морозный дух;Морозний дух;
 data.chapter1.7.teach.title;Break the Ice;Разбить лёд;Розбити лід;
-data.chapter1.7.teach.text;A new goal: crack all the ice before you run out of moves. A frozen rune can't be moved. A match next to it or including it chips off a layer.;Новая цель: расколите весь лёд, пока не кончились ходы. Вмёрзшую руну нельзя двигать. Совпадение рядом или с её участием откалывает слой.;Нова мета: розколіть увесь лід, доки не скінчилися ходи. Вмерзлу руну не можна рухати. Збіг поруч або з її участю відколює шар.;
+data.chapter1.7.teach.text;The foe is behind a shield of ice. Break all the ice on the board and the shield shatters. A frozen rune can't be moved. A match next to it or with it chips off a layer.;Врага закрывает ледяной щит. Расколите весь лёд на доске, и щит разобьётся. Вмёрзшую руну нельзя двигать. Совпадение рядом или с её участием откалывает слой.;Ворога закриває крижаний щит. Розколіть увесь лід на дошці, і щит розіб'ється. Вмерзлу руну не можна рухати. Збіг поруч або з її участю відколює шар.;
 data.chapter1.8.name;Stone Badger Troll;Каменный барсук-тролль;Кам'яний борсук-троль;
 data.chapter1.8.teach.title;Starlight;Звёздный Свет;Зоряне Світло;
 data.chapter1.8.teach.text;Five in a row make Starlight. Swap it with any rune and it removes every rune of that colour. One is already on the board.;Пять в ряд дают Звёздный Свет. Поменяйте его с любой руной, и он уберёт все руны её цвета. Один уже на доске.;П'ять у ряд дають Зоряне Світло. Поміняйте його з будь-якою руною, і воно прибере всі руни її кольору. Одне вже на дошці.;
@@ -319,7 +345,7 @@ data.chapter1.11.teach.title;Chapter Boss;Босс главы;Бос розді�
 data.chapter1.11.teach.text;When the Pack Leader winds up, he marks a row or a column. Hit it with a special rune and he is stunned: damage ×2. At two thirds of his health he changes his weakness. Watch the line under his name and switch to another colour in time.;Когда Вожак замахнётся, он отметит ряд или столбец: заденьте его спецруной, и босс будет оглушён, урон ×2. На двух третях жизней Вожак меняет слабость. Следите за строкой под его именем и вовремя переключайтесь на другой цвет.;Коли Ватажок замахнеться, він позначить ряд або стовпчик: зачепіть його спецруною, і бос буде оглушений, шкода ×2. На двох третинах здоров'я Ватажок змінює слабкість. Стежте за рядком під його ім'ям і вчасно перемикайтеся на інший колір.;
 data.chapter2.0.name;Swamp Rat;Болотная крыса;Болотяний щур;
 data.chapter2.0.teach.title;Boulders;Камни;Каміння;
-data.chapter2.0.teach.text;"A new goal: drop all the boulders off the board. A boulder can't be moved or broken; it falls when you clear the runes under it. Every boulder that drops out hits the foe, and the last one defeats him.";Новая цель: сбросьте все камни вниз. Камень нельзя сдвинуть или разбить, он падает, когда вы убираете руны под ним. Каждый выпавший камень бьёт врага, последний его побеждает.;Нова мета: скиньте все каміння вниз. Камінь не можна зрушити чи розбити, він падає, коли ви прибираєте руни під ним. Кожен камінь, що випав, б'є ворога, останній його перемагає.;
+data.chapter2.0.teach.text;The foe is behind a shield, and only boulders can break it. A boulder can't be moved or broken, it falls when you clear the runes under it. Drop all the boulders off the board: every one hits the foe, the last one defeats him.;Врага закрывает щит, и пробить его могут только камни. Камень нельзя сдвинуть или разбить, он падает, когда вы убираете руны под ним. Сбросьте все камни с доски: каждый бьёт врага, последний его побеждает.;Ворога закриває щит, і пробити його може лише каміння. Камінь не можна зрушити чи розбити, він падає, коли ви прибираєте руни під ним. Скиньте все каміння з дошки: кожен камінь б'є ворога, останній його перемагає.;
 data.chapter2.1.name;Rat Bandit;Крыса-разбойник;Щур-розбійник;
 data.chapter2.1.teach.title;Two Halves;Две половины;Дві половини;
 data.chapter2.1.teach.text;The board is split, and there is double ice at the bottom. Break all of it: runes pass between the halves only in the middle.;Доска разделена, а внизу двойной лёд. Разбейте его весь: руны проходят между половинами только в середине.;Дошка розділена, а внизу подвійний лід. Розбийте його весь: руни проходять між половинами лише посередині.;

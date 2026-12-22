@@ -14,7 +14,7 @@ namespace Keepers.Game
         Canvas canvas; RectTransform safe, root, topCol, boardFrame, noteLayer; Rect lastSafe;
         Image bg;
         Text title, movesText, partyText, shieldText, copperText, goldText;
-        Bar partyBar;
+        Bar partyBar; Spotlight spotlight;
         FoePanel foe; HeroRow heroRow; BoostRow boostRow;
         List<HeroCard> heroes => heroRow.Cards;
         Image foeFace => foe.Face;
@@ -29,11 +29,11 @@ namespace Keepers.Game
             m = NoTags(m); if (noteLayer == null || string.IsNullOrEmpty(m)) return;
             foreach (Transform c in noteLayer) Destroy(c.gameObject);
             var im = Ui.Img("Note", noteLayer, new Color(0.05f, 0.04f, 0.02f, 0.88f), Ui.Rounded); im.pixelsPerUnitMultiplier = 1.4f; var r = im.rectTransform;
-            var t = Ui.Label("T", r, m, 40, Cream); t.resizeTextForBestFit = false; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(28, 12); t.rectTransform.offsetMax = new Vector2(-28, -12);
-            float w = Mathf.Min(root.rect.width * 0.94f, t.preferredWidth + 60); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0); r.sizeDelta = new Vector2(w, 10); // растёт вверх, на поле, а не на ряд бустеров
+            var t = Ui.Label("T", r, m, 42, Cream); t.resizeTextForBestFit = false; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(28, 12); t.rectTransform.offsetMax = new Vector2(-28, -12);
+            float w = Mathf.Min(root.rect.width * 0.98f, t.preferredWidth + 60); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0); r.sizeDelta = new Vector2(w, 10); // растёт вверх, на поле, а не на ряд бустеров
             r.sizeDelta = new Vector2(w, t.preferredHeight + 26); r.anchoredPosition = Vector2.zero;
             var cg = im.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;
-            float sec = Mathf.Clamp(m.Length * 0.06f, 2.4f, 5f);
+            float sec = Mathf.Clamp(m.Length * 0.075f, 2.8f, 6.5f);
             vfx.Tween(im, sec, k => { cg.alpha = Mathf.Min(1, k * sec * 6, (1 - k) * sec * 3); r.anchoredPosition = new Vector2(0, Mathf.Lerp(-20, 0, Ease.Out(Mathf.Clamp01(k * sec * 5)))); }, () => { if (im != null) Destroy(im.gameObject); });
         }
 
@@ -53,7 +53,7 @@ namespace Keepers.Game
         {
             var L = b.L;
             movesText.text = Mathf.Max(0, b.moves).ToString(); movesText.color = b.moves <= 3 ? new Color(1, 0.5f, 0.35f) : Color.white;
-            foe.Refresh(b, shownHp);
+            foe.Refresh(b, shownHp, shownLeft);
             if (copperText != null) { copperText.text = meta.embers.ToString(); goldText.text = meta.gems.ToString(); }
             partyBar.Set((float)shownParty / b.maxP);
             partyText.text = $"{Mathf.Max(0, shownParty)} / {b.maxP}";
@@ -70,7 +70,7 @@ namespace Keepers.Game
         void Buttons()
         {
             heroRow.Interactable(!busy);
-            boostRow.Buttons(b, busy, hammerMode);
+            boostRow.Buttons(busy, hammerMode);
         }
 
         void FitSafeArea()
@@ -112,7 +112,7 @@ namespace Keepers.Game
         bool showHeroes = true, showBoosts = true;
         const float TopEdge = 0.795f, BoardW = 7 * 118 + 40, BoardH = 8 * 118 + 40;
         // Нижние ряды в единицах холста (ширина колонки 1080): герои и бустеры крупнее, чем были в колонке 9:16.
-        const float HeroRowH = 270, BoostRowH = 160, RowGap = 12, EdgeGap = 8, RowW = 0.97f;
+        const float HeroRowH = 330, BoostRowH = 190, RowGap = 12, EdgeGap = 8, RowW = 0.97f;
 
         /* ---------- Сборка ---------- */
         void BuildUi()
@@ -144,7 +144,7 @@ namespace Keepers.Game
             noteLayer = Ui.Rect("Notes", root); noteLayer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false; // заметка не мешает нажимать героев и бустеры
 
             screens = Ui.Rect("Screens", go.transform); screens.Place(0, 0, 1, 1); screens.gameObject.SetActive(false);
-            BuildModal(go.transform);
+            BuildModal(go.transform); spotlight = new Spotlight(go.transform);
             // Слой эффектов выше всего: искры и звёзды видны и поверх окна итога.
             var fx = Ui.Rect("Vfx", go.transform); fx.Place(0, 0, 1, 1); vfx = fx.gameObject.AddComponent<Vfx>();
             board.onMade = (x, y, c) => { vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };

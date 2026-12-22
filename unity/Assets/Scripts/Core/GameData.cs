@@ -76,7 +76,7 @@ namespace Keepers.Core
     public sealed class SpElem { public int leafCharge; public double fireMul; public int waterHeal, starTimer; }
 
     public sealed class HeroDef { public string id, art, name, role, desc, @short, icon; public int color, need; }
-    public sealed class BoosterDef { public string id, name, desc; public bool pre; }
+    public sealed class BoosterDef { public string id, name, desc; }
     public sealed class BoonDef { public string id, name, desc; }
     public sealed class ChapterDef { public string id, title; public int bossStars, allStarsEmbers; }
 
