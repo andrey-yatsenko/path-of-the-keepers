@@ -77,11 +77,11 @@ namespace Keepers.Game
         /* ----- Молот: взлетает с кнопки, замахивается и бьёт по клетке ----- */
         IEnumerator HammerBlow(Cell c)
         {
-            const float Size = 3.4f, Raised = -48, Hit = 74, FaceX = 0.33f, FaceY = 0.7f; // где у молота боёк: доли картинки от конца рукояти
+            const float Size = 3.4f, Raised = -48, Hit = 74, FaceX = 0.27f, FaceY = 0.7f; // где у молота боёк: доли картинки от конца рукояти
             float u = board.CellSize, size = u * Size, side = c.x >= b.W / 2 ? -1 : 1; var at = CellPos(c.x, c.y);
             // Конец рукояти стоит так, чтобы в конце замаха боёк пришёл точно в клетку. У правого края молот бьёт слева.
             var grip = at - (Vector2)(Quaternion.Euler(0, 0, Hit * side) * new Vector2(-FaceX * side, FaceY)) * size;
-            var from = ButtonPos("hammer"); var hammer = vfx.Prop("Kit/Fx/hammer", from, size, new Vector2(0.5f, 0.03f)); hammer.localScale = new Vector3(side, 1, 1) * 0.3f;
+            var from = ButtonPos("hammer"); var hammer = vfx.Prop("Fx/prop_hammer", from, size, new Vector2(0.5f, 0.03f)); hammer.localScale = new Vector3(side, 1, 1) * 0.3f;
             sfx.Play("whoosh", 0.8f);
             yield return Over(0.26f, t => { float e = Ease.Out(t); hammer.anchoredPosition = Vector2.Lerp(from, grip, e); hammer.localScale = new Vector3(side, 1, 1) * Mathf.Lerp(0.3f, 1, e); hammer.localRotation = Quaternion.Euler(0, 0, side * Raised * 0.8f * e); });
             yield return Over(0.12f, t => hammer.localRotation = Quaternion.Euler(0, 0, side * Mathf.Lerp(Raised * 0.8f, Raised, Ease.Out(t))));
@@ -89,7 +89,7 @@ namespace Keepers.Game
             yield return Over(0.09f, t => hammer.localRotation = Quaternion.Euler(0, 0, side * Mathf.Lerp(Raised, Hit, t * t)));
 
             Haptics.Heavy(); vfx.HitStop(0.08f); vfx.Shake(boardFrame, 22, 0.32f); vfx.Punch(boardFrame, 0.035f);
-            vfx.Decal("Kit/Fx/cracks", at, u * 2.1f, 0.7f); vfx.Shock(at, new Color(1, 0.93f, 0.75f), u * 2.8f); vfx.Burst(at, Rune.Stone, 18, 1.6f); vfx.Burst(at, Rune.Star, 8, 1.2f);
+            vfx.Decal("Fx/cracks", at, u * 2.4f, 0.9f); vfx.Shock(at, new Color(1, 0.93f, 0.75f), u * 2.8f); vfx.Burst(at, Rune.Stone, 22, 1.6f); vfx.Burst(at, Rune.Star, 14, 1.1f); vfx.Dust(at, new Color(0.7f, 0.62f, 0.52f, 0.7f), u * 2, 4);
             vfx.Tween(hammer, 0.34f, t => { hammer.localRotation = Quaternion.Euler(0, 0, side * (Hit - 26 * Mathf.Sin(t * Mathf.PI * 0.6f))); vfx.SetAlpha(hammer, 1 - Ease.In(t)); }, () => Destroy(hammer.gameObject), 0.06f);
             vfx.After(0.12f, Haptics.Light);
             yield return new WaitForSeconds(0.1f);
@@ -98,14 +98,14 @@ namespace Keepers.Game
         /* ----- Факел: летит к точке, огонь расходится от неё по квадрату ----- */
         IEnumerator Burn(Cell c, List<Cell> cells)
         {
-            const float Spread = 0.09f, Life = 0.95f, Bite = 0.55f; // через сколько огонь перейдёт на соседа, сколько горит и когда съест руну
+            const float Spread = 0.09f, Life = 1f, Bite = 0.55f; // через сколько огонь перейдёт на соседа, сколько горит и когда съест руну
             float u = board.CellSize, size = u * 2.5f; var at = CellPos(c.x, c.y); var from = ButtonPos("torch");
-            var torch = vfx.Prop("Kit/Fx/torch", from, size, new Vector2(0.5f, 0.75f)); sfx.Play("whoosh", 1.2f); // держим за пламя: оно и придёт в клетку
+            var torch = vfx.Prop("Fx/prop_torch", from, size, new Vector2(0.5f, 0.75f)); sfx.Play("whoosh", 1.2f); // держим за пламя: оно и придёт в клетку
             float ember = 0;
             yield return Over(0.34f, t =>
             {
                 torch.anchoredPosition = Vector2.Lerp(from, at, Ease.InOut(t)) + Vector2.up * (u * 1.2f * Mathf.Sin(t * Mathf.PI)); torch.localRotation = Quaternion.Euler(0, 0, -35 * t); torch.localScale = Vector3.one * Mathf.Lerp(0.4f, 1, Ease.Out(t));
-                if ((ember += Time.deltaTime) > 0.03f) { ember = 0; vfx.Ember(torch.anchoredPosition, u * 0.3f); }
+                if ((ember += Time.deltaTime) > 0.03f) { ember = 0; vfx.Torch(torch.anchoredPosition, u * 0.7f); }
             });
             sfx.Play("ignite"); sfx.Play("fire"); Haptics.Medium(); vfx.Shake(boardFrame, 7, 0.5f); vfx.Puff(at, new Color(1, 0.6f, 0.2f), u * 5, 0.6f);
             vfx.Tween(torch, 0.3f, t => vfx.SetAlpha(torch, 1 - t), () => Destroy(torch.gameObject));
@@ -123,7 +123,7 @@ namespace Keepers.Game
         IEnumerator RaiseBanner(int hero)
         {
             float size = board.CellSize * 2.6f; var at = hero >= 0 ? vfx.At(heroes[hero].face) : BoardCenter; var from = ButtonPos("banner"); var top = at + Vector2.up * size * 1.1f;
-            var flag = vfx.Prop("Kit/Fx/banner", from, size, new Vector2(0.5f, 0.02f)); sfx.Play("whoosh");
+            var flag = vfx.Prop("Fx/prop_banner", from, size, new Vector2(0.5f, 0.02f)); sfx.Play("whoosh");
             yield return Over(0.28f, t => { flag.anchoredPosition = Vector2.Lerp(from, top, Ease.Out(t)); flag.localScale = Vector3.one * Mathf.Lerp(0.3f, 1, Ease.Out(t)); flag.localRotation = Quaternion.Euler(0, 0, 14 * Mathf.Sin(t * Mathf.PI)); });
             yield return Over(0.11f, t => flag.anchoredPosition = Vector2.Lerp(top, at, t * t));
             sfx.Play("horn"); Haptics.Heavy(); vfx.Shake(heroRow.Root, 14); vfx.Shock(at, Gold, 460); vfx.Burst(at, Rune.Star, 20, 1.6f);
@@ -136,7 +136,7 @@ namespace Keepers.Game
         IEnumerator PourElixir()
         {
             float size = board.CellSize * 1.7f; var goal = vfx.At(movesText); var from = ButtonPos("elixir"); var over = goal + new Vector2(-size * 0.55f, -size * 0.75f); // счётчик у самого верха экрана: колба ниже, брызги летят вверх
-            var flask = vfx.Prop("Kit/Fx/elixir", from, size, new Vector2(0.5f, 0.5f)); sfx.Play("whoosh", 1.1f);
+            var flask = vfx.Prop("Fx/prop_elixir", from, size, new Vector2(0.5f, 0.5f)); sfx.Play("whoosh", 1.1f);
             yield return Over(0.42f, t => { flask.anchoredPosition = Vector2.Lerp(from, over, Ease.InOut(t)); flask.localScale = Vector3.one * Mathf.Lerp(0.4f, 1, Ease.Out(t)); flask.localRotation = Quaternion.Euler(0, 0, 20 * Mathf.Sin(t * Mathf.PI * 2)); });
             sfx.Play("potion"); Haptics.Medium();
             for (int i = 0; i < 6; i++) vfx.Shot(over + Vector2.up * size * 0.4f, goal, Elem.Bright(Rune.Water), 34, 0.26f, () => { vfx.Burst(goal, Rune.Water, 4, 0.7f); Haptics.Light(); }, i * 0.07f, false);
@@ -149,7 +149,7 @@ namespace Keepers.Game
         IEnumerator SpinStaff()
         {
             float size = board.CellSize * 3.2f; var from = ButtonPos("staff"); var at = BoardCenter; float puff = 0;
-            var staff = vfx.Prop("Kit/Fx/staff", from, size, new Vector2(0.5f, 0.5f)); sfx.Play("gust"); Haptics.Medium();
+            var staff = vfx.Prop("Fx/prop_staff", from, size, new Vector2(0.5f, 0.5f)); sfx.Play("gust"); Haptics.Medium();
             yield return Over(0.26f, t => { staff.anchoredPosition = Vector2.Lerp(from, at, Ease.Out(t)); staff.localScale = Vector3.one * Mathf.Lerp(0.35f, 1, Ease.Out(t)); });
             yield return Over(0.6f, t =>
             {

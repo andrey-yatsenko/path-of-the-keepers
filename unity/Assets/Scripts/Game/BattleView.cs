@@ -299,7 +299,7 @@ namespace Keepers.Game
                 var at = CellPos(x, y); bool surge = waves.TryGetValue(new Cell(x, y), out float fuse);
                 if (surge) vfx.Surge(at, c, board.CellSize * 1.3f, SurgeLife, fuse); else fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
                 board.Pop(id, fuse); last = Mathf.Max(last, fuse);
-                vfx.After(fuse, () => { vfx.Puff(at, Color.white, board.CellSize * 0.9f, 0.16f); vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.9f); vfx.Burst(at, c, sparks, 1.15f); });
+                if (!surge) vfx.After(fuse, () => { vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.9f); vfx.Burst(at, c, sparks, 1.15f); });
                 if (c < 0) continue;
                 by[c]++; from += at;
                 if (b.L.heroes != false && orbs++ < 9)

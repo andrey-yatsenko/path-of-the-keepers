@@ -79,17 +79,5 @@ namespace Keepers.Game
         public static Color Main(int c) => c >= 0 && c < Mains.Length ? Ui.Hex(Mains[c]) : Ui.Hex("#73665a");
         public static Color Bright(int c) => Ui.Hex(Cols[Ix(c)][0]);
         public static Color Any(int c) => Ui.Hex(Cols[Ix(c)][Random.Range(0, 3)]);
-
-        public static Sprite Shape(int c)
-        {
-            switch (c)
-            {
-                case 0: return Ui.Leaf;
-                case 2: return Ui.Glow;
-                case 3: return Ui.Circle;
-                case 4: case 6: return Ui.Spark;
-                default: return Ui.Shard;
-            }
-        }
     }
 }

@@ -1,0 +1,232 @@
+"""Раскадровки и текстуры частиц: считаются физикой, а не рисуются → Assets/Resources/Art/Fx/*.png.
+
+Огонь и дым — двумерная модель газа (завихрения, подъём жара, остывание). Вода — капли в поле тяжести,
+слитые в общую поверхность. Камни, лёд и листья — объёмные тела с настоящим светом.
+Запуск: python3 sheets.py [имя ...]
+"""
+import os, sys
+import numpy as np
+from concurrent.futures import ProcessPoolExecutor
+from PIL import Image
+from scipy.ndimage import gaussian_filter, map_coordinates, zoom
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/Resources/Art/Fx')
+
+
+def ramp(v, stops):
+    """Цвет по шкале: stops — [(значение, (r, g, b, a))]."""
+    xs = [s[0] for s in stops]
+    return np.stack([np.interp(v, xs, [s[1][k] for s in stops]) for k in range(len(stops[0][1]))], -1)
+
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def noise(n, cells, rng, octaves=4):
+    out = np.zeros((n, n)); amp = 1
+    for _ in range(octaves):
+        g = rng.random((cells + 3, cells + 3))
+        y, x = np.mgrid[0:n, 0:n] / n * cells + 1
+        out += amp * map_coordinates(g, [y, x], order=3, mode='wrap'); cells *= 2; amp *= 0.5
+    out -= out.min()
+    return out / out.max()
+
+
+def sheet(frames, cols):
+    """Кадры (h, w, 4) от 0 до 1 → один лист, слева направо и сверху вниз."""
+    h, w = frames[0].shape[:2]; rows = -(-len(frames) // cols)
+    big = np.zeros((rows * h, cols * w, 4))
+    for i, f in enumerate(frames):
+        big[i // cols * h:(i // cols + 1) * h, i % cols * w:(i % cols + 1) * w] = f
+    return big
+
+
+def save(name, img):
+    os.makedirs(OUT, exist_ok=True)
+    Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name + '.png'))
+
+
+class Gas:
+    """Газ на сетке: переносит жар и плотность, держит завихрения, убирает сжатие в частотной области."""
+
+    def __init__(self, n):
+        self.n = n; self.u = np.zeros((n, n)); self.v = np.zeros((n, n)); self.heat = np.zeros((n, n)); self.smoke = np.zeros((n, n))
+        self.y, self.x = np.mgrid[0:n, 0:n].astype(float)
+        k = np.fft.fftfreq(n); self.kx, self.ky = np.meshgrid(np.fft.rfftfreq(n), k); self.k2 = self.kx ** 2 + self.ky ** 2; self.k2[0, 0] = 1
+
+    def carry(self, f, dt, order=1):
+        return map_coordinates(f, [self.y - dt * self.v, self.x - dt * self.u], order=order, mode='constant')
+
+    def step(self, dt, lift, curl, cool, thin, drag=0.0):
+        w = np.gradient(self.v, axis=1) - np.gradient(self.u, axis=0)
+        gy, gx = np.gradient(np.abs(w)); m = np.hypot(gx, gy) + 1e-5
+        self.u += dt * curl * gy / m * w; self.v -= dt * curl * gx / m * w
+        self.v -= dt * lift * self.heat                                  # ось y смотрит вниз, жар идёт вверх
+        self.u, self.v = self.carry(self.u, dt) * (1 - drag * dt), self.carry(self.v, dt) * (1 - drag * dt)
+        fu, fv = np.fft.rfft2(self.u), np.fft.rfft2(self.v); d = (self.kx * fu + self.ky * fv) / self.k2
+        self.u, self.v = np.fft.irfft2(fu - d * self.kx, s=(self.n,) * 2), np.fft.irfft2(fv - d * self.ky, s=(self.n,) * 2)
+        self.heat = np.clip(self.carry(self.heat, dt) - dt * cool * (0.25 + self.heat), 0, None)
+        self.smoke = np.clip(self.carry(self.smoke, dt) - dt * thin, 0, None)
+
+
+def fire():
+    """Язык пламени: вспыхнул, пляшет, оторвался и догорел. 8×8 кадров."""
+    n, rng, g = 256, np.random.default_rng(7), Gas(256); frames = []
+    bumps = [(rng.uniform(-46, 46), rng.uniform(12, 24), rng.uniform(0, 6.3), rng.uniform(3, 8)) for _ in range(9)]; tear = noise(n, 14, rng)
+    total, sub = 64, 5
+    for f in range(total):
+        for s in range(sub):
+            t = (f + s / sub) / total; power = smooth(-0.04, 0.05, t) * (1 - smooth(0.6, 0.82, t)); src = np.zeros((n, n))
+            for x, r, ph, sp in bumps:
+                cx = n / 2 + x * (1 - 0.35 * t) + 9 * np.sin(ph + t * sp * 6); amp = 0.65 + 0.35 * np.sin(ph * 2 + t * sp * 9)
+                src = np.maximum(src, amp * np.exp(-(((g.x - cx) / r) ** 2 + ((g.y - 212 + x * x / 130) / (r * 0.75)) ** 2)))
+            src *= smooth(0.22, 0.62, np.roll(tear, int(-t * 420), 0))          # топливо рваное, иначе внизу видны шары
+            g.heat = np.maximum(g.heat, src * power * 1.3); g.v -= src * power * 0.16
+            g.u += (n / 2 - g.x) * 0.0009 * np.exp(-((g.y - 190) / 60) ** 2)  # воздух подсасывает к середине
+            g.step(0.6, 0.56, 0.36, 0.034, 0)
+        h = gaussian_filter(g.heat, 0.6)
+        c = ramp(h, [(0, (.5, .03, 0, 0)), (.10, (.72, .07, .01, 0)), (.20, (.93, .20, .02, .72)), (.38, (1, .43, .04, .95)), (.62, (1, .72, .16, 1)), (.9, (1, .93, .55, 1)), (1.2, (1, 1, .88, 1))])
+        c[..., 3] *= smooth(0, 14, np.minimum.reduce([g.x, n - 1 - g.x, n - 1 - g.y])) * smooth(0, 70, g.y)
+        frames.append(half(c))
+    save('fire', sheet(frames, 8))
+
+
+def half(c):
+    """Вдвое меньше с учётом прозрачности."""
+    p = c.copy(); p[..., :3] *= p[..., 3:]; p = (p[::2, ::2] + p[1::2, ::2] + p[::2, 1::2] + p[1::2, 1::2]) / 4
+    p[..., :3] = np.where(p[..., 3:] > 1e-4, p[..., :3] / np.maximum(p[..., 3:], 1e-4), c[::2, ::2, :3])
+    return p
+
+
+def smoke():
+    """Клуб пыли или дыма: раздувается и тает. Белый со своими тенями, цвет даёт частица. 6×6 кадров."""
+    n, rng, g = 256, np.random.default_rng(3), Gas(256); frames = []
+    r = np.hypot(g.x - n / 2, g.y - n / 2); lump = noise(n, 6, rng)
+    g.smoke = smooth(104, 48, r + 74 * (lump - 0.5)) * (0.45 + 0.9 * noise(n, 9, rng)); push = np.exp(-(r / 40) ** 2) * (0.6 + 0.8 * noise(n, 5, rng)); g.heat = g.smoke * 0.16
+    g.u = (g.x - n / 2) / 40 * push * 7 + 5 * (noise(n, 7, rng) - .5); g.v = (g.y - n / 2) / 40 * push * 7 + 5 * (noise(n, 7, rng) - .5)
+    for f in range(36):
+        for _ in range(3):
+            g.u += (g.x - n / 2) / 40 * np.exp(-(r / 90) ** 2) * 0.12; g.v += (g.y - n / 2) / 40 * np.exp(-(r / 90) ** 2) * 0.12
+            g.step(0.8, 0.12, 0.34, 0.004, 0.0022, 0.015)
+        d = gaussian_filter(g.smoke, 3 + f * 0.12); gy, gx = np.gradient(gaussian_filter(np.minimum(d, 1), 2.2))
+        light = np.clip(0.80 + 2.4 * (gy * 0.8 + gx * 0.5), 0.35, 1.05); fade = 1 - smooth(0.45, 1, f / 35)
+        a = smooth(0.02, 1.0, d) * 0.9 * fade * smooth(0, 16, np.minimum.reduce([g.x, n - 1 - g.x, g.y, n - 1 - g.y]))
+        frames.append(half(np.dstack([light, light, light, a])))
+    save('smoke', sheet(frames, 6))
+
+
+def lit(height, scale, light=(-0.45, -0.6, 0.66)):
+    """Свет по карте высот: рассеянный и блик."""
+    gy, gx = np.gradient(height * scale); nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1); nx, ny = -gx * nz, -gy * nz
+    l = np.array(light) / np.linalg.norm(light); d = nx * l[0] + ny * l[1] + nz * l[2]; h = l + np.array([0, 0, 1]); h /= np.linalg.norm(h)
+    return d, np.clip(nx * h[0] + ny * h[1] + nz * h[2], 0, 1), nz
+
+
+def splash():
+    """Всплеск: корона воды поднимается, рвётся на капли и падает. 6×6 кадров."""
+    n, rng = 256, np.random.default_rng(11); y, x = np.mgrid[0:n, 0:n].astype(float); k = 520
+    ang = rng.uniform(0, 2 * np.pi, k); ring = rng.uniform(0.55, 1, k); up = rng.gamma(5, 0.2, k) * (0.65 + 0.35 * np.abs(np.sin(ang * 4)))
+    vx, vz, vy = np.cos(ang) * ring * 88, np.sin(ang) * ring * 26, -up * 215; size = rng.uniform(2.6, 7.6, k) * (1.2 - 0.35 * up); frames = []
+    for f in range(36):
+        t = 0.10 + f / 35 * 0.95; field = np.zeros((n, n)); px = n / 2 + vx * t * 1.35; py = 206 + vz * t + vy * t + 0.5 * 400 * t * t
+        for i in np.nonzero(py < 226 + vz * 0.4)[0]:
+            s = size[i] * (1 - 0.45 * t); stretch = np.array([vx[i] * 1.35, vy[i] + 400 * t]); v = np.hypot(*stretch); ux, uy = stretch / (v + 1e-6); long = 1 + v / 190
+            x0, x1, y0, y1 = [int(np.clip(q, 0, n)) for q in (px[i] - 4 * s * long, px[i] + 4 * s * long + 1, py[i] - 4 * s * long, py[i] + 4 * s * long + 1)]
+            if x1 <= x0 or y1 <= y0: continue
+            dx, dy = x[y0:y1, x0:x1] - px[i], y[y0:y1, x0:x1] - py[i]; a, b = (dx * ux + dy * uy) / long, -dx * uy + dy * ux
+            field[y0:y1, x0:x1] += np.exp(-(a * a + b * b) / (s * s))
+        body = smooth(0.42, 0.62, field); h = np.sqrt(np.clip(field - 0.4, 0, 2.2)); d, spec, nz = lit(gaussian_filter(h, 1), 9)
+        rim = 1 - nz; col = ramp(np.clip(0.05 + 0.6 * d + 0.55 * rim + 0.25 * (206 - y) / 206, 0, 1), [(0, (.02, .18, .50)), (.45, (.08, .46, .86)), (.75, (.36, .78, 1)), (1, (.86, .98, 1))]) + (spec ** 34)[..., None] * 0.95
+        a = body * (0.80 + 0.2 * rim) * (1 - smooth(0.72, 1, f / 35)) * smooth(0, 6, np.minimum.reduce([x, n - 1 - x, y, n - 1 - y])); frames.append(half(np.dstack([np.clip(col, 0, 1), a])))
+    save('splash', sheet(frames, 6))
+
+
+def solid(planes, n, spin, colour, rough, rng, glass=False):
+    """Выпуклый осколок: пересечение полупространств, свет по граням."""
+    y, x = (np.mgrid[0:n, 0:n] - n / 2 + .5) / (n / 2) * 1.12; near, far = np.full((n, n), -9.), np.full((n, n), 9.); face = np.zeros((n, n), int); P = planes[:, :3] @ spin.T
+    for i, (a, b, c) in enumerate(P):
+        rest = planes[i, 3] - a * x - b * y
+        if c < -1e-3: far = np.minimum(far, np.inf) ; z = rest / c; face = np.where(z > near, i, face); near = np.maximum(near, z)
+        elif c > 1e-3: far = np.minimum(far, rest / c)
+    z0 = near; hit = z0 < far
+    N = -P[face]; N *= np.sign(N[..., 2:]); N = -N; l = np.array([-.5, -.65, -.6]); l /= np.linalg.norm(l); d = np.clip(N @ l, 0, 1)
+    h = l + np.array([0, 0, -1]); h /= np.linalg.norm(h); s = np.clip(N @ h, 0, 1)
+    grain = noise(n, 9, rng); shade = 0.34 + 0.8 * d + rough * (grain - .5); col = np.array(colour) * shade[..., None]
+    if glass: col = col * 0.55 + 0.45 * ramp(d, [(0, (.35, .68, .95)), (1, (.95, 1, 1))]) + (s ** 14)[..., None] * 0.6
+    else: col += (s ** 10)[..., None] * 0.12
+    mask = hit.astype(float); edge = np.zeros((n, n)); fy, fx = np.gradient(face.astype(float)); edge = gaussian_filter(((np.abs(fx) + np.abs(fy)) > 0) * mask, 0.8)
+    col += edge[..., None] * (0.35 if glass else 0.10); a = gaussian_filter(mask, 0.7) * (0.82 if glass else 1)
+    return half(np.dstack([np.clip(col, 0, 1), a]))
+
+
+def rotation(rng):
+    q, r = np.linalg.qr(rng.normal(size=(3, 3))); q *= np.sign(np.diag(r)); q[:, 0] *= np.linalg.det(q)
+    return q
+
+
+def shards(name, colour, rough, glass, sizes):
+    rng = np.random.default_rng(5); out = []
+    for i in range(16):
+        k = 13; dirs = rng.normal(size=(k, 3)); dirs /= np.linalg.norm(dirs, axis=1)[:, None]; box = np.vstack([np.eye(3), -np.eye(3)]); dist = rng.uniform(.45, .8, k)
+        far = np.array(sizes * 2) * rng.uniform(.8, 1.05, 6); planes = np.hstack([np.vstack([dirs, box]), np.concatenate([dist, far])[:, None]])
+        out.append(solid(planes, 256, rotation(rng), colour, rough, rng, glass))
+    save(name, sheet(out, 4))
+
+
+def leaves():
+    """Лист крутится в воздухе: 16 поворотов изогнутой пластины с прожилками."""
+    n = 256; m = 420; s, t = np.meshgrid(np.linspace(0, 1, m), np.linspace(-1, 1, m)); w = 0.40 * np.sin(np.pi * s ** 0.72) ** 0.95 * (1 - 0.10 * np.abs(np.sin(s * 42)) ** 3); X = (s - .5) * 1.72; Y = t * w; out = []
+    for i in range(16):
+        a = i / 16 * 2 * np.pi; Z = 0.30 * (X ** 2) - 0.55 * np.abs(Y) * 0.8; ca, sa = np.cos(a), np.sin(a); y2, z2 = Y * ca - Z * sa, Y * sa + Z * ca; b = .5; x3, z3 = X * np.cos(b) - z2 * np.sin(b) * .6, X * np.sin(b) + z2 * np.cos(b)
+        e = [np.gradient(q, axis=1) for q in (x3, y2, z3)]; g = [np.gradient(q, axis=0) for q in (x3, y2, z3)]; N = np.cross(np.stack(e, -1), np.stack(g, -1)); N /= np.linalg.norm(N, axis=-1)[..., None] + 1e-9
+        l = np.array([-.4, -.7, .6]); l /= np.linalg.norm(l); d = np.abs(N @ l); vein = np.exp(-(t / .06) ** 2) + .55 * np.exp(-((np.sin((s * 7 - np.abs(t) * 1.1) * 2 * np.pi)) / .16) ** 2) * (np.abs(t) > .06)
+        col = ramp(np.clip(.25 + .75 * d, 0, 1), [(0, (.07, .22, .04)), (.5, (.24, .52, .10)), (1, (.66, .88, .26))]) + vein[..., None] * np.array([.16, .16, .05]); col += (np.clip(N @ l, 0, 1) ** 12)[..., None] * .18
+        px, py = ((x3 / 1.02 * .5 + .5) * n).ravel(), ((y2 / 1.02 * .5 + .5) * n).ravel(); order = np.argsort(z3.ravel()); ix, iy = np.clip(px[order].astype(int), 0, n - 1), np.clip(py[order].astype(int), 0, n - 1)
+        im, al = np.zeros((n, n, 3)), np.zeros((n, n)); im[iy, ix] = col.reshape(-1, 3)[order]; al[iy, ix] = 1; soft = gaussian_filter(al, .9); im = np.dstack([gaussian_filter(im[..., c], .9) for c in range(3)]) / np.maximum(soft, 1e-3)[..., None]
+        out.append(half(np.dstack([np.clip(im, 0, 1), np.clip(soft * 1.5 - .25, 0, 1)])))
+    save('leaves', sheet(out, 4))
+
+
+def lights():
+    """Одиночные светящиеся пятна: ореол, искра-штрих, звёздный блик, кольцо удара, гарь, трещины."""
+    n = 256; y, x = (np.mgrid[0:n, 0:n] - n / 2 + .5) / (n / 2); r = np.hypot(x, y); a = np.arctan2(y, x); rng = np.random.default_rng(2); white = lambda al: np.dstack([np.ones((n, n, 3)), np.clip(al, 0, 1)]); rim = smooth(1, .86, r)
+    save('glow', white((np.exp(-(r / .34) ** 2) * .75 + np.exp(-(r / .12) ** 2) * .35) * rim))
+    save('streak', white((np.exp(-(y / (.10 * (1.02 - np.abs(x)) + .004)) ** 2) * smooth(1, .3, np.abs(x)) + .35 * np.exp(-((x / .6) ** 2 + (y / .2) ** 2))) * smooth(1, .8, np.maximum(np.abs(x), np.abs(y)))))
+    ray = lambda ang, w, l: np.exp(-((x * np.sin(ang) - y * np.cos(ang)) / (w * np.clip(1 - np.abs(x * np.cos(ang) + y * np.sin(ang)) / l, .02, 1))) ** 2) * smooth(l, 0, np.abs(x * np.cos(ang) + y * np.sin(ang)))
+    save('flare', white((ray(0, .035, .98) + ray(np.pi / 2, .035, .98) + .55 * ray(np.pi / 4, .026, .55) + .55 * ray(-np.pi / 4, .026, .55) + .9 * np.exp(-(r / .11) ** 2) + .28 * np.exp(-(r / .36) ** 2)) * rim))
+    ripple = noise(n, 5, rng); rr = r + .05 * (ripple - .5); save('ring', white((np.exp(-((rr - .78) / .035) ** 2) + .5 * smooth(.32, .78, rr) ** 3 * (rr < .78) * (.6 + .6 * ripple)) * smooth(1, .92, r)))
+    wisps = np.zeros((n, n))
+    for i in range(26):
+        t = np.linspace(0, 1, 260); ph, tw, rad = rng.uniform(0, 6.3), rng.uniform(1.2, 2.6), rng.uniform(.25, .9); ang = ph + tw * t; q = rad * (.86 + .14 * t); w = np.sin(np.pi * t) * rng.uniform(.4, 1)
+        np.add.at(wisps, (np.clip(((q * np.sin(ang)) * .5 + .5) * n, 0, n - 1).astype(int), np.clip(((q * np.cos(ang)) * .5 + .5) * n, 0, n - 1).astype(int)), w)
+    save('swirl', white((gaussian_filter(wisps, 1.1) * 1.4 + gaussian_filter(wisps, 4) * 2.2) * rim))
+    burn = smooth(.95, .25, r + .55 * (noise(n, 6, rng) - .5)); glow = np.clip(burn * 1.2 - 1.0, 0, 1); save('scorch', np.dstack([.05 + 0 * r, .03 + 0 * r, .02 + 0 * r, burn * .82 * rim]))
+    cracks(n)
+
+
+def cracks(n):
+    """Вмятина от молота: ветвящиеся трещины с освещённым краем и пылью."""
+    rng = np.random.default_rng(21); m = n * 2; line = np.zeros((m, m))
+    def walk(px, py, ang, w, length):
+        for _ in range(int(length)):
+            ang += rng.normal() * .10; px += np.cos(ang); py += np.sin(ang); w *= .9925; ix, iy, k = int(px), int(py), int(w) + 2
+            if not (k < ix < m - k and k < iy < m - k) or w < .5: return
+            gy, gx = np.mgrid[-k:k + 1, -k:k + 1]; line[iy - k:iy + k + 1, ix - k:ix + k + 1] = np.maximum(line[iy - k:iy + k + 1, ix - k:ix + k + 1], smooth(w, w - 1.2, np.hypot(gx, gy)))
+            if rng.random() < .012: walk(px, py, ang + rng.choice([-1, 1]) * rng.uniform(.5, 1), w * .7, length * .5)
+    for i in range(11): walk(m / 2, m / 2, i / 11 * 6.283 + rng.uniform(-.2, .2), rng.uniform(6, 10), rng.uniform(130, 235))
+    y, x = (np.mgrid[0:m, 0:m] - m / 2) / (m / 2); r = np.hypot(x, y); dent = np.exp(-(r / .2) ** 2) * .75; light = np.clip(np.roll(line, (3, 3), (0, 1)) - line, 0, 1); fade = smooth(1, .75, r)
+    a = np.clip(line * .95 + light * .5 + dent * (1 - line), 0, 1) * fade; col = np.where((light > .3)[..., None], np.array([1, .86, .62]), np.array([.05, .03, .02])); save('cracks', half(np.dstack([col, a])))
+
+
+JOBS = {'fire': fire, 'smoke': smoke, 'splash': splash, 'leaves': leaves, 'lights': lights,
+        'rocks': lambda: shards('rocks', (.62, .60, .58), .5, False, [.7, .6, .5]), 'ice': lambda: shards('ice', (.62, .86, 1), .12, True, [.85, .34, .22])}
+
+
+def run(name): JOBS[name](); return name
+
+
+if __name__ == '__main__':
+    with ProcessPoolExecutor() as pool:
+        for done in pool.map(run, sys.argv[1:] or JOBS): print(done)
