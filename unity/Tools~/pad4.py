@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Дополняет PNG прозрачными точками справа и снизу до размеров, кратных 4: иначе Unity не сжимает картинку и игра долго качается.
-Запуск: python3 unity/Tools~/pad4.py unity/Assets/Resources/Art/Kit unity/Assets/Resources/Art/Portraits2"""
+Запуск: python3 unity/Tools~/pad4.py unity/Assets/Resources/Art/Kit unity/Assets/Resources/Art/Portraits"""
 import os, struct, sys, zlib
 
 def chunks(d):

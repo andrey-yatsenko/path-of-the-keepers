@@ -8,6 +8,7 @@ from PIL import Image, ImageOps
 from scipy import ndimage
 
 ART = Path(__file__).resolve().parents[2] / 'Assets/Resources/Art'
+ICON = ART.parents[1] / 'AppIcon/icon.png'
 FACE = 360
 MOODS = ['', '_rage', '_hurt']
 
@@ -19,6 +20,7 @@ FACES = {
     'wisp-barrow': (['wisp', 'ghost', 'boneguard', 'barrow'], MOODS),
     'necro-oak': (['necro', 'ratking', 'spider', 'oak'], MOODS),
     'ash-holder': (['ashhound', 'ashdrake', 'shade', 'holder'], MOODS),
+    'extra': (['spiderling', 'weaver', 'sapper', 'chieftain'], MOODS),
     'hurt-old': (['scarecrow', 'boar', 'crow', 'rat', 'shaman'], ['_hurt']),
     'squirrel': (['squirrel'], ['']),
     'companions': (['ghostdog', 'dachshund'], ['']),
@@ -64,7 +66,7 @@ def faces(sheet, names, moods):
     for (y0, y1), mood in zip(spans(grey.std(axis=1), len(moods)), moods):
         for (x0, x1), name in zip(spans(grey.std(axis=0), len(names)), names):
             face = trim(sheet.crop((x0, y0, x1, y1))).resize((FACE, FACE), Image.LANCZOS)
-            save(ImageOps.mirror(face) if name + mood in MIRROR else face, f'Portraits2/{name}{mood}')
+            save(ImageOps.mirror(face) if name + mood in MIRROR else face, f'Portraits/{name}{mood}')
 
 
 def items(sheet, rows, size):
@@ -77,6 +79,14 @@ def items(sheet, rows, size):
             mine = [k + 1 for k, (y, x) in enumerate(centers) if int(y * len(rows) / h) == r and int(x * len(row) / w) == c]
             own = sheet.copy(); own.putalpha(Image.fromarray(np.where(np.isin(marks, mine), alpha, 0).astype(np.uint8)))
             save(fit(own.crop(own.getbbox()), size), name)
+
+
+def wounds(sheet):
+    """Сверху три следа когтей, снизу трещина. Игра тянет их во всю линию доски, поэтому поля срезаем полностью."""
+    half = sheet.height * 6 // 10
+    gash, crack = (part.crop(part.getchannel('A').point(lambda v: 255 * (v > 24)).getbbox()) for part in (sheet.crop((0, 0, sheet.width, half)), sheet.crop((0, half, *sheet.size))))
+    gash = gash.resize((1192, 172), Image.LANCZOS); save(gash, 'Kit/Obj/gash_row'); save(gash.transpose(Image.ROTATE_270), 'Kit/Obj/gash_col')
+    save(crack.resize((1360, 172), Image.LANCZOS).transpose(Image.ROTATE_270), 'Kit/Obj/fissure')
 
 
 def fit(im, size):
@@ -99,6 +109,8 @@ def main(folder):
     for key, (name, size) in PHOTOS.items():
         if (sheet := find(key)): save(ImageOps.fit(sheet.convert('RGB'), size, Image.LANCZOS), name)
     if (clouds := find('clouds')): save(ImageOps.contain(clouds.convert('RGBA'), (1024, 1024)).crop((0, 0, 1024, 576)), 'Map/fog')
+    if (sheet := find('wounds')): wounds(sheet.convert('RGBA'))
+    if (icon := find('app')): icon.convert('RGB').resize((1024, 1024), Image.LANCZOS).save(ICON)  # без прозрачности: так требует App Store
     if (trophy := ART / 'Icons/trophy.png').exists():  # ещё не полученная награда — та же, но серая
         im = Image.open(trophy); off = ImageOps.grayscale(im).point(lambda v: v * 55 // 100).convert('RGBA'); off.putalpha(im.getchannel('A')); save(off, 'Icons/trophy_off')
 

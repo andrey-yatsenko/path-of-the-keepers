@@ -314,9 +314,9 @@ namespace Keepers.Game
             else Art.Gem(v.gem, t.c);
             Layer(v.sp, t.sp == "row" || t.sp == "col" || t.sp == "bomb" || t.sp == "falcon", "Specials/" + t.sp, Ui.Spark, new Color(1, 0.92f, 0.6f));
             // Стрела и Печать — золото поверх руны: руну чуть гасим, стрелу делаем крупнее, чтобы спецруну было видно сразу.
-            bool arrow = t.sp == "row" || t.sp == "col", falcon = t.sp == "falcon"; float big = arrow || falcon ? -0.14f : -0.03f; v.sp.rectTransform.Place(big, big, 1 - big, 1 - big);
-            // Кольцо Сокола — рама: руна целиком видна внутри, поэтому она меньше.
-            float inset = falcon ? 0.1f : 0; v.gem.rectTransform.Place(inset, inset, 1 - inset, 1 - inset);
+            bool arrow = t.sp == "row" || t.sp == "col", falcon = t.sp == "falcon"; float big = arrow || falcon ? -0.14f : -0.03f, up = falcon ? 0.05f : 0; v.sp.rectTransform.Place(big, big + up, 1 - big, 1 - big + up);
+            // Кольцо Сокола — рама: руна целиком видна в его отверстии, поэтому она меньше и чуть ниже.
+            float inset = falcon ? 0.1f : 0, down = falcon ? 0.04f : 0; v.gem.rectTransform.Place(inset, inset - down, 1 - inset, 1 - inset - down);
             if (obj == null && (arrow || t.sp == "bomb")) v.gem.color = new Color(0.68f, 0.68f, 0.68f);
             Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); // прозрачность нарисована в самих картинках: целый лёд с инеем, треснутый с дырами
             Layer(v.root, t.root > 0, "Obj/root", Ui.Shock, new Color(0.4f, 0.25f, 0.1f));
