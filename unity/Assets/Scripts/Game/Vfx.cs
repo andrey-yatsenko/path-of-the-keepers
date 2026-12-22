@@ -24,7 +24,7 @@ namespace Keepers.Game
     {
         sealed class P { public Image im; public Vector2 pos, vel; public float g, drag, life, t, size, vr; public Color c; public bool grow; }
 
-        const int MaxParticles = 260;
+        const int MaxParticles = 340;
         readonly List<P> live = new List<P>(); readonly Stack<P> free = new Stack<P>();
         RectTransform layer;
 
@@ -87,6 +87,35 @@ namespace Keepers.Game
                 }
             }
         }
+
+        /// <summary>Искры слетаются в точку: здесь рождается спецруна.</summary>
+        public void Gather(Vector2 at, Color c, int n, float radius)
+        {
+            const float life = 0.3f;
+            for (int i = 0; i < n; i++)
+            {
+                var dir = (Vector2)(Quaternion.Euler(0, 0, 360f * i / n + Random.Range(-14f, 14f)) * Vector2.right);
+                Emit(Ui.Spark, c, at + dir * radius, -dir * (radius / life), Random.Range(30f, 46f), life);
+            }
+        }
+
+        /// <summary>Блик на руне, пока игрок думает.</summary>
+        public void Glint(Vector2 at, float size) => Emit(Ui.Spark, new Color(1, 1, 0.92f, 0.9f), at, Vector2.zero, size, 0.5f, vr: 220, grow: true);
+
+        /// <summary>Сделать через delay секунд игры.</summary>
+        public void After(float delay, Action act) { if (delay <= 0) act(); else Tween(this, 0, _ => { }, act, delay); }
+
+        /// <summary>Толчок размера: элемент вздрагивает и возвращается.</summary>
+        public void Punch(RectTransform r, float amount, float dur = 0.26f) => Tween(r, dur, t => r.localScale = Vector3.one * (1 + amount * Mathf.Sin(t * Mathf.PI) * (1 - t)));
+
+        Coroutine stop;
+        /// <summary>Мир замирает на миг в момент сильного удара, поэтому удар чувствуется тяжелее.</summary>
+        public void HitStop(float seconds) { if (stop != null) StopCoroutine(stop); stop = StartCoroutine(Hold(seconds)); }
+        static IEnumerator Hold(float seconds)
+        {
+            Time.timeScale = 0.05f; yield return new WaitForSecondsRealtime(seconds); Time.timeScale = GameBoot.AnimSpeed;
+        }
+        void OnDestroy() => Time.timeScale = GameBoot.AnimSpeed; // экран пересобрали посреди удара
 
         public void Puff(Vector2 at, Color c, float size, float life = 0.35f) { c.a *= 0.8f; Emit(Ui.Glow, c, at, Vector2.zero, size, life, grow: true); }
 

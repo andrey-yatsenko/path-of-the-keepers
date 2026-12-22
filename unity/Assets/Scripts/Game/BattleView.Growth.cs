@@ -81,10 +81,10 @@ namespace Keepers.Game
             Window(Loc.T("ui.pairs"), Loc.T("ui.pairs.text"), OpenPairs.Select(p => new Item { icon = "Portraits/" + Db.D.Heroes[p.heroes[0]].art, title = p.name, desc = p.desc }).ToList(), Loc.T("ui.back"), back, tapOut: true);
 
         /// <summary>Что отряд нашёл в этом бою: друга и трофей с босса.</summary>
-        IEnumerable<Item> Finds(Meta.WinInfo w)
+        IEnumerable<Item> Finds(Meta.WinInfo w, Action back)
         {
             if (w.found is int hero) yield return new Item { icon = "Portraits/" + Db.D.Heroes[hero].art, title = Db.D.Heroes[hero].name, desc = Loc.T("ui.found." + hero), color = Amber, on = true };
-            if (w.trophy is BossTrophyDef trophy) yield return new Item { icon = TrophyIcon(trophy), title = Loc.T("ui.win.trophy", trophy.name), desc = Sentence(trophy.desc), color = Amber, on = true };
+            if (w.trophy is BossTrophyDef trophy) yield return new Item { icon = TrophyIcon(trophy), title = Loc.T("ui.win.trophy", trophy.name), desc = Sentence(trophy.desc), color = Amber, on = true, fn = () => Trophies(back) };
         }
 
         /// <summary>Сколько навыков можно купить прямо сейчас (по одному на героя).</summary>

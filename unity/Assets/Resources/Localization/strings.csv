@@ -116,6 +116,8 @@ ui.test.all;TEST: pass everything before this level;ТЕСТ: пройти вс�
 ui.test.play;Play;Играть;Грати;
 ui.sound.on;Sound: on;Звук: включён;Звук: увімкнено;
 ui.sound.off;Sound: off;Звук: выключен;Звук: вимкнено;
+ui.music.on;Music: on;Музыка: включена;Музика: увімкнено;
+ui.music.off;Music: off;Музыка: выключена;Музика: вимкнено;
 ui.close;Close;Закрыть;Закрити;
 ui.goal.rocks;Goal: drop the boulders ({0});Цель: сбросить камни ({0});Мета: скинути каміння ({0});
 ui.goal.ice;Goal: break all the ice;Цель: расколоть весь лёд;Мета: розколоти весь лід;
@@ -320,6 +322,7 @@ ui.trophies.worn;with the party;с отрядом;із загоном;
 ui.trophies.now;Taken: {0};Сейчас: {0};Зараз: {0};
 ui.pairs;Pair moves;Парные приёмы;Парні прийоми;
 ui.pairs.text;Use the skills of two heroes in one turn.;Примени умения двух героев в один ход.;Застосуй уміння двох героїв за один хід.;
+ui.found.1;Nick is found! His shield will hold the foe's strikes, and he brought the Hammer.;Ник нашёлся! Его щит будет держать удары врага, и он принёс Молот.;Нік знайшовся! Його щит триматиме удари ворога, і він приніс Молот.;
 ui.found.4;Charles is found! From now on Star runes charge him, and he brought the Elixir.;Чарльз нашёлся! Теперь руны Звезды заряжают его, и он принёс Эликсир.;Чарльз знайшовся! Тепер руни Зірки заряджають його, і він приніс Еліксир.;
 ui.end.light;You let go. Charles takes the last step himself, touches Sam with his nose and leaves him a star spark. The path to the Sunset Edge is open, and the light at home is always on.;Вы отпустили. Чарльз сам делает последний шаг, касается Сема носом и оставляет ему звёздную искру. Дорога за Закатный Край открыта, а дома всегда горит свет.;Ви відпустили. Чарльз сам робить останній крок, торкається Сема носом і лишає йому зоряну іскру. Дорога за Край Заходу відкрита, а вдома завжди горить світло.;
 ui.end.dark;You held him by force. Charles stays, but he sits apart and looks east. To hold is not yet to keep. Try to win without the Relic.;Вы удержали его силой. Чарльз остался, но сидит в стороне и смотрит на восток. Удержать ещё не значит сохранить. Попробуйте победить без Реликвии.;Ви втримали його силою. Чарльз лишився, але сидить осторонь і дивиться на схід. Утримати ще не означає зберегти. Спробуйте перемогти без Реліквії.;

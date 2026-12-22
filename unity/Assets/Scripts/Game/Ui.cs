@@ -53,13 +53,6 @@ namespace Keepers.Game
         public static Sprite Vignette => Once("vignette", 128, (x, y) => Mathf.Clamp01(Mathf.Pow(Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)), 5) * 0.7f + (x * x + y * y) * 0.15f));
         /// <summary>След когтя: тонкий, с острыми концами.</summary>
         public static Sprite Claw => Once("claw", 128, (x, y) => Edge(0.13f * (1 - x * x) - Mathf.Abs(y - 0.18f * (1 - x * x)), 64));
-        /// <summary>Три косых следа когтей: сюда ударит босс.</summary>
-        public static Sprite Claws => Once("claws", 128, (x, y) =>
-        {
-            float along = (x + y) * 0.7f, across = (x - y) * 0.7f, best = 0;
-            for (int k = -1; k <= 1; k++) best = Mathf.Max(best, Edge(0.1f * (1 - along * along / 0.72f) - Mathf.Abs(across - k * 0.36f), 64));
-            return best;
-        });
         public static Sprite FadeUp => Once("fadeup", 64, (x, y) => (1 - y) / 2);
 
         static float RoundBox(float x, float y, float r) // на квадрате 96 px, радиус в px
@@ -139,21 +132,31 @@ namespace Keepers.Game
             return t;
         }
 
-        /// <summary>Видимая рамка деревянной плашки — около 0.42 от её 9-slice бордюра (замерено по btn_wood и panel_parchment).</summary>
-        const float FrameOfBorder = 0.42f;
-        static readonly Vector2 Air = new Vector2(8, 3);
+        /// <summary>Видимая рамка деревянной плашки в долях её 9-slice бордюра (замерено по скриншоту): сбоку мешают ещё заклёпки, сверху и снизу — только край.</summary>
+        const float FrameSide = 0.8f, FrameEdge = 0.42f;
+        static readonly Vector2 Air = new Vector2(12, 3);
 
         /// <summary>Надпись внутри плашки-родителя: те края, что прижаты к краю плашки, отступают за её рамку и ещё на воздух. Отступы больше уже заданных не уменьшаются.</summary>
         public static Text Inside(this Text t)
         {
             var plate = t.transform.parent.GetComponent<Image>(); if (plate == null || plate.sprite == null || plate.type != Image.Type.Sliced) return t;
-            var b = plate.sprite.border * (FrameOfBorder / (plate.pixelsPerUnit * plate.pixelsPerUnitMultiplier)); var r = t.rectTransform;
+            var b = Vector4.Scale(plate.sprite.border, new Vector4(FrameSide, FrameEdge, FrameSide, FrameEdge)) / (plate.pixelsPerUnit * plate.pixelsPerUnitMultiplier); var r = t.rectTransform;
             Vector2 mn = r.offsetMin, mx = r.offsetMax;
             if (r.anchorMin.x <= 0) mn.x = Mathf.Max(mn.x, b.x + Air.x);
             if (r.anchorMin.y <= 0) mn.y = Mathf.Max(mn.y, b.y + Air.y);
             if (r.anchorMax.x >= 1) mx.x = Mathf.Min(mx.x, -(b.z + Air.x));
             if (r.anchorMax.y >= 1) mx.y = Mathf.Min(mx.y, -(b.w + Air.y));
             r.offsetMin = mn; r.offsetMax = mx; return t;
+        }
+
+        /// <summary>Одна строка на всех: подписи в ряду одного размера, по самой длинной.</summary>
+        /// <param name="width">Сколько места у каждой подписи.</param>
+        public static void SameSize(System.Collections.Generic.IEnumerable<Text> row, float width, int max)
+        {
+            float widest = 1;
+            foreach (var t in row) { t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.fontSize = max; widest = Mathf.Max(widest, t.preferredWidth); }
+            int size = Mathf.FloorToInt(max * Mathf.Min(1, width / widest));
+            foreach (var t in row) t.fontSize = size;
         }
 
         /// <summary>Тень под текстом: читается на любом фоне.</summary>

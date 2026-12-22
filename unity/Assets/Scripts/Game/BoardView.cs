@@ -19,19 +19,19 @@ namespace Keepers.Game
             public RectTransform rt, body; public Image gem, dim, sp, ice, root, mine, ghost, ash; public Text num;
             public int id, cx, cy; public string key, kind;
             public float x, y, fx, fy, t, dur; public bool moving, fall;
-            public float land = 1, born = 1, pop = -1, bump = 1, delay;
+            public float land = 1, born = 1, pop = -1, bump = 1, delay, fuse;
         }
 
-        const float PopTime = 0.2f, BornTime = 0.26f;
+        const float PopTime = 0.2f, BornTime = 0.26f, GashTime = 0.32f, RipTime = 0.35f;
         // Падение: у всех рун одно ускорение (путь = k², время = корень из высоты), поэтому столбец летит вместе и руны не догоняют друг друга.
         const float FallHang = 0.08f, FallTime = 0.135f;
         static readonly Color CellColor = new Color(0.62f, 0.58f, 0.55f), CellAlt = new Color(0.44f, 0.41f, 0.39f); // дерево притемнено: руны важнее
 
         int W, H;
         RectTransform rect, tilesRt;
-        Image[,] cell, shade, web, veil, mark; RectTransform holes; float[,] shadeA, webA, veilA;
+        Image[,] cell, shade, web, veil; RectTransform holes; float[,] shadeA, webA, veilA;
         string junk = Kind.Bone; // чем выглядят обломки на этом уровне
-        Image cursor, markFrame;
+        Image cursor, markFrame, gash; List<Cell> marked = new List<Cell>(); float gashT = 1, ripT = 1;
         readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
         readonly List<int> dead = new List<int>();
         Cell? selected; Cell? hintA, hintB; float hintT;
@@ -42,7 +42,7 @@ namespace Keepers.Game
         public void Build(int w, int h, BattleView view)
         {
             W = w; H = h; rect = (RectTransform)transform;
-            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; veil = new Image[H, W]; mark = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W]; veilA = new float[H, W];
+            cell = new Image[H, W]; shade = new Image[H, W]; web = new Image[H, W]; veil = new Image[H, W]; shadeA = new float[H, W]; webA = new float[H, W]; veilA = new float[H, W];
             var cells = Ui.Rect("Cells", rect); cells.Place(0, 0, 1, 1);
             tilesRt = Ui.Rect("Tiles", rect); tilesRt.Place(0, 0, 1, 1); tilesRt.gameObject.AddComponent<RectMask2D>();
             var top = Ui.Rect("Overlays", rect); top.Place(0, 0, 1, 1); top.gameObject.AddComponent<RectMask2D>();
@@ -55,9 +55,9 @@ namespace Keepers.Game
                     web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
                     shade[y, x] = Ui.Img("Shadow", top, Color.white); Art.Set(shade[y, x], "Obj/shadow", Ui.Rounded, new Color(0.18f, 0.05f, 0.25f)); Put(shade[y, x].rectTransform, x, y, 0); shade[y, x].enabled = false;
                     veil[y, x] = Ui.Img("Veil", top, Color.white); Put(veil[y, x].rectTransform, x, y, 0); veil[y, x].enabled = false;
-                    mark[y, x] = Ui.Img("Mark", top, new Color(0.85f, 0.08f, 0.05f), Ui.Claws); Put(mark[y, x].rectTransform, x, y, 3); mark[y, x].enabled = false;
                 }
             holes = Ui.Rect("Holes", top); holes.Place(0, 0, 1, 1);
+            gash = Ui.Img("Gash", top, Color.white); gash.enabled = false;
             markFrame = Ui.Img("MarkFrame", top, new Color(1, 0.5f, 0.2f), Ui.Outline); markFrame.pixelsPerUnitMultiplier = 0.55f; markFrame.enabled = false;
             cursor = Ui.Img("Cursor", top, new Color(1, 0.85f, 0.4f), Ui.Outline); cursor.pixelsPerUnitMultiplier = 0.75f; cursor.enabled = false;
         }
@@ -104,26 +104,61 @@ namespace Keepers.Game
                 }
         }
 
-        static readonly Color ClawInk = new Color(0.85f, 0.08f, 0.05f), StrikeFrame = new Color(1, 0.5f, 0.2f), CaveFrame = new Color(0.95f, 0.75f, 0.35f);
+        static readonly Color StrikeFrame = new Color(1, 0.5f, 0.2f), CaveFrame = new Color(0.95f, 0.75f, 0.35f);
 
-        /// <summary>Линия, по которой ударит босс, или столбец, где трещит свод (cave). null — отметки нет.</summary>
+        /// <summary>
+        /// Линия, по которой ударит босс, или столбец, где трещит свод (cave). null — отметки нет.
+        /// Рисунок один на всю линию: три раны от когтей или трещина. Он прорезается от края до края.
+        /// </summary>
         public void Mark(List<Cell> line, bool cave = false)
         {
-            foreach (var m in mark) { m.enabled = false; if (cave) Art.Set(m, "Obj/crack", Ui.Claws, ClawInk); else { m.sprite = Ui.Claws; m.color = ClawInk; } }
-            markFrame.color = cave ? CaveFrame : StrikeFrame;
-            markFrame.enabled = line != null && line.Count > 0; if (!markFrame.enabled) return;
+            bool on = line != null && line.Count > 0;
+            markFrame.enabled = on;
+            if (!on) { marked.Clear(); if (ripT >= 1) gash.enabled = false; return; }
+            if (gash.enabled && ripT >= 1 && Same(line)) return;
+            marked = new List<Cell>(line); gashT = 0; ripT = 1;
             int x0 = W, x1 = 0, y0 = H, y1 = 0;
-            foreach (var c in line) { mark[c.y, c.x].enabled = true; x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); y0 = Mathf.Min(y0, c.y); y1 = Mathf.Max(y1, c.y); }
-            var r = markFrame.rectTransform; r.anchorMin = new Vector2((float)x0 / W, 1 - (y1 + 1f) / H); r.anchorMax = new Vector2((x1 + 1f) / W, 1 - (float)y0 / H); r.offsetMin = r.offsetMax = Vector2.zero;
+            foreach (var c in line) { x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); y0 = Mathf.Min(y0, c.y); y1 = Mathf.Max(y1, c.y); }
+            bool row = y0 == y1;
+            Art.Set(gash, cave ? "Kit/Obj/fissure" : row ? "Kit/Obj/gash_row" : "Kit/Obj/gash_col", Ui.Claw, Color.red);
+            gash.enabled = true; gash.rectTransform.localScale = Vector3.one; gash.type = Image.Type.Filled; gash.fillAmount = 0;
+            gash.fillMethod = row ? Image.FillMethod.Horizontal : Image.FillMethod.Vertical;
+            gash.fillOrigin = row ? (int)Image.OriginHorizontal.Left : (int)Image.OriginVertical.Top;
+            markFrame.color = cave ? CaveFrame : StrikeFrame;
+            foreach (var r in new[] { gash.rectTransform, markFrame.rectTransform })
+            {
+                r.anchorMin = new Vector2((float)x0 / W, 1 - (y1 + 1f) / H); r.anchorMax = new Vector2((x1 + 1f) / W, 1 - (float)y0 / H); r.offsetMin = r.offsetMax = Vector2.zero;
+            }
+        }
+
+        bool Same(List<Cell> line)
+        {
+            if (line.Count != marked.Count) return false;
+            for (int i = 0; i < line.Count; i++) if (!line[i].Equals(marked[i])) return false;
+            return true;
+        }
+
+        /// <summary>Удар прошёл: раны вспыхивают, расходятся и гаснут.</summary>
+        public void Rip() { if (gash.enabled) ripT = 0; Mark(null); }
+
+        void TickGash(float dt, float now)
+        {
+            if (markFrame.enabled) { var c = markFrame.color; c.a = 0.3f + 0.15f * Mathf.Sin(now * 6); markFrame.color = c; }
+            if (!gash.enabled) return;
+            if (gashT < 1) { gashT = Mathf.Min(1, gashT + dt / GashTime); gash.fillAmount = Ease.Out(gashT); }
+            if (ripT >= 1) { gash.color = new Color(1, 1, 1, 0.9f + 0.1f * Mathf.Sin(now * 6)); return; }
+            ripT = Mathf.Min(1, ripT + dt / RipTime);
+            float wide = 1 + 0.9f * Ease.Out(ripT); bool flat = gash.fillMethod == Image.FillMethod.Horizontal;
+            gash.rectTransform.localScale = flat ? new Vector3(1.04f, wide, 1) : new Vector3(wide, 1.04f, 1);
+            gash.color = new Color(1, 1, 1, 1 - ripT * ripT);
+            if (ripT >= 1) gash.enabled = false;
         }
 
         /// <summary>Рамка отмеченной линии.</summary>
         public RectTransform MarkRect => markFrame.rectTransform;
 
-        public List<Cell> Marked()
-        {
-            var o = new List<Cell>(); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (mark[y, x].enabled) o.Add(new Cell(x, y)); return o;
-        }
+        /// <summary>Клетки отмеченной линии.</summary>
+        public List<Cell> Marked() => new List<Cell>(marked);
 
         void Put(RectTransform r, float x, float y, float pad)
         {
@@ -165,7 +200,7 @@ namespace Keepers.Game
                         if (!isNew && mode != Move.Instant) { v.bump = 0; if (t.sp != null && v.kind != t.sp) onMade?.Invoke(x, y, t.c); }
                         v.key = key; v.kind = t.sp; Paint(v, t);
                     }
-                    v.pop = -1; v.cx = x; v.cy = y;
+                    v.pop = -1; v.fuse = 0; v.cx = x; v.cy = y;
                     if (mode == Move.Instant) { v.x = x; v.y = y; v.moving = false; }
                     else if (v.moving || v.x != x || v.y != y)
                     {
@@ -197,7 +232,8 @@ namespace Keepers.Game
             x = v.cx; y = v.cy; c = int.Parse(v.key.Substring(0, v.key.IndexOf(':'))); return true;
         }
 
-        public void Pop(int id) { if (tiles.TryGetValue(id, out var v)) v.pop = 0; }
+        /// <param name="delay">Руны лопаются волной от середины, а не все разом.</param>
+        public void Pop(int id, float delay = 0) { if (!tiles.TryGetValue(id, out var v)) return; if (delay > 0) v.fuse = delay; else v.pop = 0; }
         public void Bump(int x, int y) { foreach (var v in tiles.Values) if (v.cx == x && v.cy == y) v.bump = 0; }
 
         public void Select(Cell? c)
@@ -239,7 +275,7 @@ namespace Keepers.Game
             // Стрела и Печать — золото поверх руны: руну чуть гасим, стрелу делаем крупнее, чтобы спецруну было видно сразу.
             bool arrow = t.sp == "row" || t.sp == "col"; float big = arrow ? -0.14f : -0.03f; v.sp.rectTransform.Place(big, big, 1 - big, 1 - big);
             if (obj == null && (arrow || t.sp == "bomb")) v.gem.color = new Color(0.68f, 0.68f, 0.68f);
-            Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); if (t.ice > 0 && v.ice.sprite != Ui.Rounded) v.ice.color = new Color(1, 1, 1, t.ice > 1 ? 0.72f : 0.55f); // руну под льдом должно быть видно
+            Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); // прозрачность нарисована в самих картинках: целый лёд с инеем, треснутый с дырами
             Layer(v.root, t.root > 0, "Obj/root", Ui.Shock, new Color(0.4f, 0.25f, 0.1f));
             Layer(v.mine, t.mine > 0, "Obj/mine", Ui.Circle, new Color(0.1f, 0.1f, 0.1f));
             Layer(v.ash, t.fade > 0, "Obj/ash", Ui.Rounded, new Color(0.3f, 0.26f, 0.24f, 0.7f));
@@ -268,6 +304,8 @@ namespace Keepers.Game
                     Place(v);
                 }
                 var s = Vector3.one; var off = Vector2.zero;
+                if (v.fuse > 0 && (v.fuse -= dt) <= 0) v.pop = 0;
+                if (v.moving && v.fall && v.t > v.delay) { float rush = Mathf.Clamp01((v.t - v.delay) / 0.3f); s = new Vector3(1 - 0.07f * rush, 1 + 0.12f * rush, 1); } // в полёте вытягивается
                 if (v.land < 1) { v.land = Mathf.Min(1, v.land + dt / 0.22f); float q = Mathf.Sin(v.land * Mathf.PI) * (1 - v.land * 0.5f); s = new Vector3(1 + 0.13f * q, 1 - 0.17f * q, 1); off.y = -0.06f * q; }
                 if (v.born < 1) { v.born = Mathf.Min(1, v.born + dt / BornTime); s *= Mathf.Max(0.01f, Ease.Back(Mathf.Max(0, v.born))); }
                 if (v.bump < 1) { v.bump = Mathf.Min(1, v.bump + dt / 0.28f); s *= 1 + 0.24f * Mathf.Sin(v.bump * Mathf.PI); }
@@ -289,9 +327,8 @@ namespace Keepers.Game
                     Approach(shade[y, x], shadeA[y, x] * (0.88f + 0.12f * Mathf.Sin(now * 1.7f + x * 1.3f + y * 2.1f)), dt);
                     Approach(web[y, x], webA[y, x], dt);
                     Approach(veil[y, x], veilA[y, x], dt);
-                    if (mark[y, x].enabled) { var m = mark[y, x].color; m.a = 0.75f + 0.25f * Mathf.Sin(now * 6 - (x + y) * 0.7f); mark[y, x].color = m; }
                 }
-            if (markFrame.enabled) { var c = markFrame.color; c.a = 0.7f + 0.3f * Mathf.Sin(now * 6); markFrame.color = c; }
+            TickGash(dt, now);
             if (cursor.enabled) { var c = cursor.color; c.a = 0.75f + 0.25f * Mathf.Sin(now * 8); cursor.color = c; }
         }
 

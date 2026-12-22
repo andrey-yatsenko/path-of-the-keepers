@@ -22,7 +22,7 @@ namespace Keepers.Game
         public readonly Image RelicIcon, RelicGlow;
         public readonly Bar RelicBar;
         public readonly Dictionary<string, BoostBtn> Boosts = new Dictionary<string, BoostBtn>();
-        readonly Text relicText;
+        readonly Text relicText; float captionRoom;
 
         public BoostRow(Transform parent, Action useRelic, Action<string> useBoost)
         {
@@ -30,10 +30,10 @@ namespace Keepers.Game
             var relic = Ui.Kit("Relic", Root, "btn_wood", 100); relic.rectTransform.Place(0, 0, RelicW - 0.006f, 1); RelicButton = Clickable(relic, useRelic);
             RelicGlow = Ui.Img("Glow", relic.transform, Color.clear, Ui.Glow); RelicGlow.rectTransform.Place(-0.1f, -0.5f, 1.1f, 1.5f);
             // На картинке под камнем нарисована своя полоска: показываем только камень.
-            var stone = Ui.Rect("Stone", relic.transform); stone.anchorMin = stone.anchorMax = new Vector2(0.16f, 0.62f); stone.sizeDelta = new Vector2(82, 74);
+            var stone = Ui.Rect("Stone", relic.transform); stone.anchorMin = stone.anchorMax = new Vector2(0.2f, 0.62f); stone.sizeDelta = new Vector2(74, 68);
             stone.gameObject.AddComponent<RectMask2D>();
             RelicIcon = Ui.Kit("Icon", stone, "relic_stone"); RelicIcon.rectTransform.Place(0, -0.24f, 1, 1);
-            relicText = Ui.Label("T", relic.transform, "", 29, Cream, TextAnchor.MiddleLeft).Shade(); relicText.Bold(); relicText.rectTransform.Place(0.28f, 0.38f, 0.97f, 0.9f);
+            relicText = Ui.Label("T", relic.transform, "", 29, Cream, TextAnchor.MiddleLeft).Shade(); relicText.Bold(); relicText.rectTransform.Place(0.345f, 0.37f, 0.93f, 0.85f);
             RelicBar = new Bar("Bar", relic.transform, Gold, new Color(1, 0.95f, 0.7f), 32); RelicBar.root.rectTransform.Place(0.07f, 0.11f, 0.93f, 0.345f);
             foreach (var id in Ids) if (Db.D.Boosters.Any(x => x.id == id)) Boosts[id] = Booster(id, useBoost);
         }
@@ -44,7 +44,7 @@ namespace Keepers.Game
             var x = new BoostBtn { button = Clickable(p, () => use(id)), frame = p.Frame(Line), rt = p.rectTransform };
             x.icon = Ui.Img("Icon", p.transform, Gold); Art.Set(x.icon, "Icons/" + id, Ui.Spark, Gold); Square(x.icon.rectTransform, 0.5f, 0.5f, 112);
             // Под плашкой — что бустер делает; имя и подробности видны в его окне. На самой плашке слову тесно: оно задевало бы рамку.
-            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.Bold(); x.name.resizeTextMinSize = 16; x.name.rectTransform.Place(0.02f, -Caption / (1 - Caption), 0.98f, 0); // подпись не шире своей плашки
+            x.name = Ui.Label("Name", p.transform, Loc.T("boost.tag." + id), 26, Cream).Shade(); x.name.Bold(); x.name.rectTransform.Place(0.02f, -Caption / (1 - Caption), 0.98f, 0); // подпись не шире своей плашки
             var c = Ui.Kit("N", p.transform, "round_dark"); Square(c.rectTransform, 0.84f, 0.86f, 52);
             x.count = Ui.Label("T", c.transform, "", 27, Gold); x.count.Bold(); x.count.Shade(); x.count.rectTransform.Place(0, 0, 1, 1);
             return x;
@@ -61,6 +61,8 @@ namespace Keepers.Game
             foreach (var kv in Boosts) { bool on = L.boosters && b.BoostOpen(kv.Key); kv.Value.button.gameObject.SetActive(on); if (on) open++; }
             step = Mathf.Min(MaxStep, (1 - from) / Boosts.Count);
             from += (1 - from - open * step) / 2;
+            float room = Root.rect.width * (step - 0.006f) * 0.94f;
+            if (!Mathf.Approximately(room, captionRoom)) { captionRoom = room; Ui.SameSize(Boosts.Values.Select(x => x.name), room, 34); }
             foreach (var x in Boosts.Values) if (x.button.gameObject.activeSelf) { float x0 = from + bi++ * step; x.rt.Place(x0 + 0.003f, Caption, x0 + step - 0.003f, 1); }
             foreach (var kv in Boosts)
             {

@@ -174,7 +174,7 @@ namespace Keepers.Game
             BuildModal(go.transform); spotlight = new Spotlight(go.transform);
             // Слой эффектов выше всего: искры и звёзды видны и поверх окна итога.
             var fx = Ui.Rect("Vfx", go.transform); fx.Place(0, 0, 1, 1); vfx = fx.gameObject.AddComponent<Vfx>();
-            board.onMade = (x, y, c) => { vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };
+            board.onMade = (x, y, c) => { sfx.Play("forge"); vfx.Gather(CellPos(x, y), Color.Lerp(Elem.Bright(c), Gold, 0.5f), 12, board.CellSize * 1.4f); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };
             toastLayer = Ui.Rect("Toasts", go.transform); toastLayer.Place(0, 0, 1, 1);
             FitSafeArea(); Canvas.ForceUpdateCanvases();
         }
@@ -186,8 +186,8 @@ namespace Keepers.Game
             Text Coin(string icon, float x0, float x1)
             {
                 var p = Ui.Kit("Coin", topCol, "btn_wood_dark", 77); p.rectTransform.Place(x0, 0.953f, x1, 0.993f);
-                var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 50; r.anchoredPosition = new Vector2(38, 0);
-                var t = Ui.Label("T", p.transform, "", 40, Cream); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(62, 0); t.Inside(); return t;
+                var im = Ui.Img("I", p.transform, Color.white); im.preserveAspect = true; Art.Set(im, "Icons/" + icon, Ui.Circle, Gold); var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 0.5f); r.sizeDelta = Vector2.one * 42; r.anchoredPosition = new Vector2(47, 0);
+                var t = Ui.Label("T", p.transform, "", 40, Cream); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(72, 0); t.Inside(); return t;
             }
             copperText = Coin("copper", 0.21f, 0.4f); goldText = Coin("gold", 0.41f, 0.6f);
             var mv = Ui.Kit("Moves", topCol, "btn_wood_dark", 77); mv.rectTransform.Place(0.61f, 0.953f, 0.85f, 0.993f);

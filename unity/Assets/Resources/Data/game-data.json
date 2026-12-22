@@ -3277,7 +3277,8 @@
    "title": "Глава 3: Чаща Паучихи",
    "bossStars": 26,
    "allStarsEmbers": 50,
-   "map": "#9980c2"
+   "map": "#9980c2",
+   "music": "deep"
   },
   {
    "id": "chapter4",
@@ -3286,7 +3287,8 @@
    "tint": "#7f9aa8",
    "bossStars": 25,
    "allStarsEmbers": 60,
-   "map": "#8fa9b8"
+   "map": "#8fa9b8",
+   "music": "deep"
   },
   {
    "id": "chapter5",
@@ -3295,7 +3297,8 @@
    "tint": "#a08a70",
    "bossStars": 26,
    "allStarsEmbers": 60,
-   "map": "#a5876a"
+   "map": "#a5876a",
+   "music": "deep"
   },
   {
    "id": "chapter6",
@@ -3322,7 +3325,8 @@
    "tint": "#ffb487",
    "bossStars": 26,
    "allStarsEmbers": 60,
-   "map": "#ffb98e"
+   "map": "#ffb98e",
+   "music": "deep"
   }
  ],
  "skillCost": [
@@ -4403,7 +4407,7 @@
     "pop3",
     "pop4"
    ],
-   "v": 0.45,
+   "v": 0.3,
    "jit": 0.1
   },
   "ice": {
@@ -4559,6 +4563,57 @@
   "confetti": {
    "f": "confetti",
    "v": 0.5
+  },
+  "note": {
+   "f": "note",
+   "v": 0.42
+  },
+  "el_leaf": {
+   "f": "el_leaf",
+   "v": 0.4,
+   "jit": 0.08
+  },
+  "el_stone": {
+   "f": "el_stone",
+   "v": 0.45,
+   "jit": 0.08
+  },
+  "el_flame": {
+   "f": "el_flame",
+   "v": 0.42,
+   "jit": 0.08
+  },
+  "el_water": {
+   "f": "el_water",
+   "v": 0.4,
+   "jit": 0.1
+  },
+  "el_star": {
+   "f": "el_star",
+   "v": 0.32
+  },
+  "land": {
+   "f": "land",
+   "v": 0.35,
+   "jit": 0.06
+  },
+  "forge": {
+   "f": "forge",
+   "v": 0.5
+  },
+  "whoosh": {
+   "f": "whoosh",
+   "v": 0.5,
+   "jit": 0.08
+  },
+  "boom": {
+   "f": "boom",
+   "v": 0.75,
+   "jit": 0.05
+  },
+  "rip": {
+   "f": "rip",
+   "v": 0.65
   }
  },
  "rules": {
@@ -4815,5 +4870,31 @@
    "name": "Звёздный колокольчик",
    "desc": "бой начинается со Стрелой на доске"
   }
- ]
+ ],
+ "music": {
+  "home": {
+   "v": 0.55,
+   "loop": 78.0
+  },
+  "road": {
+   "v": 0.5,
+   "loop": 71.111
+  },
+  "battle": {
+   "v": 0.4,
+   "loop": 61.935
+  },
+  "deep": {
+   "v": 0.45,
+   "loop": 67.2
+  },
+  "boss": {
+   "v": 0.42,
+   "loop": 68.571
+  },
+  "farewell": {
+   "v": 0.6,
+   "loop": 65.455
+  }
+ }
 }

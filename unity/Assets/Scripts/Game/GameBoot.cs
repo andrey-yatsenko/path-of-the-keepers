@@ -31,6 +31,7 @@ namespace Keepers.Game
             }
             // Без AudioListener все звуки идут с нулевой громкостью (в пустой сцене сборки его нет).
             if (Object.FindAnyObjectByType<AudioListener>() == null) Camera.main.gameObject.AddComponent<AudioListener>();
+            new GameObject("Music", typeof(Music)); // отдельно от игры: при смене языка экран собирается заново, а музыка не прерывается
             new GameObject("Game", typeof(Sfx), typeof(BattleView));
         }
 
