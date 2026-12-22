@@ -101,7 +101,7 @@ namespace Keepers.Game
         {
             waitLife = null; run = r; b = meta.NewBattle(r, Rng.FromTime()); t0 = Time.realtimeSinceStartup; SaveMeta();
             ClearScreen(); CloseModal(); ClearNotes(); ShowLevel(BoardView.Move.Fall);
-            if (b.L.boss == true) sfx.Play("roar");
+            if (b.L.boss == true) FoeVoice();
             // Карточка новой механики — один раз на уровень, иначе короткая плашка.
             var t = b.L.teach; var key = Meta.FightKey(r);
             // Окно «В бой!» только когда уровень приносит что-то новое; в «тихих» уровнях сразу бой с плашкой.

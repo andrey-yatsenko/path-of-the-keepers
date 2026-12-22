@@ -26,7 +26,7 @@ namespace Keepers.Game
         sealed class Boulder { public TileView v; public float y, t, dur, spin; }
 
         const float OutTime = 1.8f, OutDepth = 1.5f; // вываливается медленнее, чем падают руны, и на столько клеток ниже поля
-        const float PopTime = 0.2f, BornTime = 0.26f, GashTime = 0.32f, RipTime = 0.35f;
+        const float PopTime = 0.2f, BornTime = 0.26f, GashTime = 0.32f, RipTime = 0.35f, SwellTime = 0.18f;
         // Падение: у всех рун одно ускорение (путь = k², время = корень из высоты), поэтому столбец летит вместе и руны не догоняют друг друга.
         const float FallHang = 0.08f, FallTime = 0.135f;
         static readonly Color CellColor = new Color(0.62f, 0.58f, 0.55f), CellAlt = new Color(0.44f, 0.41f, 0.39f); // дерево притемнено: руны важнее
@@ -348,6 +348,7 @@ namespace Keepers.Game
                 }
                 var s = Vector3.one; var off = Vector2.zero;
                 if (v.fuse > 0 && (v.fuse -= dt) <= 0) v.pop = 0;
+                if (v.fuse > 0) { float near = Mathf.Clamp01(1 - v.fuse / SwellTime); s *= 1 + 0.2f * near * near; off.y = 0.1f * near * near; } // волна подходит: руна вздымается
                 if (v.moving && v.fall && v.t > v.delay) { float rush = Mathf.Clamp01((v.t - v.delay) / 0.3f); s = new Vector3(1 - 0.07f * rush, 1 + 0.12f * rush, 1); } // в полёте вытягивается
                 if (v.land < 1) { v.land = Mathf.Min(1, v.land + dt / 0.22f); float q = Mathf.Sin(v.land * Mathf.PI) * (1 - v.land * 0.5f); s = new Vector3(1 + 0.13f * q, 1 - 0.17f * q, 1); off.y = -0.06f * q; }
                 if (v.born < 1) { v.born = Mathf.Min(1, v.born + dt / BornTime); s *= Mathf.Max(0.01f, Ease.Back(Mathf.Max(0, v.born))); }

@@ -48,6 +48,9 @@ namespace Keepers.Game
         static string OnPaper(string s) => Rich(s).Replace("#8fe08a", "#2f6b22").Replace("#ff9a70", "#a8321a");
         static string Rich(string s) => (s ?? "").Replace("<em>", "<b>").Replace("</em>", "</b>");
 
+        /// <summary>На сколько звёзды победы могут вылезти за край списка, пока влетают.</summary>
+        static readonly Vector4 StarRoom = new Vector4(-90, 0, -90, -140);
+
         /// <param name="btn">Кнопка внизу; null — без неё.</param>
         /// <param name="stars">0–3 звезды с анимацией, −1 — без звёзд.</param>
         /// <param name="tapOut">Нажатие мимо окна работает как кнопка внизу.</param>
@@ -63,7 +66,7 @@ namespace Keepers.Game
             modalCard.anchorMin = modalCard.anchorMax = new Vector2(0.5f, 0.5f); modalCard.sizeDelta = new Vector2(1000, 1000);
             const float top = 148, side = 98; float foot = btn != null ? 190 : 78;
             var view = Ui.Img("View", modalCard, Color.clear); view.raycastTarget = true; view.rectTransform.Place(0, 0, 1, 1); view.rectTransform.offsetMin = new Vector2(side, foot); view.rectTransform.offsetMax = new Vector2(-side, -top);
-            view.gameObject.AddComponent<RectMask2D>();
+            var mask = view.gameObject.AddComponent<RectMask2D>();
             var body = Column(view.transform, 18); body.anchorMin = new Vector2(0, 1); body.anchorMax = Vector2.one; body.pivot = new Vector2(0.5f, 1); body.sizeDelta = Vector2.zero;
             body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             modalScroll = view.gameObject.AddComponent<ScrollRect>(); modalScroll.viewport = view.rectTransform; modalScroll.content = body; modalScroll.horizontal = false; modalScroll.scrollSensitivity = 40; modalScroll.movementType = ScrollRect.MovementType.Clamped;
@@ -71,7 +74,7 @@ namespace Keepers.Game
             var starIm = new Image[3];
             if (stars >= 0)
             {
-                var row = Sized(Ui.Rect("Stars", body), 0, 180);
+                var row = Sized(Ui.Rect("Stars", body), 0, 206); mask.padding = StarRoom; // звёзды влетают крупными, край окна их не режет
                 for (int i = 0; i < 3; i++)
                 {
                     var off = Ui.Img("Star", row, Color.white); Art.Set(off, "Kit/star_off", Ui.Star, Pit); Square(off.rectTransform, 0.5f + (i - 1) * 0.23f, i == 1 ? 0.54f : 0.44f, i == 1 ? 184 : 150);
@@ -94,6 +97,7 @@ namespace Keepers.Game
             float max = ((RectTransform)canvas.transform).rect.height - 160;
             modalCard.sizeDelta = new Vector2(1000, Mathf.Min(max, body.rect.height + foot + top + 14));
             body.anchoredPosition = new Vector2(0, scroll);
+            if (modalCard.sizeDelta.y >= max) mask.padding = Vector4.zero; // окно листается: под заголовком ничего не должно торчать
             if (keep) { for (int i = 0; i < stars; i++) starIm[i].enabled = true; return; }
             var c = modalCard; vfx.Tween(c, 0.3f, t => c.localScale = Vector3.one * Mathf.LerpUnclamped(0.75f, 1, Ease.Back(t)));
             for (int i = 0; i < stars; i++)

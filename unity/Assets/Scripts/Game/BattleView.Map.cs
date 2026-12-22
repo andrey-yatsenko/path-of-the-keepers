@@ -75,7 +75,7 @@ namespace Keepers.Game
             OpenScreen("title"); sfx.Prepare();
             var bgIm = Ui.Img("Bg", screens, Color.white); bgIm.rectTransform.Place(0, 0, 1, 1); Art.Set(bgIm, "Bg/title_village", null, new Color(0.07f, 0.12f, 0.09f)); var f = bgIm.gameObject.AddComponent<AspectRatioFitter>(); f.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; f.aspectRatio = 1080f / 1920;
             var c = Center(); StatBar(c, null); bool has = meta.AnyProgress;
-            var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Shade(5); t.Bold(); t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
+            var t = Ui.Label("Title", c, Loc.T("ui.title"), 112, Gold).Gild().Shade(5); t.Bold(); t.rectTransform.Place(0.05f, 0.69f, 0.95f, 0.87f);
             var sub = Ui.Label("Sub", c, Loc.T(has ? "ui.title.back" : "ui.title.sub"), 38, Cream).Shade(); sub.rectTransform.Place(0.08f, 0.63f, 0.92f, 0.69f);
             // На титуле только те, кого отряд уже встретил.
             var party = meta.Heroes.ToList();

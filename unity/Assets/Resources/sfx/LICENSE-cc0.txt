@@ -1,0 +1,10 @@
+Recordings under Creative Commons 0, trimmed by Tools~/music/calls.py.
+
+From Freesound (via the ESC-50 collection, clips marked CC0 in its LICENSE):
+boar: "A pig grunting, grumbling and falling asleep (France, Limousin)" by felix.blume (freesound.org/s/158746)
+caw: "crow 1" by pepv (freesound.org/s/188287)
+bellow: "Two bulls singing in the desert of Arizona" by felix.blume (freesound.org/s/202111)
+flutter: "Foley Small Fly.WAV" by jamesrodavidson (freesound.org/s/195517)
+creak: "kast_extreem_kraken.mp3" by stijnjobse (freesound.org/s/103401)
+
+From "Impact Sounds" by Kenney (www.kenney.nl): stonegroan, rockchip, bones
