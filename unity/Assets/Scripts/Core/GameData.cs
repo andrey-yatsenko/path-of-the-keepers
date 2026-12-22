@@ -82,7 +82,8 @@ namespace Keepers.Core
     public sealed class HeroDef { public string id, art, name, role, desc, @short, icon; public int color, need; }
     /// <summary>Бустер открывается вместе с героем hero или после главы after; без них он есть сразу.</summary>
     public sealed class BoosterDef { public string id, name, desc, after; public int? hero; }
-    public sealed class BoonDef { public string id, name, desc; }
+    /// <summary>heroes — чьи умения нужны Дару: без них его не предлагаем.</summary>
+    public sealed class BoonDef { public string id, name, desc; public int[] heroes = new int[0]; }
     public sealed class ChapterDef { public string id, title; public int bossStars, allStarsEmbers; }
 
     public sealed class SkillDef { public string name, desc; }

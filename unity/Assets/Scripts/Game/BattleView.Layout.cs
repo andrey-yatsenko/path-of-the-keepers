@@ -73,7 +73,7 @@ namespace Keepers.Game
             int hurt = b.WoundedN(shownParty);
             for (int k = 0; k < woundMarks.Count; k++)
             {
-                bool on = b.L.heroes && k < b.WoundOrder.Count; woundMarks[k].transform.parent.parent.gameObject.SetActive(on); if (!on) continue;
+                bool on = b.L.heroes && k < b.WoundOrder.Count && HeroRow.Shows(b, b.WoundOrder[k]); woundMarks[k].transform.parent.parent.gameObject.SetActive(on); if (!on) continue;
                 int hero = b.WoundOrder[k]; bool down = hurt > k;
                 Art.Set(woundMarks[k], "Portraits/" + (b.Guest(hero)?.art ?? Db.D.Heroes[hero].art), Ui.Circle, Elem.Main(hero));
                 if (down) woundMarks[k].color = new Color(0.36f, 0.34f, 0.36f);
