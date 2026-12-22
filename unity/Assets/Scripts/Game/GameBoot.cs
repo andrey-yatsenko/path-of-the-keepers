@@ -27,7 +27,7 @@ namespace Keepers.Game
             if (Camera.main == null)
             {
                 var cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
-                cam.tag = "MainCamera"; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.08f, 0.07f, 0.06f);
+                cam.tag = "MainCamera"; cam.orthographic = true; cam.allowHDR = cam.allowMSAA = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.08f, 0.07f, 0.06f);
             }
             // Без AudioListener все звуки идут с нулевой громкостью (в пустой сцене сборки его нет).
             if (Object.FindAnyObjectByType<AudioListener>() == null) Camera.main.gameObject.AddComponent<AudioListener>();
