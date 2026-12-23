@@ -581,13 +581,22 @@ data.chapters.chapter1.intro.0.text;"The Keeper is gone.
 So is the fish.";"Хранитель пропал.
 Рыба тоже.";"Хранитель зник.
 Риба теж.";
-data.chapters.chapter1.intro.0.note;"Gone to fetch fire.
-Mind the ember.
-Don't eat the fish!";"Ушёл за огнём.
-Уголёк беречь.
-Рыбу не трогать!";"Пішов по вогонь.
-Жаринку берегти.
-Рибу не чіпати!";sign on the wall, 2-3 short lines
+data.chapters.chapter1.intro.0.note;"Gone to
+fetch fire.
+Mind
+the ember.
+Don't eat
+the fish!";"Ушёл
+за огнём.
+Уголёк
+беречь.
+Рыбу
+не трогать!";"Пішов
+по вогонь.
+Жаринку
+берегти.
+Рибу
+не чіпати!";sign on the wall, short lines, they set the letter size
 data.chapters.chapter1.intro.1.text;"Without fire the village
 won't last until snow.";"Без огня деревня
 не доживёт до снега.";"Без вогню село
@@ -617,10 +626,16 @@ The Hearth is yours now.”";"«Я остаюсь здесь.
 Вогнище тепер твоє.»";
 data.chapters.chapter8.goal;take fire for the Hearth;взять огонь для Очага;узяти вогонь для Вогнища;
 data.chapters.chapter8.outro.1.text;Now he is the one who lights the sunsets.;Теперь закаты зажигает он.;Тепер заходи сонця запалює він.;
-data.chapters.chapter8.outro.2.note;"Mind the ember.
-The fish is fine.";"Уголёк беречь.
-Рыбу можно.";"Жаринку берегти.
-Рибу можна.";sign on the wall, 2-3 short lines
+data.chapters.chapter8.outro.2.note;"Mind
+the ember.
+The fish
+is fine.";"Уголёк
+беречь.
+Рыбу
+можно.";"Жаринку
+берегти.
+Рибу
+можна.";sign on the wall, short lines, they set the letter size
 data.chapters.chapter8.outroDark.0.text;You don't hold a friend by the tail.;Друга не держат за хвост.;Друга не тримають за хвіст.;
 data.heroSkills.0.0.name;Quiver;Колчан;Сагайдак;
 data.heroSkills.0.0.desc;one more arrow (4 arrows);'+1 стрела (4 стрелы);ще одна стріла (4 стріли);

@@ -15,7 +15,7 @@ namespace Keepers.Game
     {
         const float Width = 1080, Height = 1920, WidestShare = 0.75f, HoldTime = 0.9f, ReadTime = 2.6f, PanTime = 2.8f, Endless = 600, CinderStep = 0.16f;
         const int MaxMoves = 6, MaxFires = 3; // столько же в шейдере
-        const int NoteSize = 70;
+        const int NoteSize = 100;
         const float NoteSide = 500; // записка верстается крупно и уменьшается вместе с картинкой
         static readonly int Area = Shader.PropertyToID("_Area"), Push = Shader.PropertyToID("_Push"), Fire = Shader.PropertyToID("_Fire"), Mist = Shader.PropertyToID("_Mist");
         public static readonly Color Backdrop = new Color(0.02f, 0.03f, 0.05f);
