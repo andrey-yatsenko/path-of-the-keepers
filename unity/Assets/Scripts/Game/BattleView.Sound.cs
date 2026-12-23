@@ -59,9 +59,9 @@ namespace Keepers.Game
             if (st.fx.Any(Blast)) { sfx.Play("boom"); Haptics.Heavy(); }
         }
 
-        /// <summary>Голос героя с его характером. У спутников и врагов таких записей нет, они молчат.</summary>
+        /// <summary>Голос героя с его характером. У врагов таких записей нет, они молчат, у спутников голос один на все случаи.</summary>
         void Voice(string who, bool hurt = false) => sfx.Play("voice_" + who + (hurt ? "_hurt" : ""));
-        void Voice(int hero, bool hurt = false) { if (b.Guest(hero) == null) Voice(Db.D.Heroes[hero].art, hurt); }
+        void Voice(int hero, bool hurt = false) { if (b.Guest(hero) is GuestDef guest) Voice(guest.art); else Voice(Db.D.Heroes[hero].art, hurt); }
 
         static bool Blast(Fx f) => f.sp == Sp.Bomb || f.sp == Sp.Star;
     }

@@ -23,6 +23,8 @@ namespace Keepers.Core
 
         /// <summary>Сработавшие спецруны текущего шага, для анимации.</summary>
         List<Fx> fx = new List<Fx>();
+        /// <summary>Слияние двух спецрун, с которого начался ход, для анимации.</summary>
+        Combo combo;
 
         /// <summary>Доигрывает каскад до конца. first — готовый удар, иначе каскад начинают совпадения на доске.</summary>
         List<Step> Resolve(Blast first, List<string> msgs, List<Cell> prefer = null)
@@ -95,9 +97,9 @@ namespace Keepers.Core
                 {
                     pop = popped.Where(id => !survivors.Contains(id)).Concat(broken).ToList(),
                     dmg = damage, wk = weakDamage, cascade = number, cracked = cracked, fx = b.fx, elemFx = elemFx,
-                    dropped = dropped, burned = burned, snap = b.TakeSnapshot(spawn, made), runs = blast.runs,
+                    dropped = dropped, burned = burned, snap = b.TakeSnapshot(spawn, made), runs = blast.runs, combo = b.combo,
                 };
-                b.fx = new List<Fx>();
+                b.fx = new List<Fx>(); b.combo = null;
                 return step;
             }
 

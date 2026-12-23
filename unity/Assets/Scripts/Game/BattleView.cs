@@ -84,7 +84,7 @@ namespace Keepers.Game
             {
                 Deselect();
                 if (s.x == x && s.y == y) return;
-                if (b.free || Mathf.Abs(s.x - x) + Mathf.Abs(s.y - y) == 1) { TrySwap(s, c); return; }
+                if (Mathf.Abs(s.x - x) + Mathf.Abs(s.y - y) == 1) { TrySwap(s, c); return; }
             }
             selected = c; board.Select(c); sfx.Play("click");
         }
@@ -164,8 +164,10 @@ namespace Keepers.Game
                 bool act = st.pop.Count > 0 || st.cracked.Count > 0 || st.dropped.Count > 0 || st.burned.Count > 0;
                 // Стрелы Джефа долетают до клеток раньше, чем руны лопаются.
                 if (st.fx.Any(f => f.sp == Sp.Jeff)) yield return new WaitForSeconds(Volley(st));
+                if (st.combo != null) yield return new WaitForSeconds(Merge(st.combo));
+                if (st.leap != null) yield return Leap(st);
                 if (act) yield return new WaitForSeconds(Explode(st));
-                float d = board.Show(st.snap, i == 0 && swap ? BoardView.Move.Swap : BoardView.Move.Fall);
+                float d = board.Show(st.snap, i == 0 && swap || st.leap != null ? BoardView.Move.Swap : BoardView.Move.Fall);
                 if (st.convert) { sfx.Play("made"); d = Mathf.Max(d, 0.35f); }
                 yield return new WaitForSeconds(d);
                 if (act && d > 0) sfx.Play("land");
@@ -235,8 +237,8 @@ namespace Keepers.Game
                 Ok(Hero.Nick) && soon ? Hero.Nick :
                 Ok(Hero.Charles) && b.Guest(Hero.Charles) == null && soon && !Ok(Hero.Nick) ? Hero.Charles :
                 Ok(Hero.Sem) && b.tele != null && !SpecialHitsLine() ? Hero.Sem :
-                Ok(Hero.Jeff) && Blocked() ? Hero.Jeff :
-                Ok(Hero.Charles) && b.Guest(Hero.Charles)?.act is string act && act != "swap" && Blocked() ? Hero.Charles : -1;
+                Ok(Hero.Jeff) && Blocked(Hero.Jeff) ? Hero.Jeff :
+                Ok(Hero.Charles) && b.Guest(Hero.Charles) != null && Blocked(Hero.Charles) ? Hero.Charles : -1;
             if (who < 0) return false;
             hintTurn = b.turns; heroes[who].hint = true; ClearNotes(); // заметка ушла бы под пузырь
             Bark(who, b.Guest(who) != null ? b.HeroAct(who) : Loc.T("ui.herohint." + who));
@@ -260,15 +262,16 @@ namespace Keepers.Game
             sp == Sp.Star || sp == Sp.Falcon || (sp == Sp.Row && p.y == y) || (sp == Sp.Col && p.x == x)
             || (sp == Sp.Bomb && Mathf.Abs(p.x - x) <= 1 && Mathf.Abs(p.y - y) <= 1);
 
-        /// <summary>На доске есть то, что Джеф собьёт стрелами: цель уровня или помехи.</summary>
-        bool Blocked()
+        /// <summary>На доске есть помеха, которую снимает именно этот герой: Джеф, Старый Пёс или Такса.</summary>
+        bool Blocked(int hero)
         {
-            if (b.L.goal == Goal.Rocks) return true;
+            string act = b.Guest(hero)?.act; if (act == null && b.L.goal == Goal.Rocks || act == "dig" && b.cave != null) return true;
             for (int y = 0; y < b.H; y++)
                 for (int x = 0; x < b.W; x++)
                 {
                     var t = b.board[y, x];
-                    if (b.shadow[y, x] || b.veil[y, x] || b.web[y, x] > 0 || (t != null && (t.ice > 0 || t.root > 0 || t.bone > 0))) return true;
+                    bool held = b.web[y, x] > 0 || (t != null && (t.ice > 0 || t.root > 0));
+                    if (act == null ? held : act == "reveal" ? b.veil[y, x] : act == "dig" && t?.bone > 0) return true;
                 }
             return false;
         }
@@ -292,6 +295,7 @@ namespace Keepers.Game
             if (st.pop.Count > 0) PopSound(st);
             SpecialSound(st);
             foreach (var f in st.fx) wait = Mathf.Max(wait, FxOf(f));
+            if (st.combo != null) Unleash(st);
 
             foreach (var kind in st.cracked.Select(c => c.kind).Distinct())
             {
@@ -311,7 +315,9 @@ namespace Keepers.Game
             {
                 if (!board.TryFind(id, out int x, out int y, out int c)) continue;
                 var at = CellPos(x, y); bool surge = waves.TryGetValue(new Cell(x, y), out float fuse);
-                if (surge) vfx.Surge(at, c, board.CellSize * 1.3f, SurgeLife, fuse); else fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
+                if (surge) vfx.Surge(at, c, board.CellSize * 1.3f, SurgeLife, fuse); 
+                else if (st.combo != null) { fuse = ComboDelay(st.combo, x, y); ComboHit(st.combo, x, y, fuse); }
+                else fuse = Mathf.Min(PopWave, Vector2.Distance(at, heart) / board.CellSize * 0.022f);
                 board.Pop(id, fuse); last = Mathf.Max(last, fuse);
                 if (!surge) vfx.After(fuse, () => { vfx.Puff(at, Elem.Bright(c), board.CellSize * 1.9f); vfx.Burst(at, c, sparks, 1.15f); });
                 if (c < 0) continue;
@@ -445,15 +451,17 @@ namespace Keepers.Game
             Banner(Loc.T("ui.shield.broken"), Gold);
         }
 
-        /// <summary>Залп Джефа: стрелы по одной вылетают из его карточки в клетки. Возвращает время до последнего попадания.</summary>
+        /// <summary>Залп по клеткам: стрелы Джефа или камни Таксы по одному вылетают из карточки героя. Возвращает время до последнего попадания.</summary>
         float Volley(Step st)
         {
-            var from = vfx.At(heroes[Hero.Jeff].face); float u = board.CellSize, end = 0; int k = 0;
+            bool dig = st.fx.Any(f => f.sp == Sp.Jeff && f.c == Rune.Stone); int color = dig ? Rune.Stone : Rune.Leaf;
+            var from = vfx.At(heroes[dig ? Hero.Charles : Hero.Jeff].face); float u = board.CellSize, end = 0; int k = 0;
             foreach (var f in st.fx.Where(f => f.sp == Sp.Jeff))
             {
                 var at = CellPos(f.x, f.y); float delay = k++ * 0.09f, dur = 0.3f;
-                vfx.Arrow(from, at, Elem.Bright(Rune.Leaf), u * 1.3f, dur, () => { vfx.Shock(at, Elem.Bright(Rune.Leaf), u * 1.5f); board.Bump(f.x, f.y); sfx.Play("arrowhit"); }, delay);
-                vfx.After(delay, () => sfx.Play("arrowfly"));
+                void Hit() { vfx.Shock(at, Elem.Bright(color), u * 1.5f); board.Bump(f.x, f.y); sfx.Play(dig ? "rockhit" : "arrowhit"); }
+                if (dig) vfx.Shot(from, at, Elem.Bright(color), u * 0.6f, dur, Hit, delay); else vfx.Arrow(from, at, Elem.Bright(color), u * 1.3f, dur, Hit, delay);
+                if (!dig) vfx.After(delay, () => sfx.Play("arrowfly"));
                 end = delay + dur;
             }
             return end + 0.05f;

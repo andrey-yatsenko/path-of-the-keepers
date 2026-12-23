@@ -70,6 +70,13 @@ namespace Keepers.Core
         public int? a, b, tx, ty, dx, dy;
     }
 
+    /// <summary>Слияние двух спецрун: что вышло (kind), клетки from и at, где они сошлись, их цвета и куда летит Сокол.</summary>
+    public sealed class Combo
+    {
+        public const string Cross = "cross", Wide = "wide", Quake = "quake", Nova = "nova", Swarm = "swarm", Flight = "flight";
+        public string kind; public Cell from, at; public int c, c2, dx, dy;
+    }
+
     public sealed class Cracked { public int x, y, left; public string kind; }
     public sealed class ElemFx { public int c; public string t; }
 
@@ -92,6 +99,8 @@ namespace Keepers.Core
         public List<Battle.RunLine> runs = new List<Battle.RunLine>(); // собранные линии и квадраты
         public List<ElemFx> elemFx = new List<ElemFx>();
         public bool convert;
+        public Combo combo;                             // удар начался со слияния двух спецрун
+        public List<Cell> leap;                         // две руны, которые переставила Белка
         public Snapshot snap;
     }
 

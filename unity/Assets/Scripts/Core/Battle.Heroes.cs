@@ -61,6 +61,7 @@ namespace Keepers.Core
             charge[hero] = 0;
             if (!heroesUsed.Contains(hero)) heroesUsed.Add(hero);
             var result = new ActionResult();
+            LightAll();
             switch (hero)
             {
                 case Hero.Jeff: ShootArrows(result); break;
@@ -76,7 +77,6 @@ namespace Keepers.Core
                 HitFoe(WeakHit); result.hits.Add(WeakHit);
                 result.msgs.Add(Loc.T("msg.weakhero", NameOf(hero), WeakHit));
             }
-            LightAll();
             if (!Done()) TryPair(hero, result);
             lastHero = reflected = hero;
             CheckEnd();
@@ -91,28 +91,36 @@ namespace Keepers.Core
             HitTargets(targets, result);
         }
 
-        void HitTargets(List<Cell> targets, ActionResult result)
+        /// <summary>Точечные удары по клеткам: стрелы Джефа (Leaf) или кирка Таксы (Stone).</summary>
+        void HitTargets(List<Cell> targets, ActionResult result, int color = Rune.Leaf)
         {
             if (targets.Count == 0) return;
-            fx = targets.Select(c => new Fx { sp = Sp.Jeff, x = c.x, y = c.y, c = Rune.Leaf }).ToList();
+            fx = targets.Select(c => new Fx { sp = Sp.Jeff, x = c.x, y = c.y, c = color }).ToList();
             result.steps.AddRange(Resolve(new Blast { cells = targets, arrows = targets }, result.msgs));
             result.steps.AddRange(Resolve(null, result.msgs));
         }
 
-        List<Cell> JeffTargets(int count)
+        /// <summary>Джеф сбивает то, что держит руны. Туман, Тень и обломки — дело других героев.</summary>
+        List<Cell> JeffTargets(int count) => PickTargets(count,
+            ServesGoal,
+            (t, c) => Dangerous(t),
+            (t, c) => t.ice > 0 || t.root > 0 || Caught(c.x, c.y),
+            (t, c) => PlainLit(t, c) && t.c == Rune.Leaf,
+            PlainLit);
+
+        /// <summary>Такса разгребает обломки, потом роет каменные руны.</summary>
+        List<Cell> DigTargets(int count) => PickTargets(count,
+            (t, c) => t.bone > 0,
+            ServesGoal,
+            (t, c) => PlainLit(t, c) && t.c == Rune.Stone,
+            PlainLit);
+
+        /// <summary>Клетки по очереди важности. Скрытые туманом и Тенью не берём: их снимают только Пёс и Джессика.</summary>
+        List<Cell> PickTargets(int count, params Func<Tile, Cell, bool>[] priorities)
         {
-            var priorities = new Func<Tile, Cell, bool>[]
-            {
-                ServesGoal,
-                (t, c) => Dangerous(t),
-                (t, c) => t.ice > 0 || t.root > 0 || t.bone > 0 || web[c.y, c.x] > 0 || Veiled(c),
-                (t, c) => Dark(c),
-                (t, c) => PlainLit(t, c) && t.c == Rune.Leaf,
-                PlainLit,
-            };
             var targets = new List<Cell>();
             foreach (var match in priorities)
-                while (targets.Count < count && PickWhere((t, c) => !targets.Contains(c) && match(t, c)) is Cell cell) targets.Add(cell);
+                while (targets.Count < count && PickWhere((t, c) => !Dark(c) && !Veiled(c) && !targets.Contains(c) && match(t, c)) is Cell cell) targets.Add(cell);
             return targets;
         }
 
@@ -143,10 +151,10 @@ namespace Keepers.Core
             result.msgs.Add(Loc.T("msg.jessica", lit.Count));
         }
 
-        /// <summary>Чарльз крадёт время у врага и дарит свободный обмен. Чем громче Шёпот Тени, тем хуже ему это даётся.</summary>
+        /// <summary>Чарльз крадёт время у врага. Чем громче Шёпот Тени, тем хуже ему это даётся.</summary>
         void StealTime(ActionResult result)
         {
-            free = true; timer += StealN();
+            timer += StealN();
             if (run.whisper >= WhisperCharlesLost)
             {
                 AddShadow();

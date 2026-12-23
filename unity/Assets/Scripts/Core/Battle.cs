@@ -47,7 +47,7 @@ namespace Keepers.Core
         public double heal; public int bite;
         public List<Cell> booms = new List<Cell>();
 
-        public bool free, fresh = true, extraUsed, helped;
+        public bool fresh = true, extraUsed, helped;
         bool burnedThisTurn;
         public string status = "play", reason = "";
         /// <summary>Счётчики боя для достижений и журнала.</summary>
@@ -137,7 +137,7 @@ namespace Keepers.Core
         /// <summary>Сколько клеток Тени снимает Джессика. На уровне «выжечь Тень» навык не решает всё одним нажатием.</summary>
         public int BurnN() => Sk(Hero.Jessica) < 3 ? 4 : L.goal == Goal.Shadow ? 6 : W * H;
         /// <summary>На сколько ходов Чарльз задерживает врага. Шёпот Тени мешает ему по-разному.</summary>
-        public int StealN() => run.whisper >= WhisperCharlesLost ? 3 : run.whisper >= WhisperCharlesTired ? 1 : Sk(Hero.Charles) >= 1 ? 3 : 2;
+        public int StealN() => run.whisper >= WhisperCharlesLost ? 3 : run.whisper >= WhisperCharlesTired ? 1 : Sk(Hero.Charles) >= 1 ? 4 : 3;
 
         /// <summary>Множитель урона руны: слабость, стойкость, броня врага.</summary>
         public double Mult(int color)

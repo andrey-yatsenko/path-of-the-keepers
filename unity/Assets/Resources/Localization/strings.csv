@@ -6,34 +6,34 @@ hero.act.0;Arrows clear obstacles and green runes: {0};Стрелы сбиваю
 hero.act.1;The shield blocks the foe's strikes: {0};Щит держит удары врага: {0};Щит тримає удари ворога: {0};{0} = strikes
 hero.act.2;Runes become special runes: {0};Руны становятся спецрунами: {0};Руни стають спецрунами: {0};{0} = runes
 hero.act.3;Heals the party: +{0};Лечит отряд: +{0};Лікує загін: +{0};{0} = health
-hero.act.4;The foe strikes later: +{0} turns. Swap any two runes!;Враг ударит позже: +{0} хода. Поменяй любые две руны!;Ворог ударить пізніше: +{0} ходи. Поміняй будь-які дві руни!;{0} = turns
-hero.act.guest.swap;Swap any two runes!;Поменяй любые две руны!;Поміняй будь-які дві руни!;
-hero.act.guest.reveal;Clears the fog and Shadow, delays the strike;Разгоняет туман и Тень, враг ударит позже;Розганяє туман і Тінь, ворог ударить пізніше;
-hero.act.guest.dig;Breaks obstacles: {0};Пробивает помехи: {0};Пробиває перешкоди: {0};
+hero.act.4;The foe strikes later: +{0} turns;Враг ударит позже: +{0} хода;Ворог ударить пізніше: +{0} ходи;{0} = turns
+hero.act.guest.swap;The squirrel swaps two runes for a match!;Белка сама собирает лучшее совпадение!;Білка сама збирає найкращий збіг!;
+hero.act.guest.reveal;Clears all the fog, the foe strikes later;Разгоняет весь туман, враг ударит позже;Розганяє весь туман, ворог ударить пізніше;
+hero.act.guest.dig;Clears rubble with a pickaxe: {0};Разбивает завалы киркой: {0};Розбиває завали кайлом: {0};
 hero.tag.0;Arrows;Стрелы;Стріли;what the hero does, one word on the card
 hero.tag.1;Shield;Щит;Щит;
 hero.tag.2;Magic;Чары;Чари;
 hero.tag.3;Healing;Лечение;Лікування;
 hero.tag.4;Time;Время;Час;
-hero.tag.guest.swap;Swap;Обмен;Обмін;
+hero.tag.guest.swap;Leap;Прыжок;Стрибок;
 hero.tag.guest.reveal;Light;Свет;Світло;
 hero.tag.guest.dig;Pickaxe;Кирка;Кайло;
-hero.desc.jeff;"Arrows at the board: {0}. They clear obstacles; an arrow through a green rune deals {1} damage";Стрел по доске: {0}. Сносят помехи, а выстрел через зелёную руну наносит {1} урона;Стріл по дошці: {0}. Зносять перешкоди, а постріл крізь зелену руну завдає {1} шкоди;{0} = arrows, {1} = damage of one arrow
+hero.desc.jeff;"Arrows at the board: {0}. They clear ice, webs, roots and cauldrons; an arrow through a green rune deals {1} damage";Стрел по доске: {0}. Сбивают лёд, паутину, корни и котлы, а выстрел через зелёную руну наносит {1} урона;Стріл по дошці: {0}. Збивають лід, павутину, коріння й казани, а постріл крізь зелену руну завдає {1} шкоди;{0} = arrows, {1} = damage of one arrow
 hero.desc.nick;Shield against {0} strikes, counterattack {1} each;Щит от ударов: {0}, ответный удар {1};Щит від ударів: {0}, удар у відповідь {1};{0} = strikes blocked, {1} = counter damage
 hero.desc.sem;Enchants runes of the weak colour into specials: {0} ({1} Arrows and a Seal);Чары: руны цвета слабости становятся спецрунами: {0} (Стрелы: {1}, и Печать);Чари: руни кольору слабкості стають спецрунами: {0} (Стріли: {1}, і Печатка);{0} = runes, {1} = arrows
 hero.desc.jessica;Heals {0} and burns away 4 Shadow cells;Лечит {0} и выжигает 4 клетки Тени;Лікує {0} і випалює 4 клітинки Тіні;{0} = heal
 hero.desc.jessica.all;Heals {0} and burns away all Shadow;Лечит {0} и выжигает всю Тень;Лікує {0} і випалює всю Тінь;{0} = heal
-hero.desc.charles;Steals enemy moves: {0}. Next swap: any two runes;Крадёт ходы врага: {0}. Следующий обмен: любые две руны;Краде ходи ворога: {0}. Наступний обмін: будь-які дві руни;{0} = moves stolen
-hero.desc.charles.gift;Steals enemy moves: {0}, gives you one more. Next swap: any two runes;Крадёт ходы врага: {0}, дарит вам ещё один. Следующий обмен: любые две руны;Краде ходи ворога: {0}, дарує вам ще один. Наступний обмін: будь-які дві руни;{0} = moves stolen
-hero.desc.charles.w7;Steals 3 moves and grants a free swap, but brings a Shadow cell;Крадёт 3 хода и даёт свободный обмен, но приносит клетку Тени;Краде 3 ходи і дає вільний обмін, але приносить клітинку Тіні;
-hero.desc.charles.w4;Steals a move from the foe and 20% of Jessica's charge, grants a free swap;Крадёт ход у врага и 20% заряда у Джессики, даёт свободный обмен;Краде хід у ворога і 20% заряду в Джессіки, дає вільний обмін;
+hero.desc.charles;Steals enemy moves: {0};Крадёт ходы врага: {0};Краде ходи ворога: {0};{0} = moves stolen
+hero.desc.charles.gift;Steals enemy moves: {0}, and gives you one more;Крадёт ходы врага: {0}, и дарит вам ещё один;Краде ходи ворога: {0}, і дарує вам ще один;{0} = moves stolen
+hero.desc.charles.w7;Steals 3 moves but brings a Shadow cell;Крадёт 3 хода, но приносит клетку Тени;Краде 3 ходи, але приносить клітинку Тіні;
+hero.desc.charles.w4;Steals a move from the foe and 20% of Jessica's charge;Крадёт ход у врага и 20% заряда у Джессики;Краде хід у ворога і 20% заряду в Джессіки;
 msg.jeff;Jeff: “Not a single miss!” Arrows: {0}.;Джеф: «Ни одной мимо!» Стрел: {0}.;Джеф: «Жодної повз!» Стріл: {0}.;{0} = arrows
 msg.nick;Nick raises his shield: strikes blocked {0}, counter {1}.;Ник поднимает щит: отразит ударов {0}, ответ {1}.;Нік піднімає щит: відіб'є ударів {0}, відповідь {1}.;
 msg.sem;Sam: “Meow. I mean — magic!” Special runes: {0}.;Сем: «Мяу. То есть — чары!» Спецрун: {0}.;Сем: «Няв. Тобто — чари!» Спецрун: {0}.;
 msg.jessica;Jessica heals the party. Shadow burned: {0}.;Джессика лечит отряд. Тени выжжено: {0}.;Джессіка лікує загін. Тіні випалено: {0}.;
 msg.charles.w7;Charles steals 3 moves. Shadow seeps in nearby.;Чарльз крадёт 3 хода. Рядом проступает Тень.;Чарльз краде 3 ходи. Поруч проступає Тінь.;
 msg.charles.w4;Charles steals a move from the foe and some of Jessica's power.;Чарльз крадёт ход у врага и часть силы у Джессики.;Чарльз краде хід у ворога і частину сили в Джессіки.;
-msg.charles;Charles stole enemy moves: {0}. Next swap: any two runes.;Чарльз украл ходы врага: {0}. Следующий обмен: любые две руны.;Чарльз украв ходи ворога: {0}. Наступний обмін: будь-які дві руни.;
+msg.charles;Charles stole enemy moves: {0}.;Чарльз украл ходы врага: {0}.;Чарльз украв ходи ворога: {0}.;
 msg.join;{0} joins the party!;{0} теперь в отряде!;{0} тепер у загоні!;{0} = hero name
 msg.weakhero;{0} knows the foe's weakness: {1} extra damage.;{0} знает слабость врага: ещё {1} урона.;{0} знає слабкість ворога: ще {1} шкоди.;{0} = hero name
 msg.relic;The Relic flares: {0} damage, Shadow burned away. Shadow Whisper: {1}.;Реликвия вспыхивает: {0} урона, Тень выжжена. Шёпот Тени: {1}.;Реліквія спалахує: {0} шкоди, Тінь випалено. Шепіт Тіні: {1}.;
@@ -78,9 +78,9 @@ msg.web;{0} spins a web.;{0} плетёт паутину.;{0} плете пав�
 msg.bones;{0} raises bones: runes go dead.;{0} поднимает кости: руны мертвеют.;{0} здіймає кістки: руни мертвіють.;
 msg.freeze;{0} binds a rune in ice.;{0} сковывает руну льдом.;{0} сковує руну льодом.;
 msg.shuffle;No moves left, the runes were shuffled.;Руны перемешались: ходов не осталось.;Руни перемішалися: ходів не лишилося.;
-msg.guest.swap;{0} helps: next swap, any two runes.;{0} помогает: следующий обмен — любые две руны.;{0} допомагає: наступний обмін — будь-які дві руни.;
-msg.guest.reveal;{0} clears the fog.;{0} разгоняет туман.;{0} розганяє туман.;
-msg.guest.dig;{0} breaks through!;{0} пробивает путь!;{0} пробиває шлях!;
+msg.guest.swap;{0} found the best match herself.;{0} сама нашла лучшее совпадение.;{0} сама знайшла найкращий збіг.;
+msg.guest.reveal;{0} clears all the fog.;{0} разгоняет весь туман.;{0} розганяє весь туман.;
+msg.guest.dig;{0} clears the rubble!;{0} разгребает завалы!;{0} розгрібає завали!;
 msg.fog;{0} brings fog.;{0} напускает туман.;{0} напускає туман.;
 msg.cave.warn;The vault is cracking! Hit the column with a special rune.;Свод трещит! Задень столбец спецруной.;Склепіння тріщить! Зачепи стовпець спецруною.;
 msg.cave;Cave-in: {0} damage to the party.;Обвал: {0} урона отряду.;Обвал: {0} шкоди загону.;
@@ -337,7 +337,7 @@ data.colors.water.name;Water;Вода;Вода;
 data.colors.star.name;Star;Звезда;Зірка;
 data.heroes.ranger.name;Jeff;Джеф;Джеф;
 data.heroes.ranger.role;Yorkie ranger;йорк-следопыт;йорк-слідопит;
-data.heroes.ranger.desc;three arrows at the board: they clear obstacles (cauldron, ice, web, Shadow), or hit hard through green runes if there are none;три стрелы по доске: сносят помехи (котёл, лёд, паутину, Тень), а если помех нет, сильно бьют через зелёные руны;три стріли по дошці: зносять перешкоди (казан, лід, павутину, Тінь), а якщо перешкод немає, сильно б'ють крізь зелені руни;
+data.heroes.ranger.desc;three arrows at the board: they clear obstacles (cauldron, ice, web, roots), or hit hard through green runes if there are none;три стрелы по доске: сносят помехи (котёл, лёд, паутину, корни), а если помех нет, сильно бьют через зелёные руны;три стріли по дошці: зносять перешкоди (казан, лід, павутину, коріння), а якщо перешкод немає, сильно б'ють крізь зелені руни;
 data.heroes.ranger.short;18 + obstacles;18 + помехи;18 + перешкоди;
 data.heroes.guard.name;Nick;Ник;Нік;
 data.heroes.guard.role;shepherd guardian;овчарка-страж;вівчарка-вартова;
@@ -353,8 +353,8 @@ data.heroes.healer.desc;heals 30 and burns away 4 Shadow cells;лечит 30 и 
 data.heroes.healer.short;30 health;'+30 жизни;30 здоров'я;
 data.heroes.thief.name;Charles;Чарльз;Чарльз;
 data.heroes.thief.role;rogue cat;кот-плут;кіт-шахрай;
-data.heroes.thief.desc;steals 2 moves from the foe and grants a free swap of any two runes;крадёт 2 хода у врага и даёт свободный обмен любых двух рун;краде 2 ходи у ворога і дає вільний обмін будь-яких двох рун;
-data.heroes.thief.short;2 moves;'+2 хода;2 ходи;
+data.heroes.thief.desc;steals 3 moves from the foe;крадёт 3 хода у врага;краде 3 ходи у ворога;
+data.heroes.thief.short;3 moves;'+3 хода;3 ходи;
 data.levels.0.name;Rat Chieftain;Крысиный атаман;Щурячий отаман;
 data.levels.1.name;Pack of Grey Wolves;Стая серых волков;Зграя сірих вовків;
 data.levels.2.name;Stone Badger;Каменный барсук;Кам'яний борсук;
@@ -431,10 +431,10 @@ data.chapter2.13.teach.title;Necromancer;Некромант;Некромант;
 data.chapter2.13.teach.text;The Necromancer turns runes into bones. Bones can't be matched, but they fall with the runes and crumble from a match next to them. At two thirds of his health he changes his weakness and calls sappers. Hit the marked line with a special rune: his strike fails and he is stunned.;Некромант превращает руны в кости. Кости не собираются, но падают вместе с рунами и рассыпаются от совпадения рядом. На двух третях жизней он меняет слабость и зовёт сапёров. Отмеченную линию заденьте спецруной: удар сорвётся, а он будет оглушён.;Некромант перетворює руни на кістки. Кістки не збираються, але падають разом із рунами й розсипаються від збігу поруч. На двох третинах здоров'я він змінює слабкість і кличе саперів. Позначену лінію зачепіть спецруною: удар зірветься, а він буде оглушений.;
 data.chapter3.0.name;Spiderling;Паучонок;Павучок;
 data.chapter3.0.teach.title;Web;Паутина;Павутина;
-data.chapter3.0.teach.text;A web lies over a cell. A rune in it doesn't hit the foe, and an Arrow's beam gets stuck in the first web. Match the webbed rune or hit it with a special rune to tear the web.;Паутина лежит на клетке. Руна в ней не бьёт врага, а луч Стрелы застревает в первой же паутине. Соберите руну в паутине или ударьте спецруной, и паутина порвётся.;Павутина лежить на клітинці. Руна в ній не б'є ворога, а промінь Стріли застрягає в першій же павутині. Зберіть руну в павутині або вдарте спецруною, і павутина порветься.;
+data.chapter3.0.teach.text;A web holds its rune: it can't be moved and doesn't fall. Bring two runes of the same colour to it or hit it with a special rune, and the web tears. The first hit goes to the web, not the foe. An Arrow's beam gets stuck in it too.;Паутина держит руну: её нельзя сдвинуть, и она не падает. Подведите к ней две руны того же цвета или ударьте спецруной, и паутина порвётся. Этот удар достанется паутине, а не врагу. Луч Стрелы в ней тоже застревает.;Павутина тримає руну: її не можна зсунути, і вона не падає. Підведіть до неї дві руни того ж кольору або вдарте спецруною, і павутина порветься. Цей удар дістанеться павутині, а не ворогу. Промінь Стріли в ній теж застрягає.;
 data.chapter3.1.name;Weaver Spider;Паучиха-ткачиха;Павучиха-ткаля;
 data.chapter3.1.teach.title;Weaver;Ткачиха;Ткаля;
-data.chapter3.1.teach.text;With every strike the weaver spins two new webs. Tear them before they block the lines for Arrows.;Каждым ударом ткачиха плетёт две новые паутины. Рвите их, пока они не закрыли линии для Стрел.;Кожним ударом ткаля плете дві нові павутини. Рвіть їх, доки вони не закрили лінії для Стріл.;
+data.chapter3.1.teach.text;With every strike the weaver spins two new webs. Tear them before they tie up the whole board.;Каждым ударом ткачиха плетёт две новые паутины. Рвите их, пока они не связали всю доску.;Кожним ударом ткаля плете дві нові павутини. Рвіть їх, доки вони не зв'язали всю дошку.;
 data.chapter3.2.name;Root Treant;Древень-корень;Деревень-корінь;
 data.chapter3.2.teach.title;Roots and Heart;Корни и Сердце;Коріння і Серце;
 data.chapter3.2.teach.text;Roots creep from the Treant's Heart: a rooted rune stays in place. A match next to it cuts the root. Break the Heart itself (three hits next to it) and all the roots wither at once.;От Сердца древня ползут корни: руна в корнях стоит на месте. Совпадение рядом перерубает корень. Разбейте само Сердце (три удара рядом), и все корни отомрут разом.;Від Серця деревня повзе коріння: руна в корінні стоїть на місці. Збіг поруч перерубує корінь. Розбийте саме Серце (три удари поруч), і все коріння відімре разом.;
@@ -458,7 +458,7 @@ data.chapter3.13.teach.title;Spider Queen;Королева пауков;Коро
 data.chapter3.13.teach.text;The Queen spins two webs per strike and keeps a Treant's Heart beside her. At two thirds of her health she changes her weakness and hides in armour.;Королева плетёт по две паутины за удар и держит при себе Сердце древня. На двух третях жизней она меняет слабость и прячется в броню.;Королева плете по дві павутини за удар і тримає при собі Серце деревня. На двох третинах здоров'я вона змінює слабкість і ховається в броню.;
 data.chapter4.0.name;Will-o'-the-Wisp;Блуждающий огонёк;Блукаючий вогник;
 data.chapter4.0.teach.title;Fog;Туман;Туман;
-data.chapter4.0.teach.text;Fog hides runes: a hidden rune can't be moved or matched. Make a match next to the fog, and it drifts away.;Туман скрывает руны: спрятанную руну нельзя сдвинуть или собрать. Соберите руны рядом с туманом, и он рассеется.;Туман ховає руни: заховану руну не можна зсунути чи зібрати. Зберіть руни поруч із туманом, і він розвіється.;
+data.chapter4.0.teach.text;Fog hides runes: a hidden rune can't be moved or matched. Make a match next to the fog, and it drifts away. The Old Hound clears all of it at once, and no other hero can.;Туман скрывает руны: спрятанную руну нельзя сдвинуть или собрать. Соберите руны рядом с туманом, и он рассеется. Старый Пёс разгоняет его весь сразу, другие герои этого не умеют.;Туман ховає руни: заховану руну не можна зсунути чи зібрати. Зберіть руни поруч із туманом, і він розвіється. Старий Пес розганяє його весь одразу, інші герої цього не вміють.;
 data.chapter4.1.name;Barrow Raven;Могильный ворон;Могильний ворон;
 data.chapter4.2.name;Ghost of the Watch;Призрак дозорного;Привид вартового;
 data.chapter4.2.teach.title;Ghosts;Призраки;Привиди;
@@ -600,7 +600,7 @@ data.heroSkills.3.1.desc;10 more healing at camp between levels;на прива�
 data.heroSkills.3.2.name;Cleansing;Очищение;Очищення;
 data.heroSkills.3.2.desc;burns away all Shadow on the board;выжигает всю Тень на доске;випалює всю Тінь на дошці;
 data.heroSkills.4.0.name;Nimble Paws;Ловкие лапы;Спритні лапи;
-data.heroSkills.4.0.desc;steals 3 moves instead of 2;крадёт 3 хода вместо 2;краде 3 ходи замість 2;
+data.heroSkills.4.0.desc;steals 4 moves instead of 3;крадёт 4 хода вместо 3;краде 4 ходи замість 3;
 data.heroSkills.4.1.name;Pickpocket;Карманник;Кишеньковий злодій;
 data.heroSkills.4.1.desc;finale copper ×1.5;Медь за финал боя ×1,5;мідь за фінал бою ×1,5;
 data.heroSkills.4.2.name;Generosity;Щедрость;Щедрість;

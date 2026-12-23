@@ -72,6 +72,8 @@ namespace Keepers.Core
         public bool Frozen(int x, int y) => board[y, x] != null && board[y, x].ice > 0;
         /// <summary>Не падает: держит столбец над собой.</summary>
         public bool Fixed(int x, int y) { var t = board[y, x]; return t != null && (t.ice > 0 || t.pot > 0 || t.heart > 0 || t.root > 0); }
+        /// <summary>Руна в паутине: её не сдвинуть, и вниз она не падает.</summary>
+        public bool Caught(int x, int y) => web[y, x] != 0;
         public bool Rock(Cell c) => Obj(At(c)) == Kind.Rock;
         /// <summary>Ломается совпадением рядом.</summary>
         public bool Hard(int x, int y) => Fixed(x, y) || Obj(board[y, x]) == Kind.Bone;
@@ -161,7 +163,7 @@ namespace Keepers.Core
 
         public Cell? AddWeb()
         {
-            var cell = PickWhere((t, c) => t.c >= 0 && web[c.y, c.x] == 0 && !Dark(c) && !Veiled(c));
+            var cell = PickWhere((t, c) => t.c >= 0 && t.sp == null && !Caught(c.x, c.y) && !Dark(c) && !Veiled(c));
             if (cell is Cell c0) web[c0.y, c0.x] = 1;
             return cell;
         }
@@ -236,7 +238,7 @@ namespace Keepers.Core
                 {
                     // Закреплённая клетка режет столбец: над ней и под ней руны падают отдельно.
                     int top = bottom;
-                    while (top > 0 && !Fixed(x, columns[x][top - 1])) top--;
+                    while (top > 0 && !Fixed(x, columns[x][top - 1]) && !Caught(x, columns[x][top - 1])) top--;
                     FallSegment(x, top, bottom, spawn);
                     bottom = top - 2;
                 }

@@ -1,0 +1,14 @@
+Red squirrel voice — source
+
+File: yell-YELLSGYredsquirrel2004320.mp3 (original, unchanged; 12.6 s, mono, 22.05 kHz, 48 kbps)
+Download: https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLSGYredsquirrel2004320.mp3
+Page: https://www.nps.gov/yell/learn/photosmultimedia/sounds-redsquirrel.htm ("A Red Squirrel chatters")
+Author / credit: NPS / Neal Herbert (Yellowstone National Park, National Park Service)
+License (Yellowstone Sound Library, https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm), verbatim:
+"The files available here were recorded in the park and are in the public domain. They may be downloaded and used without limitation; however, please credit the "National Park Service" where appropriate."
+Downloaded: 2026-12-23
+
+Cuts (mono, 44.1 kHz, mp3 80 kbps, high-pass 300 Hz, light compression):
+- squirrel_chatter_a.mp3 — 2.25–2.90 s of the original (start of the first chatter bout), 0.65 s, −17 LUFS: lively, for lines.
+- squirrel_chatter_b.mp3 — 7.82–8.32 s (start of the second bout), 0.50 s, −17 LUFS: second lively variant.
+- squirrel_hurt.mp3 — 5.00–5.37 s, pitched up 2 semitones, high-pass 1200 Hz, quick fade, 0.42 s, −18 LUFS: sharper, for "hurt".
