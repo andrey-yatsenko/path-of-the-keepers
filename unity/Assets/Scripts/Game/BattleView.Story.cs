@@ -4,18 +4,18 @@ using Keepers.Core;
 
 namespace Keepers.Game
 {
-    /// <summary>Сценки в начале и в конце главы. Каждую показываем один раз, пропустить можно всегда.</summary>
+    /// <summary>История в картинках: в начале пути и после боссов. Каждый кадр показываем один раз, пропустить можно всегда.</summary>
     public sealed partial class BattleView
     {
         const string StoryScreen = "story";
 
-        /// <param name="lines">Сценка; null — её нет, сразу идём дальше.</param>
-        void PlayScene(string track, List<SceneLine> lines, Action done)
+        /// <param name="frames">Кадры; null — их нет, сразу идём дальше.</param>
+        void PlayScene(List<StoryFrame> frames, Action done)
         {
-            if (lines == null) { done(); return; }
+            if (frames == null) { done(); return; }
             SaveMeta(); OpenScreen(StoryScreen);
-            StoryScene.Backdrop(screens, "Bg/" + track + "_art");
-            new StoryScene(Center(), lines, who => Db.D.NameOf(who, track), vfx, () => sfx.Play("click"), who => Voice(who), done);
+            var stage = Ui.Rect("Stage", screens).Place(0, 0, 1, 1);
+            new StoryScene(stage, Center(), frames, vfx, () => sfx.Play("click"), who => Voice(who), done);
         }
     }
 }

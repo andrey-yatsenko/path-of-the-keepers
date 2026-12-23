@@ -346,6 +346,10 @@ namespace Keepers.Game
         public void Ember(Vector2 at, float spread) =>
             bits.Emit(Bit.Streak, Color.Lerp(new Color(1, 0.38f, 0.08f), new Color(1, 0.85f, 0.35f), Random.value), at + Random.insideUnitCircle * spread, Up(200, 260, 820), Random.Range(16f, 32f), Random.Range(0.4f, 0.9f));
 
+        /// <summary>Искорка над спокойным огнём: медленно всплывает и гаснет.</summary>
+        public void Cinder(Vector2 at, float spread) =>
+            bits.Emit(Bit.Glow, Color.Lerp(new Color(1, 0.45f, 0.1f), new Color(1, 0.8f, 0.35f), Random.value), at + Random.insideUnitCircle * spread, Up(28, 60, 170), Random.Range(9f, 18f), Random.Range(0.9f, 1.8f));
+
         /// <summary>Порыв ветра: вихрь, светлые росчерки и листья летят по кругу.</summary>
         public void Gust(Vector2 center, float radius)
         {

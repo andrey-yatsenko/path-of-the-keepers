@@ -94,15 +94,23 @@ namespace Keepers.Core
     /// <summary>heroes — чьи умения нужны Дару: без них его не предлагаем.</summary>
     public sealed class BoonDef { public string id, name, desc; public int[] heroes = new int[0]; }
     /// <summary>Картинки главы: карта Bg/map_id и фон боя Bg/id_art. trail — середина тропы на карте от начала главы: доли картинки, x слева, y снизу.</summary>
-    /// <summary>intro и outro — сценки до первого боя и после босса. outroDark — концовка для тех, кто победил с Реликвией.</summary>
+    /// <summary>goal — зачем отряд идёт через главу. intro и outro — кадры истории до первого боя и после босса. outroDark — концовка для тех, кто победил с Угольком.</summary>
     public sealed class ChapterDef
     {
-        public string id, title, music; public float[][] trail; public int bossStars, allStarsEmbers;
-        public List<SceneLine> intro, outro, outroDark;
+        public string id, title, goal, music; public float[][] trail; public int bossStars, allStarsEmbers;
+        public List<StoryFrame> intro, outro, outroDark;
     }
 
-    /// <summary>Реплика сценки. who — картинка портрета говорящего; без неё это слова рассказчика. leaves — кто уходит из сценки перед этой репликой.</summary>
-    public sealed class SceneLine { public string who, text, leaves; }
+    /// <summary>Кадр истории: картинка Story/art, на ней не больше одной фразы. Точки и размеры — доли картинки, x слева, y снизу.</summary>
+    public sealed class StoryFrame
+    {
+        public string art, text, voice;             // voice — чей голос звучит, когда кадр появился
+        public string note; public float[] noteAt;  // записка на стене: x, y, ширина, наклон в градусах
+        public float[] from, to;                    // путь камеры: x, y, увеличение
+        public float[][] moves = new float[0][];    // что шевелится: x, y, радиусы по x и y, сдвиг по x и y, скорость
+        public float[][] fires = new float[0][];    // огонь: x, y, радиус света
+        public float[] mist;                        // туман: y середины, половина высоты, густота
+    }
 
     /// <summary>Парный приём: умения heroes подряд в один ход. Открыт после главы after. n — его сила.</summary>
     public sealed class PairDef { public string id, name, desc, after; public int[] heroes; public int n; }

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: d6ff8b7a2be14497fa7ac1821bdb9f61
+guid: 939f7ed4df2b4bcb805c6e55d9df488e
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6738901179807761379
-    second: relic_stone_0
+      213: 1498156230357741805
+    second: nick_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -77,9 +77,9 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 2
-    compressionQuality: 50
-    crunchedCompression: 0
+    textureCompression: 1
+    compressionQuality: 85
+    crunchedCompression: 1
     allowsAlphaSplitting: 0
     overridden: 0
     ignorePlatformSupport: 0
@@ -102,7 +102,7 @@ TextureImporter:
     buildTarget: WebGL
     maxTextureSize: 2048
     resizeAlgorithm: 0
-    textureFormat: 50
+    textureFormat: 53
     textureCompression: 1
     compressionQuality: 100
     crunchedCompression: 0
@@ -111,17 +111,30 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: relic_stone_0
+      name: nick_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 103
-        height: 112
+        width: 1080
+        height: 1920
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3e307e63be2658d50800000000000000
-      internalID: 6738901179807761379
+      spriteID: de0f28867258ac410800000000000000
+      internalID: 1498156230357741805
       vertices: []
       indices: 
       edges: []

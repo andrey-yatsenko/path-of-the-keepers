@@ -146,9 +146,10 @@ namespace Keepers.Game
                     var mist = new Color(0.05f, 0.09f, 0.075f);
                     if (y0 > 0) { var dn = At(Ui.Img("MistDown", col, mist, Ui.FadeUp), new Vector2(540, y0 - 130), new Vector2(MapW, 260)); dn.rectTransform.localRotation = Quaternion.Euler(0, 0, 180); }
                     At(Ui.Img("MistUp", col, mist, Ui.FadeUp), new Vector2(540, y0 + 130), new Vector2(MapW, 260));
-                    var ban = At(Ui.Kit("Banner", col, locked ? "btn_wood_grey" : "btn_wood", 130), new Vector2(540, y0 > 0 ? y0 : 88), new Vector2(820, 150));
-                    var bt = Ui.Label("T", ban.transform, ch.title, 46, locked ? Soft : Gold).Shade(3); bt.Bold(); bt.rectTransform.Place(0.08f, 0.45f, 0.92f, 0.88f);
-                    var bs = Ui.Label("S", ban.transform, locked ? Loc.T("ui.map.locked", Meta.Number(ch.id) - 1) : meta.Done(ch.id) ? Loc.T("ui.map.done", meta.Stars(ch.id), Meta.Count(ch.id) * 3) : Loc.T("ui.map.stars", meta.Stars(ch.id), Meta.Count(ch.id) * 3), 32, Cream).Shade(); bs.rectTransform.Place(0.08f, 0.13f, 0.92f, 0.46f);
+                    var ban = At(Ui.Kit("Banner", col, locked ? "btn_wood_grey" : "btn_wood", 130), new Vector2(540, y0 > 0 ? y0 : 104), new Vector2(860, locked ? 150 : 190));
+                    var bt = Ui.Label("T", ban.transform, ch.title, 46, locked ? Soft : Gold).Shade(3); bt.Bold(); bt.rectTransform.Place(0.08f, locked ? 0.45f : 0.57f, 0.92f, locked ? 0.88f : 0.9f);
+                    var bs = Ui.Label("S", ban.transform, locked ? Loc.T("ui.map.locked", Meta.Number(ch.id) - 1) : meta.Done(ch.id) ? Loc.T("ui.map.done", meta.Stars(ch.id), Meta.Count(ch.id) * 3) : Loc.T("ui.map.stars", meta.Stars(ch.id), Meta.Count(ch.id) * 3), 32, Cream).Shade(); bs.rectTransform.Place(0.08f, 0.13f, 0.92f, locked ? 0.46f : 0.35f);
+                    if (!locked) Ui.Label("Goal", ban.transform, Loc.T("ui.map.goal", ch.goal), 32, Cream).Shade().rectTransform.Place(0.08f, 0.35f, 0.92f, 0.58f);
                 });
             }
             float height = y + 270; body.sizeDelta = new Vector2(0, height);

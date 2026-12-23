@@ -219,36 +219,22 @@ namespace Keepers.Tests
         }
 
         [Test]
-        public void ScenesPlayOnceAndKnowTheirSpeakers()
+        public void StoryFramesPlayOnceAndAreComplete()
         {
+            Assert.IsNotNull(Db.D.Chapters[0].intro, "история начинается до первого боя");
             foreach (var chapter in Db.D.Chapters)
             {
-                Assert.IsNotNull(m.TakeIntro(chapter.id, 0), chapter.id); Assert.IsNull(m.TakeIntro(chapter.id, 0)); Assert.IsNull(m.TakeIntro(chapter.id, 1));
+                Assert.IsNotEmpty(chapter.goal, chapter.id); Assert.IsNull(m.TakeIntro(chapter.id, 1));
+                Assert.AreSame(chapter.intro, m.TakeIntro(chapter.id, 0)); Assert.IsNull(m.TakeIntro(chapter.id, 0));
                 Assert.IsNotNull(m.TakeOutro(chapter.id, false), chapter.id); Assert.IsNull(m.TakeOutro(chapter.id, false));
-                foreach (var line in new[] { chapter.intro, chapter.outro, chapter.outroDark }.Where(x => x != null).SelectMany(x => x))
+                foreach (var frame in new[] { chapter.intro, chapter.outro, chapter.outroDark }.Where(x => x != null).SelectMany(x => x))
                 {
-                    Assert.IsNotEmpty(line.text);
-                    if (line.who != null) Assert.IsNotNull(Db.D.NameOf(line.who, chapter.id), line.who);
-                    if (line.leaves != null) Assert.IsNotNull(Db.D.NameOf(line.leaves, chapter.id), line.leaves);
+                    Assert.IsNotEmpty(frame.art); Assert.AreEqual(3, frame.from.Length, frame.art); Assert.AreEqual(3, frame.to.Length, frame.art);
+                    Assert.IsTrue(frame.moves.All(x => x.Length == 7) && frame.fires.All(x => x.Length == 3), frame.art);
+                    Assert.AreEqual(frame.note != null, frame.noteAt?.Length == 4, frame.art);
                 }
             }
             string last = Db.D.Chapters.Last().id; Assert.AreSame(Meta.Info(last).outroDark, m.TakeOutro(last, true));
-        }
-
-        [Test]
-        public void NobodySpeaksBeforeTheMeeting()
-        {
-            foreach (var chapter in Db.D.Chapters)
-            {
-                void Check(System.Collections.Generic.List<SceneLine> lines, int passed)
-                {
-                    m = Meta.New(); m.PassUntil(chapter.id, passed);
-                    foreach (var line in lines)
-                        for (int hero = 0; hero < Hero.Count; hero++)
-                            if (line.who == Db.D.Heroes[hero].art) Assert.IsTrue(m.HasHero(hero), $"{chapter.id}: {line.who}");
-                }
-                Check(chapter.intro, 0); Check(chapter.outro, Meta.Count(chapter.id));
-            }
         }
 
         [Test]

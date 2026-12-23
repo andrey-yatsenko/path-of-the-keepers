@@ -29,10 +29,7 @@ namespace Keepers.Game
             Root = Ui.Rect("Boosts", parent).Alone(true);
             var relic = Ui.Kit("Relic", Root, "btn_wood", 100); relic.rectTransform.Place(0, 0, RelicW - 0.006f, 1); RelicButton = Clickable(relic, useRelic);
             RelicGlow = Ui.Img("Glow", relic.transform, Color.clear, Ui.Glow); RelicGlow.rectTransform.Place(-0.1f, -0.5f, 1.1f, 1.5f);
-            // На картинке под камнем нарисована своя полоска: показываем только камень.
-            var stone = Ui.Rect("Stone", relic.transform); stone.anchorMin = stone.anchorMax = new Vector2(0.2f, 0.62f); stone.sizeDelta = new Vector2(74, 68);
-            stone.gameObject.AddComponent<RectMask2D>();
-            RelicIcon = Ui.Kit("Icon", stone, "relic_stone"); RelicIcon.rectTransform.Place(0, -0.24f, 1, 1);
+            RelicIcon = Ui.Kit("Icon", relic.transform, "ember_lamp"); Square(RelicIcon.rectTransform, 0.2f, 0.63f, 86);
             relicText = Ui.Label("T", relic.transform, "", 29, Cream, TextAnchor.MiddleLeft).Shade(); relicText.Bold(); relicText.rectTransform.Place(0.345f, 0.37f, 0.93f, 0.85f);
             RelicBar = new Bar("Bar", relic.transform, Gold, new Color(1, 0.95f, 0.7f), 32); RelicBar.root.rectTransform.Place(0.07f, 0.11f, 0.93f, 0.345f);
             foreach (var id in Ids) if (Db.D.Boosters.Any(x => x.id == id)) Boosts[id] = Booster(id, useBoost);
