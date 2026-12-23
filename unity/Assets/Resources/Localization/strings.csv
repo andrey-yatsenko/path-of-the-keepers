@@ -577,18 +577,30 @@ data.chapters.chapter6.title;Chapter 6: Silver Thicket;Глава 6: Сереб�
 data.chapters.chapter7.title;Chapter 7: Ashen Wastes;Глава 7: Пепельные Пустоши;Розділ 7: Попелясті Пустки;
 data.chapters.chapter8.title;Chapter 8: Sunset Edge;Глава 8: Закатный Край;Розділ 8: Край Заходу;
 data.chapters.chapter1.goal;find the Keeper's trail;найти след Хранителя;знайти слід Хранителя;
-data.chapters.chapter1.intro.0.text;The Keeper is gone. So is the fish.;Хранитель пропал. Рыба тоже.;Хранитель зник. Риба теж.;
+data.chapters.chapter1.intro.0.text;"The Keeper is gone.
+So is the fish.";"Хранитель пропал.
+Рыба тоже.";"Хранитель зник.
+Риба теж.";
 data.chapters.chapter1.intro.0.note;"Gone to fetch fire.
 Mind the ember.
-Do NOT touch the fish!";"Ушёл за огнём.
+Don't eat the fish!";"Ушёл за огнём.
 Уголёк беречь.
 Рыбу не трогать!";"Пішов по вогонь.
 Жаринку берегти.
 Рибу не чіпати!";sign on the wall, 2-3 short lines
-data.chapters.chapter1.intro.1.text;Without fire the village won't last until snow.;Без огня деревня не доживёт до снега.;Без вогню село не доживе до снігу.;
-data.chapters.chapter1.outro.0.text;Nick was looking for the Keeper too. Then he sat down.;Ник тоже искал Хранителя. Потом присел.;Нік теж шукав Хранителя. Потім присів.;
+data.chapters.chapter1.intro.1.text;"Without fire the village
+won't last until snow.";"Без огня деревня
+не доживёт до снега.";"Без вогню село
+не доживе до снігу.";
+data.chapters.chapter1.outro.0.text;"Nick was looking for the Keeper too.
+Then he sat down.";"Ник тоже искал Хранителя.
+Потом присел.";"Нік теж шукав Хранителя.
+Потім присів.";
 data.chapters.chapter2.goal;cross the marshes;переправиться через топи;переправитися через болота;
-data.chapters.chapter2.outro.0.text;The Keeper was sold to the mountain. The rats paid extra.;Хранителя продали под гору. С доплатой.;Хранителя продали під гору. З доплатою.;
+data.chapters.chapter2.outro.0.text;"The Keeper was sold to the mountain.
+The rats paid extra.";"Хранителя продали под гору.
+С доплатой.";"Хранителя продали під гору.
+З доплатою.";
 data.chapters.chapter3.goal;cut through to the mountain;срезать путь к горе;зрізати шлях до гори;
 data.chapters.chapter3.outro.0.text;The pattern really was crooked.;Узор и правда был кривой.;Візерунок і справді був кривий.;
 data.chapters.chapter4.goal;get the mountain key from the King;забрать у Короля ключ от горы;забрати в Короля ключ від гори;
@@ -599,7 +611,10 @@ data.chapters.chapter5.outro.1.text;The King paid extra too.;Король тож
 data.chapters.chapter6.goal;find the way to the new fire;найти дорогу к новому огню;знайти дорогу до нового вогню;
 data.chapters.chapter6.outro.0.text;Almost worked.;Почти получилось.;Майже вийшло.;
 data.chapters.chapter7.goal;clear the Drake off the road;прогнать Змея с дороги;прогнати Змія з дороги;
-data.chapters.chapter7.outro.0.text;“I'm staying here. The Hearth is yours now.”;«Я остаюсь здесь. Очаг теперь твой.»;«Я лишаюся тут. Вогнище тепер твоє.»;
+data.chapters.chapter7.outro.0.text;"“I'm staying here.
+The Hearth is yours now.”";"«Я остаюсь здесь.
+Очаг теперь твой.»";"«Я лишаюся тут.
+Вогнище тепер твоє.»";
 data.chapters.chapter8.goal;take fire for the Hearth;взять огонь для Очага;узяти вогонь для Вогнища;
 data.chapters.chapter8.outro.1.text;Now he is the one who lights the sunsets.;Теперь закаты зажигает он.;Тепер заходи сонця запалює він.;
 data.chapters.chapter8.outro.2.note;"Mind the ember.

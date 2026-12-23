@@ -140,9 +140,9 @@ namespace Keepers.Game
             if (L.boss) return r => { var f = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); };
             if (sp == null && obj == null && !ice && !web && L.goal == null)
             {
+                if ((bool?)t["relic"] == true) return r => { var im = Ui.Kit("Relic", r, "ember_lamp"); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); };
                 if (L.armor > 0) return r => { var im = Ui.Img("Armor", r, Gold); Art.Set(im, "Icons/shield", Ui.Circle, Gold); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 150); };
                 if (L.weak is int w && run.level > 0) return r => { PicGem(r, w, 0.42f); PicMark(r, "×2"); };
-                if ((bool?)t["relic"] == true) return r => { var im = Ui.Kit("Relic", r, "ember_lamp"); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); };
                 if (run.level == 0) return r => { for (int k = 0; k < 3; k++) PicGem(r, 3, 0.3f + 0.2f * k, 130); };
                 return null;
             }

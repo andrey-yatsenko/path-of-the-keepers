@@ -27,6 +27,7 @@ namespace Keepers.Game
         public StoryScene(RectTransform stage, RectTransform column, List<StoryFrame> frames, Vfx vfx, Action click, Action<string> greet, Action done)
         {
             this.stage = stage; this.frames = frames; this.vfx = vfx; this.click = click; this.greet = greet; this.done = done;
+            Ui.Img("Back", stage, StoryPicture.Backdrop).rectTransform.Place(0, 0, 1, 1);
             float side = StoryPicture.WidthOn(stage) / stage.rect.width / 2; // приблизившись, картинка шире своей колонки: лишнее закрывают поля
             if (side < 0.5f) { Curtain(0, 0.5f - side); Curtain(0.5f + side, 1); }
             Ui.Img("Dusk", column.parent, new Color(0.02f, 0.03f, 0.05f, 0.9f), Ui.FadeUp).rectTransform.Place(0, -0.05f, 1, 0.34f);
@@ -42,7 +43,7 @@ namespace Keepers.Game
             Next();
         }
 
-        void Curtain(float x0, float x1) => Ui.Img("Curtain", stage.parent, new Color(0.03f, 0.07f, 0.055f)).rectTransform.Place(x0, 0, x1, 1);
+        void Curtain(float x0, float x1) => Ui.Img("Curtain", stage.parent, StoryPicture.Backdrop).rectTransform.Place(x0, 0, x1, 1);
 
         void Tap()
         {
