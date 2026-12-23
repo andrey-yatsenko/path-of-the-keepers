@@ -1,4 +1,5 @@
 Sounds magic, relic2, icecrack, icebreak, freeze, growl, squeak, hiss, roar, mine, bubble, web, root, heart, chime, coin, coinflip, confetti,
-hit, hitbig, cauldron, cauldronbreak, spider, frostwail, flare, moan, snuffle, yip, dragon, dark
+hit, hitbig, cauldron, cauldronbreak, spider, frostwail, flare, moan, snuffle, yip, dragon, dark,
+voice_nick, voice_nick_hurt, voice_jessica_hurt
 are trimmed from the Sonniss.com GDC 2026 Game Audio Bundle (royalty-free, commercial use allowed, no attribution required).
-Source packs: Epic Stock Media, CB_Sounddesign, Alexander Kopeikin, 344 Audio, SoundBits, InMotionAudio, Cinematic Sound Design, David Dumais Audio, The Noisery.
+Source packs: Epic Stock Media, CB_Sounddesign, Alexander Kopeikin, 344 Audio, SoundBits, InMotionAudio, Cinematic Sound Design, David Dumais Audio, The Noisery, Ivo Vicic.

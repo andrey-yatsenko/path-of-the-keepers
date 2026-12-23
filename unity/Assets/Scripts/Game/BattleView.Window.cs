@@ -153,10 +153,12 @@ namespace Keepers.Game
         }
 
         /* ---------- Реплики ---------- */
-        /// <param name="who">−1 — враг, 0–4 — герой.</param>
-        void Bark(int who, string text)
+        /// <param name="who">−1 — враг, 0–4 — герой: он ещё и подаёт голос.</param>
+        /// <param name="hurt">Голос не бодрый, а жалобный.</param>
+        void Bark(int who, string text, bool hurt = false)
         {
             if (string.IsNullOrEmpty(text) || Overlay || (who >= 0 && !b.InParty(who))) return;
+            if (who >= 0) Voice(who, hurt);
             var im = Ui.Img("Bark", root, Color.clear).Alone(); var bub = Ui.Kit("Bubble", im.transform, "speech_bubble"); bub.rectTransform.Place(0, 0, 1, 1); bub.rectTransform.offsetMin = new Vector2(-6, -26); bub.rectTransform.offsetMax = new Vector2(6, 6);
             if (who < 0) { bub.rectTransform.offsetMin = new Vector2(-6, -6); bub.rectTransform.offsetMax = new Vector2(6, 26); bub.rectTransform.localScale = new Vector3(1, -1, 1); } // враг сверху: хвостик вверх
             var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
@@ -168,7 +170,31 @@ namespace Keepers.Game
             vfx.Tween(im, 2.2f * GameBoot.AnimSpeed, k => { cg.alpha = Mathf.Min(1, k * 12, (1 - k) * 9); r.localScale = Vector3.one * Mathf.Lerp(0.7f, 1, Ease.Out(Mathf.Clamp01(k * 10))); }, () => Destroy(im.gameObject));
         }
         void FoeBark(string kind) { if (Db.D.Raw["barks"]?["foe"]?[b.L.art]?[kind] is JArray a && a.Count > 0) Bark(-1, (string)a[UnityEngine.Random.Range(0, a.Count)]); }
-        void HeroBark(string kind) { if (Db.D.Raw["barks"]?["heroes"]?[kind] is JArray a && a.Where(x => b.InParty((int)x[0]) && b.Guest((int)x[0]) == null).ToList() is var said && said.Count > 0) { var x = said[UnityEngine.Random.Range(0, said.Count)]; Bark((int)x[0], (string)x[1]); } }
+        /// <summary>
+        /// Реплика стоящего на лапах героя. Когда часть отряда выбита, берём набор kind + «Down», когда остался один — kind + «Alone»:
+        /// раненые молчат, и никто не обращается к ним, как к здоровым.
+        /// </summary>
+        void HeroBark(string kind)
+        {
+            int standing = Enumerable.Range(0, Hero.Count).Count(i => b.InParty(i) && !b.Wounded(i));
+            string mood = !b.AnyWounded ? "" : standing > 1 ? "Down" : "Alone";
+            var said = (BarkLines(kind + mood) ?? BarkLines(kind))?.Where(x => CanSpeak((int)x[0])).ToList();
+            if (said == null || said.Count == 0) return;
+            var line = said[UnityEngine.Random.Range(0, said.Count)];
+            Bark((int)line[0], (string)line[1], hurt: kind == "hurt" || kind == "low");
+        }
+
+        /// <summary>Последние слова героя, который выбывает от ран.</summary>
+        void WoundBark(int hero)
+        {
+            if (b.Guest(hero) != null) return;
+            var line = BarkLines("wound")?.FirstOrDefault(x => (int)x[0] == hero);
+            if (line != null) Bark(hero, (string)line[1], hurt: true);
+        }
+
+        static JArray BarkLines(string kind) => Db.D.Raw["barks"]?["heroes"]?[kind] as JArray;
+        bool CanSpeak(int hero) => b.InParty(hero) && b.Guest(hero) == null && !b.Wounded(hero);
+
         void Later(float sec, Action f) { var owner = b; vfx.Tween(this, 0.01f, _ => { }, () => { if (b == owner) f(); }, sec); }
     }
 }

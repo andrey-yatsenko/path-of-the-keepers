@@ -28,7 +28,7 @@ namespace Keepers.Core
         public Level L;
 
         // Отряд и враг.
-        public int maxP, party, timer, moves, turns, shield, phase = 1, armorT, vulnT, strikes, broken, woundTurns;
+        public int maxP, party, timer, moves, turns, shield, phase = 1, armorT, vulnT, strikes, broken, shuffles, woundTurns;
         public double foeHp, foeMax, relic;
         public int[] charge;
         public List<int> heroesUsed = new List<int>();

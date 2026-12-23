@@ -151,8 +151,8 @@ namespace Keepers.Game
             bool alone = obj == "rock" || obj == "pot" || obj == "heart" || obj == "bone" || sp == "star"; int gem = obj == "mine" ? 2 : ice ? 3 : web ? 1 : 0;
             return r =>
             {
-                bool ring = sp == "falcon"; if (!alone) PicGem(r, gem, 0.5f, ring ? 118 : 160);
-                var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); im.preserveAspect = true; if (ice) im.color = new Color(1, 1, 1, 0.72f); Square(im.rectTransform, 0.5f, ring ? 0.57f : 0.5f, ring ? 190 : 165);
+                bool ring = sp == "falcon"; if (!alone) PicGem(r, gem, 0.5f, ring ? 125 : 160);
+                var im = Ui.Img("Obj", r, Color.white); Art.Set(im, art, Ui.Circle, Gold); im.preserveAspect = true; Square(im.rectTransform, 0.5f, ring ? 0.544f : 0.5f, ring ? 190 : 165);
             };
         }
 

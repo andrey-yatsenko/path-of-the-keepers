@@ -15,7 +15,7 @@ namespace Keepers.Game
             if (lines == null) { done(); return; }
             SaveMeta(); OpenScreen(StoryScreen);
             StoryScene.Backdrop(screens, "Bg/" + track + "_art");
-            new StoryScene(Center(), lines, who => Db.D.NameOf(who, track), vfx, () => sfx.Play("click"), done);
+            new StoryScene(Center(), lines, who => Db.D.NameOf(who, track), vfx, () => sfx.Play("click"), who => Voice(who), done);
         }
     }
 }

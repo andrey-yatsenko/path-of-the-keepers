@@ -23,14 +23,15 @@ namespace Keepers.Game
             public string who; public RectTransform holder; public Image face, ring;
         }
 
-        readonly RectTransform column; readonly List<SceneLine> lines; readonly Func<string, string> nameOf; readonly Vfx vfx; readonly Action click, done;
+        readonly RectTransform column; readonly List<SceneLine> lines; readonly Func<string, string> nameOf; readonly Vfx vfx; readonly Action click, done; readonly Action<string> greet;
         readonly List<Actor> cast = new List<Actor>();
         readonly RectTransform table; readonly Text name, speech, narration;
         int at = -1; float shownAt; bool over;
 
-        public StoryScene(RectTransform column, List<SceneLine> lines, Func<string, string> nameOf, Vfx vfx, Action click, Action done)
+        /// <param name="greet">Кто-то появился в сцене: подаёт голос.</param>
+        public StoryScene(RectTransform column, List<SceneLine> lines, Func<string, string> nameOf, Vfx vfx, Action click, Action<string> greet, Action done)
         {
-            this.column = column; this.lines = lines; this.nameOf = nameOf; this.vfx = vfx; this.click = click; this.done = done;
+            this.column = column; this.lines = lines; this.nameOf = nameOf; this.vfx = vfx; this.click = click; this.greet = greet; this.done = done;
             var touch = Ui.Img("Touch", column.parent, Color.clear); touch.rectTransform.Place(0, 0, 1, 1); touch.transform.SetAsFirstSibling();
             Clickable(touch, Tap).transition = Selectable.Transition.None;
 
@@ -78,6 +79,7 @@ namespace Keepers.Game
             Art.Set(actor.face, "Portraits/" + who, Ui.Circle, Gold);
             actor.ring = Ui.Img("Ring", holder, Gold, Ui.Ring); actor.ring.rectTransform.Place(0, 0, 1, 1);
             Square(holder, 0.5f, CastY, FaceSize); holder.localScale = Vector3.zero;
+            greet(who);
             return actor;
         }
 
