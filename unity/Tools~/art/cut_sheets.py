@@ -62,6 +62,7 @@ def trim(cell):
 
 
 def faces(sheet, names, moods):
+    """Лица как в листе. После вырезания запусти center_faces.py: он ставит нос в середину круга."""
     grey = np.asarray(sheet.convert('L'), np.float32)
     for (y0, y1), mood in zip(spans(grey.std(axis=1), len(moods)), moods):
         for (x0, x1), name in zip(spans(grey.std(axis=0), len(names)), names):

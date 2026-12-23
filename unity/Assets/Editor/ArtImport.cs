@@ -22,10 +22,10 @@ namespace Keepers.EditorTools
         }
 
         /// <summary>Чем меньше деталей видно в игре, тем сильнее сжатие: картинки — почти весь вес страницы.</summary>
-        TextureImporterFormat WebFormat(bool photo, bool hero)
+        TextureImporterFormat WebFormat(bool photo)
         {
             if (assetPath.Contains("/Portraits/")) return TextureImporterFormat.ASTC_8x8;
-            if (!photo || hero) return TextureImporterFormat.ASTC_6x6;
+            if (!photo) return TextureImporterFormat.ASTC_6x6;
             if (assetPath.Contains("/Bg/chapter")) return TextureImporterFormat.ASTC_12x12; // фон боя притемнён и наполовину закрыт доской
             return assetPath.Contains("/Bg/map_") ? TextureImporterFormat.ASTC_10x10 : TextureImporterFormat.ASTC_8x8;
         }
@@ -34,10 +34,10 @@ namespace Keepers.EditorTools
         /// iPhone: те же правила, но мягче, чем в браузере: приложение не качают перед каждым запуском. Мелкие детали кита — почти без потерь,
         /// потому что на них смотрят в упор и весят они мало.
         /// </summary>
-        TextureImporterFormat PhoneFormat(bool photo, bool hero)
+        TextureImporterFormat PhoneFormat(bool photo)
         {
             if (assetPath.Contains("/Bg/")) return TextureImporterFormat.ASTC_8x8;
-            if (photo || hero || assetPath.Contains("/Portraits/")) return TextureImporterFormat.ASTC_6x6;
+            if (photo || assetPath.Contains("/Portraits/")) return TextureImporterFormat.ASTC_6x6;
             return assetPath.Contains("/Fx/") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
         }
 
@@ -51,23 +51,22 @@ namespace Keepers.EditorTools
             if (assetPath.Contains("/UI/button")) ti.spriteBorder = UnityEngine.Vector4.one * 60; // кнопки тянутся без искажения углов
             if (assetPath.Contains("/Kit/")) ti.spriteBorder = KitBorder(System.IO.Path.GetFileNameWithoutExtension(assetPath));
             if (assetPath.Contains("/Bg/map_")) ti.maxTextureSize = 4096; // карта шире экрана, ей нужны все точки
-            if (assetPath.Contains("/Heroes/")) ti.maxTextureSize = 512;
             ti.mipmapEnabled = false; // уменьшаем картинки меньше чем вдвое, а с mip-уровнями Unity их не сжимает
             ti.wrapMode = UnityEngine.TextureWrapMode.Clamp;
             // Картины без прозрачности сжимаем вдвое сильнее: это почти весь вес игры.
             ti.textureCompression = assetPath.EndsWith(".jpg") ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;
             if (assetPath.EndsWith(".jpg")) { ti.crunchedCompression = true; ti.compressionQuality = 85; }
             // Браузер: ASTC телефон показывает как есть. DXT и BC7 на iPhone приходилось распаковывать в память при каждом запуске.
-            bool photo = assetPath.EndsWith(".jpg"), hero = assetPath.Contains("/Heroes/");
+            bool photo = assetPath.EndsWith(".jpg");
             ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
-                name = "WebGL", overridden = true, maxTextureSize = hero ? 512 : 2048,
-                format = WebFormat(photo, hero), compressionQuality = 100,
+                name = "WebGL", overridden = true, maxTextureSize = 2048,
+                format = WebFormat(photo), compressionQuality = 100,
             });
             ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
-                name = "iPhone", overridden = true, maxTextureSize = hero ? 512 : 4096,
-                format = PhoneFormat(photo, hero), compressionQuality = 100,
+                name = "iPhone", overridden = true, maxTextureSize = 4096,
+                format = PhoneFormat(photo), compressionQuality = 100,
             });
         }
     }
