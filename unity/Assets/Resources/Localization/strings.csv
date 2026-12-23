@@ -48,7 +48,7 @@ elem.flame;damage ×{0};урон ×{0};шкода ×{0};
 elem.water;health {0};здоровье {0};здоров'я {0};
 elem.star;foe loses a move;враг теряет ход;ворог втрачає хід;
 msg.rocks;Boulders hit {0}: {1}!;Камни бьют врага! {0}, попаданий: {1}.;Каміння б'є ворога! {0}, влучань: {1}.;{0} = foe name
-msg.cascade;Cascade ×{0}!;Каскад ×{0}!;Каскад ×{0}!;
+msg.cascade;Combo ×{0}!;Комбо ×{0}!;Комбо ×{0}!;
 msg.falconarrow.rows;Falcon and Arrow: three rows swept away.;Сокол и Стрела: три ряда сметены.;Сокіл і Стріла: три ряди зметено.;
 msg.falconarrow.cols;Falcon and Arrow: three columns swept away.;Сокол и Стрела: три столбца сметены.;Сокіл і Стріла: три стовпчики зметено.;
 msg.falcon2;Two Falcons fly in opposite directions.;Два Сокола летят в разные стороны.;Два Соколи летять у різні боки.;
@@ -154,7 +154,7 @@ ui.aim.hammer;Hammer: tap a cell to smash it.;Молот: коснись кле�
 ui.aim.torch;Torch: choose where to light the fire.;Факел: выбери, где зажечь огонь.;Факел: обери, де запалити вогонь.;
 ui.aim.hammer.miss;The Hammer is no use here. Webs, roots and Shadow are for the Torch.;Молот тут не поможет. Паутину, корни и Тень жжёт Факел.;Молот тут не допоможе. Павутину, коріння й Тінь палить Факел.;
 ui.aim.torch.miss;Nothing here can burn. Ice and stone do not fear fire.;Здесь нечему гореть. Лёд и камень огня не боятся.;Тут нема чому горіти. Лід і камінь вогню не бояться.;
-ui.cascade;Cascade ×{0};Каскад ×{0};Каскад ×{0};
+ui.cascade;Combo ×{0};Комбо ×{0};Комбо ×{0};
 ui.block;Block!;Блок!;Блок!;
 ui.win;Victory!;Победа!;Перемога!;
 ui.lose;Defeat;Поражение;Поразка;
@@ -246,7 +246,7 @@ ui.ach.all;You have them all!;Все получены!;Усі отримано!;
 ui.ach.got;Achievement:;Достижение:;Досягнення:;
 ui.log;Battle log;Журнал боёв;Журнал боїв;
 ui.log.hint;Results of your battles and a report to send;Итоги твоих боёв и отчёт, который можно отправить;Підсумки твоїх боїв і звіт, який можна надіслати;
-ui.log.text;The number on the right is boredom, 0–100: it grows when players quit, win too easily or see few cascades and specials.;Число справа: скука от 0 до 100. Она растёт, если из боя выходят, побеждают слишком легко или видят мало каскадов и спецрун.;Число праворуч: нудьга від 0 до 100. Вона зростає, якщо з бою виходять, перемагають надто легко або бачать мало каскадів і спецрун.;
+ui.log.text;The number on the right is boredom, 0–100: it grows when players quit, win too easily or see few combos and specials.;Число справа: скука от 0 до 100. Она растёт, если из боя выходят, побеждают слишком легко или видят мало комбо и спецрун.;Число праворуч: нудьга від 0 до 100. Вона зростає, якщо з бою виходять, перемагають надто легко або бачать мало комбо і спецрун.;
 ui.log.empty;Nothing here yet: play a few battles.;Пока пусто: сыграй несколько боёв.;Поки порожньо: зіграй кілька боїв.;
 ui.log.row;Battles: {0} · wins {1}% · quits: {2} · {3} s · stars {4} · help {5}, +5 moves {6};Боёв: {0} · побед {1}% · выходов: {2} · {3} с · звёзд {4} · помощь {5}, +5 ходов {6};Боїв: {0} · перемог {1}% · виходів: {2} · {3} с · зірок {4} · допомога {5}, +5 ходів {6};
 ui.log.copy;Copy the report;Скопировать отчёт;Скопіювати звіт;
@@ -275,14 +275,13 @@ ui.hero.how;Match runes: {0}. When the ring is full, tap the hero. It doesn't co
 ui.hero.wounded;Wounded. Comes back when the party has {0} health. The charge keeps growing.;Ранен. Вернётся, когда у отряда будет {0} здоровья. Заряд копится и сейчас.;Поранений. Повернеться, коли в загону буде {0} здоров'я. Заряд накопичується й зараз.;
 ui.meet.1;Nick's shield stops the foe's strikes, and it is ready right now. His first skill is a gift.;Щит Ника держит удары врага и уже заряжен. Первый навык Ника — подарок.;Щит Ніка тримає удари ворога і вже заряджений. Перша навичка Ніка — подарунок.;
 ui.wounded;Wounded;Ранен;Поранений;short, on the hero card
-ui.wound.bark;I am hurt…;Я ранен…;Я поранений…;
-ui.wound.say;{0} is wounded and cannot help. Heal the party with Jessica: he returns at {1} health.;{0} ранен и не может помочь. Лечи отряд Джессикой: от {1} здоровья он вернётся.;{0} поранений і не може допомогти. Лікуй загін Джессікою: від {1} здоров'я він повернеться.;{0} = hero name
+ui.wound.say;{0} is out of strength and cannot help. Heal the party with Jessica: at {1} health this hero returns.;{0} без сил и не может помочь. Лечи отряд Джессикой: при {1} здоровья герой вернётся.;{0} без сил і не може допомогти. Лікуй загін Джессікою: при {1} здоров'я герой повернеться.;{0} = hero name
 ui.wound.rule;Every 20% of lost health puts one hero out of the fight. Jessica can always heal.;Каждые 20% потерянного здоровья выводят из боя одного героя. Джессика лечит всегда.;Кожні 20% втраченого здоров'я виводять із бою одного героя. Джессіка лікує завжди.;
-ui.herohint.0;My arrows will clear the way!;Мои стрелы расчистят путь!;Мої стріли розчистять шлях!;hero hint bubble: Jeff
-ui.herohint.1;A strike is coming. Tap me, I'll raise the shield!;Сейчас ударит! Нажми, я подниму щит!;Зараз ударить! Натисни, я підніму щит!;hero hint bubble: Nick
-ui.herohint.2;I'll enchant runes to break that strike!;Я зачарую руны и собью замах!;Я зачарую руни й зіб'ю замах!;hero hint bubble: Sam
-ui.herohint.3;We are hurt. Tap me, I'll heal us!;Мы ранены! Нажми, я вылечу отряд!;Ми поранені! Натисни, я вилікую загін!;hero hint bubble: Jessica
-ui.herohint.4;I can hold off that strike!;Я задержу этот удар!;Я затримаю цей удар!;hero hint bubble: Charles
+ui.herohint.0;I'm off! My arrows will clear the way!;Я пошёл! Стрелы расчистят путь!;Я пішов! Стріли розчистять шлях!;hero hint bubble: Jeff
+ui.herohint.1;He'll strike now. Tap me, I have a shield.;Сейчас ударит. Нажми, у меня щит.;Зараз ударить. Натисни, у мене щит.;hero hint bubble: Nick
+ui.herohint.2;Let me spoil his strike!;Дай-ка я испорчу ему удар!;Дай-но я зіпсую йому удар!;hero hint bubble: Sam
+ui.herohint.3;Tap me, I'll heal the party!;Нажми, я вылечу отряд!;Натисни, я вилікую загін!;hero hint bubble: Jessica
+ui.herohint.4;I calculated it: this strike can wait.;Я всё рассчитал: этот удар подождёт.;Я все розрахував: цей удар зачекає.;hero hint bubble: Charles
 ui.foe.hero;{0} is strong against this foe;Против этого врага силён {0};Проти цього ворога сильний герой {0};
 ui.foe.shield;Under a shield;Под щитом;Під щитом;
 ui.foe.shield.text;Ordinary strikes do not hurt this foe. Complete the goal and the shield breaks.;Обычные удары его не ранят. Выполни цель, и щит разобьётся.;Звичайні удари його не ранять. Виконай мету, і щит розіб'ється.;
@@ -296,7 +295,7 @@ ui.relic.info.spent;Already used in this battle.;В этом бою уже ис�
 ui.relic.info.kill;It would finish the foe right now.;Прямо сейчас она добьёт врага.;Просто зараз вона доб'є ворога.;
 ui.relic.info.shadow;There is a lot of Shadow: a good moment.;Тени много: хороший момент.;Тіні багато: вдалий момент.;
 ui.relic.star;Star runes charge it too.;Её заряжают и руны Звезды.;Її заряджають і руни Зірки.;
-ui.relic.info.wait;Charges from cascades and special runes. Best saved for when there is a lot of Shadow or the foe is weak.;Заряжается от каскадов и спецрун. Лучше приберечь, пока Тени не станет много или враг не ослабнет.;Заряджається від каскадів і спецрун. Краще приберегти, доки Тіні не стане багато або ворог не ослабне.;
+ui.relic.info.wait;Charges from combos and special runes. Best saved for when there is a lot of Shadow or the foe is weak.;Заряжается от комбо и спецрун. Лучше приберечь, пока Тени не станет много или враг не ослабнет.;Заряджається від комбо і спецрун. Краще приберегти, доки Тіні не стане багато або ворог не ослабне.;
 ui.finale;Finale! Copper +{0};Финал! Медь +{0};Фінал! Мідь +{0};
 ui.win.copper;Copper: +{0}.;Медь: +{0}.;Мідь: +{0}.;
 ui.win.finale;Includes {0} for spare moves.;Из них за ходы в запасе: {0}.;З них за ходи в запасі: {0}.;
@@ -358,7 +357,7 @@ data.heroes.thief.desc;steals 2 moves from the foe and grants a free swap of any
 data.heroes.thief.short;2 moves;'+2 хода;2 ходи;
 data.levels.0.name;Rat Chieftain;Крысиный атаман;Щурячий отаман;
 data.levels.1.name;Pack of Grey Wolves;Стая серых волков;Зграя сірих вовків;
-data.levels.2.name;Badger Troll;Барсук-тролль;Борсук-троль;
+data.levels.2.name;Stone Badger;Каменный барсук;Кам'яний борсук;
 data.levels.3.name;Rat King;Крысиный Король;Щурячий Король;
 data.chapter1.0.name;Straw Scarecrow;Соломенное чучело;Солом'яне опудало;
 data.chapter1.0.teach.title;Three in a Row;Три в ряд;Три в ряд;
@@ -384,7 +383,7 @@ data.chapter1.6.teach.text;The foe hides behind a shield: ordinary runes don't h
 data.chapter1.7.name;Frost Spirit;Морозный дух;Морозний дух;
 data.chapter1.7.teach.title;Break the Ice;Разбить лёд;Розбити лід;
 data.chapter1.7.teach.text;The foe is behind a shield of ice. Break all the ice on the board and the shield shatters. A frozen rune can't be moved. A match next to it or with it chips off a layer.;Врага закрывает ледяной щит. Расколите весь лёд на доске, и щит разобьётся. Вмёрзшую руну нельзя двигать. Совпадение рядом или с её участием откалывает слой.;Ворога закриває крижаний щит. Розколіть увесь лід на дошці, і щит розіб'ється. Вмерзлу руну не можна рухати. Збіг поруч або з її участю відколює шар.;
-data.chapter1.8.name;Stone Badger Troll;Каменный барсук-тролль;Кам'яний борсук-троль;
+data.chapter1.8.name;Stone Badger;Каменный барсук;Кам'яний борсук;
 data.chapter1.8.teach.title;Starlight;Звёздный Свет;Зоряне Світло;
 data.chapter1.8.teach.text;Five in a row make Starlight. Swap it with any rune and it removes every rune of that colour. One is already on the board.;Пять в ряд дают Звёздный Свет. Поменяйте его с любой руной, и он уберёт все руны её цвета. Один уже на доске.;П'ять у ряд дають Зоряне Світло. Поміняйте його з будь-якою руною, і воно прибере всі руни її кольору. Одне вже на дошці.;
 data.chapter1.9.name;Rat Necromancer;Крысиный некромант;Щур-некромант;
@@ -414,16 +413,16 @@ data.chapter2.5.name;Swamp Rat Shaman;Болотная крыса-шаманка
 data.chapter2.5.teach.title;Shaman's Cauldron;Котёл шаманки;Казан шаманки;
 data.chapter2.5.teach.text;While the cauldron stands, it heals the foe every turn. Three hits next to it or a special rune will break it. Decide what matters more: the cauldron or hitting the foe.;Пока котёл цел, он каждый ход лечит врага. Три удара рядом или спецруна разобьют его. Решите, что важнее: котёл или удар по врагу.;Поки казан цілий, він щоходу лікує ворога. Три удари поруч або спецруна розіб'ють його. Вирішіть, що важливіше: казан чи удар по ворогу.;
 data.chapter2.6.name;Bats at the Old Mill;Нетопыри у старой мельницы;Кажани біля старого млина;
-data.chapter2.6.teach.title;Combo;Комбо;Комбо;
+data.chapter2.6.teach.title;Two Special Runes;Две спецруны;Дві спецруни;
 data.chapter2.6.teach.text;Two special runes are already on the board. Bring them side by side and swap them: they fire together, much stronger than apart.;На доске уже две спецруны. Поставьте их рядом и поменяйте местами: вместе они бьют гораздо сильнее, чем порознь.;На дошці вже дві спецруни. Поставте їх поруч і поміняйте місцями: разом вони б'ють значно сильніше, ніж окремо.;
 data.chapter2.7.name;Bat on the Scree;Нетопырь у каменной осыпи;Кажан біля кам'яного осипу;
-data.chapter2.8.name;Stone Badger Troll;Каменный барсук-тролль;Кам'яний борсук-троль;
+data.chapter2.8.name;Stone Badger;Каменный барсук;Кам'яний борсук;
 data.chapter2.8.teach.title;Armour;Броня;Броня;
-data.chapter2.8.teach.text;After every strike the troll hides in armour for 2 moves: only runes of his weakness and the hero of that colour get through. Save up the right colour for that moment.;После каждого удара тролль на 2 хода закрывается бронёй: урон проходит только от рун его слабости и героя этого цвета. Копите нужный цвет к этому моменту.;Після кожного удару троль на 2 ходи ховається в броню: шкоду завдають лише руни його слабкості й герой цього кольору. Накопичуйте потрібний колір до цього моменту.;
+data.chapter2.8.teach.text;After every strike the badger hides in armour for 2 moves: only runes of his weakness and the hero of that colour get through. Save up the right colour for that moment.;После каждого удара барсук на 2 хода закрывается бронёй: урон проходит только от рун его слабости и героя этого цвета. Копите нужный цвет к этому моменту.;Після кожного удару борсук на 2 ходи ховається в броню: шкоду завдають лише руни його слабкості й герой цього кольору. Накопичуйте потрібний колір до цього моменту.;
 data.chapter2.9.name;Scout Crow;Ворон-разведчик;Ворон-розвідник;
 data.chapter2.10.name;Shaman with Guards;Шаманка с охраной;Шаманка з охороною;
 data.chapter2.11.name;Bats under the Rockfall;Нетопыри под обвалом;Кажани під обвалом;
-data.chapter2.12.name;Rat Sapper Chief;Крысиный вожак-сапёр;Щурячий ватажок-сапер;
+data.chapter2.12.name;Rat King;Крысиный Король;Щурячий Король;
 data.chapter2.12.teach.title;Exam;Экзамен;Іспит;
 data.chapter2.12.teach.text;Everything you've seen in the marshes in one battle. Mines, ice and Shadow.;Всё, что вы видели в топях, в одном бою. Мины, лёд и Тень.;Усе, що ви бачили на болотах, в одному бою. Міни, лід і Тінь.;
 data.chapter2.13.name;Rat Necromancer;Крысиный некромант;Щур-некромант;
@@ -443,14 +442,14 @@ data.chapter3.3.name;Weaver Spider;Паучиха-ткачиха;Павучих�
 data.chapter3.4.name;Bats in the Web;Нетопыри в паутине;Кажани в павутині;
 data.chapter3.4.teach.title;Breather;Передышка;Перепочинок;
 data.chapter3.4.teach.text;Shadow and web together, but an easier foe. An Arrow is already on the board: see where the web stops it.;Тень и паутина вместе, но враг попроще. Стрела уже на доске: проверьте, где её остановит паутина.;Тінь і павутина разом, але ворог простіший. Стріла вже на дошці: перевірте, де її зупинить павутина.;
-data.chapter3.5.name;Frost in the Web;Иней на паутине;Іній на павутині;
+data.chapter3.5.name;Frost Spirit in the Web;Морозный дух в паутине;Морозний дух у павутині;
 data.chapter3.6.name;Old Treant;Старый древень;Старий деревень;
 data.chapter3.7.name;Scout Crow;Ворон-разведчик;Ворон-розвідник;
 data.chapter3.8.name;Sleepy Treant;Сонный древень;Сонний деревень;
 data.chapter3.9.name;Spider on the Cliff;Паучиха на утёсе;Павучиха на скелі;
 data.chapter3.10.name;Cave Shaman;Пещерная шаманка;Печерна шаманка;
 data.chapter3.11.name;Cave Bats;Пещерные нетопыри;Печерні кажани;
-data.chapter3.12.name;Weaver and Treant;Ткачиха и древень;Ткаля й деревень;
+data.chapter3.12.name;Weaver among the Roots;Ткачиха среди корней;Ткаля серед коріння;
 data.chapter3.12.teach.title;Exam;Экзамен;Іспит;
 data.chapter3.12.teach.text;Web and roots in one battle. What matters more: the Treant's Heart or clear lines for Arrows?;Паутина и корни в одном бою. Что важнее: Сердце древня или чистые линии для Стрел?;Павутина й коріння в одному бою. Що важливіше: Серце деревня чи чисті лінії для Стріл?;
 data.chapter3.13.name;Spider Queen;Королева пауков;Королева павуків;
@@ -465,7 +464,7 @@ data.chapter4.2.name;Ghost of the Watch;Призрак дозорного;При
 data.chapter4.2.teach.title;Ghosts;Призраки;Привиди;
 data.chapter4.2.teach.text;A ghost hides in a rune and flies to the next one every turn. Match the rune while the ghost is in it. Catch them all.;Призрак сидит в руне и каждый ход перелетает в соседнюю. Соберите руну, пока призрак в ней. Поймайте всех.;Привид сидить у руні й щоходу перелітає до сусідньої. Зберіть руну, поки привид у ній. Впіймайте всіх.;
 data.chapter4.3.name;Bone Guard;Костяной страж;Кістяний вартовий;
-data.chapter4.4.name;Barrow Chill;Холод кургана;Холод кургану;
+data.chapter4.4.name;Frost Spirit of the Barrows;Морозный дух курганов;Морозний дух курганів;
 data.chapter4.5.name;Ghost of the Watch;Призрак дозорного;Привид вартового;
 data.chapter4.5.teach.title;A Trail of Fog;Туманный след;Туманний слід;
 data.chapter4.5.teach.text;These ghosts leave fog behind them.;Эти призраки оставляют за собой туман.;Ці привиди лишають по собі туман.;
@@ -493,7 +492,7 @@ data.chapter5.3.name;Rat Sapper;Крыса-сапёр;Щур-сапер;
 data.chapter5.4.name;Mole Miner;Крот-рудокоп;Кріт-рудокоп;
 data.chapter5.5.name;Stone Golem;Каменный голем;Кам'яний голем;
 data.chapter5.6.name;Cave Bats;Пещерные нетопыри;Печерні кажани;
-data.chapter5.7.name;Badger Troll;Барсук-тролль;Борсук-троль;
+data.chapter5.7.name;Stone Badger;Каменный барсук;Кам'яний борсук;
 data.chapter5.8.name;Mole Miner;Крот-рудокоп;Кріт-рудокоп;
 data.chapter5.9.name;Cave Shaman;Пещерная шаманка;Печерна шаманка;
 data.chapter5.10.name;Stone Golem;Каменный голем;Кам'яний голем;
@@ -511,14 +510,14 @@ data.chapter6.0.teach.text;Here you collect light: gather as many runes of the s
 data.chapter6.1.name;Silver Fox;Серебряная лиса;Срібна лисиця;
 data.chapter6.1.teach.title;Together;Вместе;Разом;
 data.chapter6.1.teach.text;The party is whole again! Use two hero skills in one turn, and some pairs add a joint move. Try Jeff and Sam first.;Отряд снова вместе! Примените умения двух героев в один ход, и некоторые пары добавят общий приём. Начните с Джефа и Сема.;Загін знову разом! Застосуйте вміння двох героїв за один хід, і деякі пари додадуть спільний прийом. Почніть із Джефа та Сема.;
-data.chapter6.2.name;Young Stag;Молодой олень;Молодий олень;
+data.chapter6.2.name;White Stag;Белый олень;Білий олень;
 data.chapter6.3.name;Moon Moth;Лунный мотылёк;Місячний метелик;
 data.chapter6.4.name;Sleepy Treant;Сонный древень;Сонний деревень;
-data.chapter6.5.name;Barrow Chill;Холод кургана;Холод кургану;
+data.chapter6.5.name;Frost Spirit;Морозный дух;Морозний дух;
 data.chapter6.6.name;Silver Fox;Серебряная лиса;Срібна лисиця;
 data.chapter6.7.name;Moon Moth;Лунный мотылёк;Місячний метелик;
 data.chapter6.8.name;Will-o'-the-Wisp;Блуждающий огонёк;Блукаючий вогник;
-data.chapter6.9.name;Young Stag;Молодой олень;Молодий олень;
+data.chapter6.9.name;White Stag;Белый олень;Білий олень;
 data.chapter6.10.name;Silver Fox;Серебряная лиса;Срібна лисиця;
 data.chapter6.11.name;Silver Stag;Серебряный Олень;Срібний Олень;
 data.chapter6.11.phase2.msg;The Stag lowers his antlers! <em>The weakness changed to Flame</em>, strikes freeze 2 runes.;Олень склоняет рога! <em>Слабость сменилась на Пламя</em>, удары замораживают 2 руны.;Олень схиляє роги! <em>Слабкість змінилася на Полум'я</em>, удари заморожують 2 руни.;
@@ -528,19 +527,19 @@ data.chapter7.0.name;Fire Salamander;Огненная саламандра;Во�
 data.chapter7.0.teach.title;Heat;Жара;Спека;
 data.chapter7.0.teach.text;Every turn without Water runes, the heat hurts the party. Match Water to cool down.;Каждый ход без рун Воды жара ранит отряд. Собирайте Воду, чтобы остыть.;Кожен хід без рун Води спека ранить загін. Збирайте Воду, щоб охолонути.;
 data.chapter7.1.name;Ash Hound;Пепельный пёс;Попелястий пес;
-data.chapter7.2.name;Ash Raven;Пепельный ворон;Попелястий ворон;
+data.chapter7.2.name;Raven of the Wastes;Ворон пустошей;Ворон пусток;
 data.chapter7.2.teach.title;Ash;Пепел;Попіл;
 data.chapter7.2.teach.text;A rune covered in ash fades: the number shows the turns left. Match it in time, or it turns into a cinder. Cinders crumble from a match next to them.;Руна в пепле гаснет: число показывает, сколько ходов осталось. Соберите её вовремя, иначе она станет углём. Уголь рассыпается от совпадения рядом.;Руна в попелі гасне: число показує, скільки ходів лишилося. Зберіть її вчасно, інакше вона стане вугіллям. Вугілля розсипається від збігу поруч.;
-data.chapter7.3.name;Coal Golem;Угольный голем;Вугільний голем;
+data.chapter7.3.name;Stone Golem;Каменный голем;Кам'яний голем;
 data.chapter7.4.name;Fire Salamander;Огненная саламандра;Вогняна саламандра;
 data.chapter7.5.name;Ash Hound;Пепельный пёс;Попелястий пес;
-data.chapter7.6.name;The Last Snow;Последний снег;Останній сніг;
+data.chapter7.6.name;The Last Frost Spirit;Последний морозный дух;Останній морозний дух;
 data.chapter7.7.name;Fire Salamander;Огненная саламандра;Вогняна саламандра;
-data.chapter7.8.name;Coal Golem;Угольный голем;Вугільний голем;
+data.chapter7.8.name;Stone Golem;Каменный голем;Кам'яний голем;
 data.chapter7.9.name;Ash Hound;Пепельный пёс;Попелястий пес;
 data.chapter7.10.name;Will-o'-the-Wisp;Блуждающий огонёк;Блукаючий вогник;
 data.chapter7.11.name;Rat Necromancer;Крысиный некромант;Щур-некромант;
-data.chapter7.12.name;Ash Raven;Пепельный ворон;Попелястий ворон;
+data.chapter7.12.name;Raven of the Wastes;Ворон пустошей;Ворон пусток;
 data.chapter7.12.teach.title;Exam;Экзамен;Іспит;
 data.chapter7.12.teach.text;Heat and ash in one battle.;Жара и пепел в одном бою.;Спека й попіл в одному бою.;
 data.chapter7.13.name;Ash Drake;Пепельный Змей;Попелястий Змій;
@@ -670,7 +669,7 @@ data.achievements.pairs.reward.text;'+20 copper;'+20 меди;'+20 міді;
 data.boons.forge.name;Forge Flame;Пламя Кузни;Полум'я Кузні;
 data.boons.forge.desc;Flame runes hit one and a half times harder;руны Пламени бьют в полтора раза сильнее;руни Полум'я б'ють у півтора раза сильніше;
 data.boons.eye.name;Sharp Eye;Острый глаз;Гостре око;
-data.boons.eye.desc;a cascade of 3+ steps creates an Arrow on the board;каскад из 3+ шагов создаёт Стрелу на доске;каскад із 3+ кроків створює Стрілу на дошці;
+data.boons.eye.desc;a combo of ×3 or more creates an Arrow on the board;комбо ×3 и больше создаёт Стрелу на доске;комбо ×3 і більше створює Стрілу на дошці;
 data.boons.shoulder.name;Shoulder to Shoulder;Плечом к плечу;Пліч-о-пліч;
 data.boons.shoulder.desc;Nick's shield charges Charles halfway;щит Ника заряжает Чарльза наполовину;щит Ніка заряджає Чарльза наполовину;
 data.boons.blood.name;Earth's Blood;Кровь земли;Кров землі;
@@ -831,20 +830,49 @@ data.barks.foe.holder.start.0;Never let go.;Не отпускай.;Не відп
 data.barks.foe.holder.half.0;Bring him back!;Верни его!;Поверни його!;
 data.barks.foe.holder.hit.0;Hold!;Держи!;Тримай!;
 data.barks.foe.holder.die.0;Let… go…;Отпусти…;Відпусти…;
-data.barks.heroes.combo.0.1;Purr, look at that!;Мур-р, вот это да!;Мур-р, оце так!;
-data.barks.heroes.combo.1.1;Not bad. For Yorkies.;Неплохо. Для йорков.;Непогано. Як для йорків.;
-data.barks.heroes.combo.2.1;Oh, what sparks!;Ах, какие искры!;Ах, які іскри!;
-data.barks.heroes.combo.3.1;Woof! Hold the line!;Тяв! Держим строй!;Гав! Тримаємо стрій!;
-data.barks.heroes.hurt.0.1;Hold on, I'm here!;Держитесь, я рядом!;Тримайтеся, я поруч!;
-data.barks.heroes.hurt.1.1;Ouch. Fur standing on end.;Ой. Шерсть дыбом.;Ой. Шерсть дибки.;
-data.barks.heroes.hurt.2.1;Just a scratch.;Царапина.;Подряпина.;
-data.barks.heroes.low.0.1;The party is weakening! Give me water!;Отряд слабеет! Дайте мне воды!;Загін слабне! Дайте мені води!;
-data.barks.heroes.low.1.1;Hold the line! Just a little more!;Держать строй! Ещё немного!;Тримати стрій! Ще трохи!;
-data.barks.heroes.half.0.1;He's staggering! Finish him!;Он шатается! Добивай!;Він хитається! Добивай!;
-data.barks.heroes.half.1.1;A couple more sparks and done.;Ещё пара искр, и готово.;Ще пара іскор, і готово.;
-data.barks.heroes.win.0.1;Woof! Victory!;Тяв! Победа!;Гав! Перемога!;
-data.barks.heroes.win.1.1;Told you we'd make it.;Я же говорил, что справимся.;Я ж казав, що впораємося.;
-data.barks.heroes.win.2.1;Everyone okay? Great.;Все целы? Отлично.;Усі цілі? Чудово.;
+data.barks.heroes.combo.0.1;Purr. Science calls this beautiful.;Мур-р. Наука зовёт это красотой.;Мур-р. Наука зве це красою.;
+data.barks.heroes.combo.1.1;Whoa. It did that itself?;Ого. Оно само?;Ого. Воно саме?;
+data.barks.heroes.combo.2.1;Ha! And who said I only get in the way?;Ха! И кто говорил, что я мешаю?;Ха! І хто казав, що я заважаю?;
+data.barks.heroes.combo.3.1;Woof! Yes! Keep going!;Тяв! Так их! Дальше!;Гав! Так їх! Далі!;
+data.barks.heroes.combo.4.1;My clever ones!;Умницы мои!;Розумники мої!;
+data.barks.heroes.hurt.0.1;Hands off my pack!;Не смей трогать моих!;Не смій чіпати моїх!;
+data.barks.heroes.hurt.1.1;Ouch. Noted: it hurts.;Ой. Запишем: больно.;Ой. Запишемо: боляче.;
+data.barks.heroes.hurt.2.1;That tickles.;Щекотно.;Лоскотно.;
+data.barks.heroes.hurt.3.1;Is that all you have?;И это всё, что ты можешь?;І це все, що ти можеш?;
+data.barks.heroes.hurt.4.1;We don't stop! Forward!;Не стоим! Вперёд!;Не стоїмо! Уперед!;
+data.barks.heroes.hurtDown.0.1;Everyone behind me!;Все за меня, живо!;Усі за мене, мерщій!;
+data.barks.heroes.hurtDown.1.1;Hit me. I'm big.;Бей меня. Я большой.;Бий мене. Я великий.;
+data.barks.heroes.hurtDown.2.1;New theory: dodge sooner.;Новая теория: уворачиваться раньше.;Нова теорія: ухилятися раніше.;
+data.barks.heroes.hurtDown.3.1;We're still standing!;Мы ещё стоим!;Ми ще стоїмо!;
+data.barks.heroes.hurtAlone.0.1;You won't get past me!;Мимо меня не пройдёшь!;Повз мене не пройдеш!;
+data.barks.heroes.low.0.1;Water! They need water, now!;Воды! Им нужна вода, скорее!;Води! Їм потрібна вода, швидше!;
+data.barks.heroes.low.1.1;Tired. Still standing.;Устал. Но стою.;Втомився. Але стою.;
+data.barks.heroes.low.2.1;Not a step back!;Ни шагу назад!;Ані кроку назад!;
+data.barks.heroes.lowAlone.0.1;Rest, my dears. I will hold.;Отдыхайте, милые. Я выстою.;Відпочивайте, любі. Я вистою.;
+data.barks.heroes.lowAlone.1.1;A little water, and all will be up again.;Немного воды, и все встанут.;Трохи води, і всі встануть.;
+data.barks.heroes.half.0.1;He's staggering! Push!;Он шатается! Вперёд!;Він хитається! Уперед!;
+data.barks.heroes.half.1.1;Half done. The rest is mine!;Полдела есть. Остальное моё!;Пів справи є. Решта моя!;
+data.barks.heroes.half.2.1;Simple maths: one half left.;Простой счёт: осталась половина.;Проста лічба: лишилася половина.;
+data.barks.heroes.half.3.1;Same again. Got it.;Ещё столько же. Понял.;Ще стільки ж. Зрозумів.;
+data.barks.heroes.halfDown.0.1;Hold on! Just a little more!;Держимся! Осталось чуть-чуть!;Тримаймося! Лишилося трішки!;
+data.barks.heroes.halfDown.1.1;I'll finish it. For ours.;Добью. За наших.;Доб'ю. За наших.;
+data.barks.heroes.halfDown.2.1;For our friends! Push!;За друзей! Вперёд!;За друзів! Уперед!;
+data.barks.heroes.halfDown.3.1;Half left. Lecture later.;Осталась половина. Лекция потом.;Лишилася половина. Лекція потім.;
+data.barks.heroes.halfAlone.0.1;I'm small, but I bite!;Я маленькая, но кусаюсь!;Я маленька, але кусаюся!;
+data.barks.heroes.win.0.1;Woof! Victory! Who's next?;Тяв! Победа! Кто следующий?;Гав! Перемога! Хто наступний?;
+data.barks.heroes.win.1.1;Which was to be proved.;Что и требовалось доказать.;Що й треба було довести.;
+data.barks.heroes.win.2.1;All in one piece? Wonderful.;Все целы? Вот и славно.;Усі цілі? От і славно.;
+data.barks.heroes.win.3.1;I could have done it alone.;Я бы и один справился.;Я б і сам упорався.;
+data.barks.heroes.win.4.1;We won? Good.;Победили? Хорошо.;Перемогли? Добре.;
+data.barks.heroes.winDown.0.1;We won. Now let me heal you.;Победа. А теперь лечиться, живо!;Перемога. А тепер лікуватися, мерщій!;
+data.barks.heroes.winDown.1.1;We won. Who do I carry?;Победили. Кого нести?;Перемогли. Кого нести?;
+data.barks.heroes.winDown.2.1;Victory. Extra fish for the wounded.;Победа. Раненым двойная рыба.;Перемога. Пораненим подвійна риба.;
+data.barks.heroes.winDown.3.1;We did it! Hold on, friends!;Мы смогли! Держитесь, друзья!;Ми змогли! Тримайтеся, друзі!;
+data.barks.heroes.winAlone.0.1;It's over. Now I'll get everyone up.;Всё позади. Сейчас всех подниму.;Усе позаду. Зараз усіх підніму.;
+data.barks.heroes.wound.0.1;I'm just lying down! On purpose!;Я просто прилёг! Нарочно!;Я просто приліг! Навмисне!;
+data.barks.heroes.wound.1.1;My paws won't hold… Go on!;Лапы не держат… Вперёд!;Лапи не тримають… Уперед!;
+data.barks.heroes.wound.2.1;Note for science: very painful.;Для науки: очень больно.;Для науки: дуже боляче.;
+data.barks.heroes.wound.3.1;I'll sit for a bit.;Посижу немного.;Посиджу трохи.;
 data.pairs.burning.name;Burning Arrow;Горящая стрела;Вогняна стріла;
 data.pairs.burning.desc;Jeff and Sam: 4 more arrows at the board;Джеф и Сем: ещё 4 стрелы по доске;Джеф і Сем: ще 4 стріли по дошці;
 data.pairs.brothers.name;Brothers' Stance;Братская стойка;Братня стійка;
@@ -881,71 +909,71 @@ data.chapter6.4.teach.title;Elixir;Эликсир;Еліксир;
 data.chapter6.4.teach.text;Charles shares an Elixir: it adds 5 moves. Use it when victory is close and the moves are running out.;Чарльз делится Эликсиром: он добавляет 5 ходов. Пригодится, когда до победы рукой подать, а ходы кончаются.;Чарльз ділиться Еліксиром: він додає 5 ходів. Знадобиться, коли до перемоги рукою подати, а ходи закінчуються.;
 ui.skip;Skip;Пропустить;Пропустити;button that closes a story scene
 data.chapters.chapter1.intro.0.text;In the morning the house was strangely quiet. A warm stone lay on an empty bed, purring softly.;Утром в доме было непривычно тихо. На пустой лежанке остался тёплый камень, и он негромко мурлыкал.;Уранці в домі було незвично тихо. На порожній лежанці лишився теплий камінь, і він тихенько муркотів.;narrator
-data.chapters.chapter1.intro.1.text;The stone pulls east. So that is where we go. I am the eldest, I will walk first.;Камень тянет на восток. Значит, и нам туда. Я старший, я пойду первым.;Камінь тягне на схід. Отже, і нам туди. Я старший, я піду першим.;jeff
-data.chapters.chapter1.intro.2.text;Not first, Jeff. Together. And fasten your cloak, the forest is damp.;Не первым, Джеф, а вместе. И плащ застегни, в лесу сыро.;Не першим, Джефе, а разом. І плащ застебни, у лісі волого.;jessica
-data.chapters.chapter1.intro.3.text;I will just look who is howling there. With one eye.;А я только посмотрю, кто там воет. Одним глазком.;А я лише гляну, хто там виє. Одним оком.;sem
-data.chapters.chapter1.outro.0.text;I held them as long as I could. I thought I would manage alone.;Я держал их, сколько мог. Думал, справлюсь один.;Я тримав їх, скільки міг. Думав, упораюся сам.;nick
-data.chapters.chapter1.outro.1.text;I thought so about myself too. Together it went better.;Я про себя тоже так думал. Вместе вышло лучше.;Я про себе теж так думав. Разом вийшло краще.;jeff
-data.chapters.chapter1.outro.2.text;You are both in one piece. Tell me the rest on the way.;Оба целы, и хорошо. Остальное расскажете по дороге.;Обидва цілі, і добре. Решту розкажете дорогою.;jessica
-data.chapters.chapter1.outro.3.text;The trail goes into the marshes. I will walk in front, I have the shield.;След уходит в топи. Я пойду впереди, щит у меня.;Слід веде в болота. Я піду попереду, щит у мене.;nick
+data.chapters.chapter1.intro.1.text;The stone pulls east! What are we waiting for? I'm already outside!;Камень тянет на восток! Чего ждём? Я уже за калиткой!;Камінь тягне на схід! Чого чекаємо? Я вже за хвірткою!;jeff
+data.chapters.chapter1.intro.2.text;Wait, Jeff. Whoever wants to touch you will deal with me first.;Стой, Джеф. Кто захочет тебя тронуть, сначала встретит меня.;Стій, Джефе. Хто захоче тебе зачепити, спершу зустріне мене.;jessica
+data.chapters.chapter1.intro.3.text;The forest again? I'm against it. So I'm coming, to argue on the way.;Опять в лес? Я против. Поэтому иду с вами: буду спорить по дороге.;Знову в ліс? Я проти. Тому йду з вами: сперечатимуся дорогою.;sem
+data.chapters.chapter1.outro.0.text;I held them. A long time. Then I got tired.;Я их держал. Долго. Потом устал.;Я їх тримав. Довго. Потім утомився.;nick
+data.chapters.chapter1.outro.1.text;Alone against a whole pack? Next time call me, I'll run ahead of everyone!;Один против целой стаи? В другой раз зови, я прибегу первым!;Сам проти цілої зграї? Іншим разом клич, я прибіжу першим!;jeff
+data.chapters.chapter1.outro.2.text;Come here, let me look at your paws. Both of you. No arguing.;Идите сюда, посмотрю ваши лапы. Оба. И не спорить.;Ходіть сюди, гляну на ваші лапи. Обидва. І не сперечатися.;jessica
+data.chapters.chapter1.outro.3.text;The trail goes into the marsh. I have a shield. I go first.;След ушёл в топи. У меня щит. Я пойду первым.;Слід пішов у болота. У мене щит. Я піду першим.;nick
 data.chapters.chapter2.intro.0.text;Beyond the forest the water begins, and rat lanterns sway above it.;За лесом начинается вода, а над ней качаются крысиные фонари.;За лісом починається вода, а над нею гойдаються щурячі ліхтарі.;narrator
-data.chapters.chapter2.intro.1.text;Stay behind me. The first blow is mine.;Держитесь за мной. Первый удар мой.;Тримайтеся за мною. Перший удар мій.;nick
-data.chapters.chapter2.intro.2.text;Are you always like this? As if they would send you away otherwise.;Ты всегда так? Будто иначе тебя прогонят.;Ти завжди так? Ніби інакше тебе проженуть.;sem
-data.chapters.chapter2.intro.3.text;And you always climb where nobody asked you to.;А ты всегда лезешь туда, куда не просят.;А ти завжди лізеш туди, куди не просять.;nick
-data.chapters.chapter2.outro.0.text;You covered me from the blast. And I went there myself.;Ты закрыл меня от взрыва. А ведь я сам туда полез.;Ти закрив мене від вибуху. А я ж сам туди поліз.;sem
-data.chapters.chapter2.outro.1.text;I came to this house later than others. I keep thinking a place has to be earned.;Я пришёл в этот дом позже других. Всё кажется, что место надо заслужить.;Я прийшов у цей дім пізніше за інших. Усе здається, що місце треба заслужити.;nick
-data.chapters.chapter2.outro.2.text;And I keep thinking that mine belongs to someone else.;А мне всё кажется, что моё место чужое.;А мені все здається, що моє місце чуже.;sem
-data.chapters.chapter2.outro.3.text;Then sit next to me. There is room for two.;Тогда садись рядом. Места хватит на двоих.;Тоді сідай поруч. Місця вистачить на двох.;nick
+data.chapters.chapter2.intro.1.text;Lots of rats. Stay behind me.;Крыс много. Держитесь за мной.;Щурів багато. Тримайтеся за мною.;nick
+data.chapters.chapter2.intro.2.text;Behind you I see only your back. I'll fight where I like!;За тобой видно только твою спину. Я дерусь там, где хочу!;За тобою видно тільки твою спину. Я б'юся там, де хочу!;sem
+data.chapters.chapter2.intro.3.text;All right. Then I'll stand there too.;Ладно. Тогда и я там встану.;Гаразд. Тоді і я там стану.;nick
+data.chapters.chapter2.outro.0.text;Why did you jump under that blast? I had it all planned!;Зачем ты полез под взрыв? У меня всё было задумано!;Навіщо ти поліз під вибух? У мене все було задумано!;sem
+data.chapters.chapter2.outro.1.text;You're small. I'm big. What's there to think about?;Ты маленький. Я большой. О чём тут думать?;Ти маленький. Я великий. Про що тут думати?;nick
+data.chapters.chapter2.outro.2.text;I'm not small! But… thank you. Don't tell anyone I said it.;Я не маленький! Но… спасибо. Только никому не говори.;Я не маленький! Але… дякую. Тільки нікому не кажи.;sem
+data.chapters.chapter2.outro.3.text;I won't. Sit down. There's room by the fire.;Не скажу. Садись. У костра места хватит.;Не скажу. Сідай. Біля вогнища місця вистачить.;nick
 data.chapters.chapter3.intro.0.text;Stop! One more step and you will be wrapped up for supper. I know every branch here.;Стойте! Ещё шаг, и вас завернут на ужин. Я тут знаю каждую ветку.;Стійте! Ще крок, і вас загорнуть на вечерю. Я тут знаю кожну гілку.;squirrel
-data.chapters.chapter3.intro.1.text;Thank you, dear. Will you show us the way?;Спасибо, милая. Проведёшь нас?;Дякую, люба. Проведеш нас?;jessica
-data.chapters.chapter3.intro.2.text;I choose the way. Sam, not a step away from the party.;Дорогу выбираю я. Сем, от отряда ни шагу.;Дорогу обираю я. Семе, від загону ні кроку.;jeff
-data.chapters.chapter3.intro.3.text;Well, now I will certainly step away.;Ну вот, теперь точно отойду.;Ну от, тепер точно відійду.;sem
-data.chapters.chapter3.outro.0.text;I shouted at you because I was scared. The eldest is not supposed to be scared.;Я кричал на тебя, потому что испугался. Старшему ведь не положено бояться.;Я кричав на тебе, бо злякався. Старшому ж не годиться боятися.;jeff
-data.chapters.chapter3.outro.1.text;I was scared too. And you came for me.;Я тоже испугался. А ты за мной пришёл.;Я теж злякався. А ти по мене прийшов.;sem
+data.chapters.chapter3.intro.1.text;Thank you, dear. Show us the way, and nobody will harm you while I'm here.;Спасибо, милая. Веди, а тебя при мне никто не обидит.;Дякую, люба. Веди, а тебе при мені ніхто не скривдить.;jessica
+data.chapters.chapter3.intro.2.text;No time to go around, we break straight through! Sam, don't fall behind!;Обходить некогда, пробьёмся напрямик! Сем, не отставай!;Обходити ніколи, проб'ємося навпростець! Семе, не відставай!;jeff
+data.chapters.chapter3.intro.3.text;Now I'll fall behind on purpose.;Вот теперь нарочно отстану.;От тепер навмисне відстану.;sem
+data.chapters.chapter3.outro.0.text;I ran ahead and didn't see you were gone. I've never been so scared.;Я нёсся вперёд и не заметил, что тебя нет. Мне никогда не было так страшно.;Я мчав уперед і не помітив, що тебе немає. Мені ніколи не було так страшно.;jeff
+data.chapters.chapter3.outro.1.text;I was winning there! Almost. Good thing you came.;Я там побеждал! Почти. Хорошо, что ты пришёл.;Я там перемагав! Майже. Добре, що ти прийшов.;sem
 data.chapters.chapter3.outro.2.text;My forest breathes again! I stay here, this is my home.;Мой лес снова дышит! Дальше вы без меня, тут мой дом.;Мій ліс знову дихає! Далі ви без мене, тут мій дім.;squirrel
-data.chapters.chapter3.outro.3.text;Take care of it. And of yourself too.;Береги его. И себя тоже береги.;Бережи його. І себе теж бережи.;jessica
+data.chapters.chapter3.outro.3.text;Take care of yourself, dear. And you two: hold on to each other.;Береги себя, милая. А вы двое держитесь друг за друга.;Бережи себе, люба. А ви двоє тримайтеся одне одного.;jessica
 data.chapters.chapter4.intro.0.text;Old barrows lie beyond the forest. The fog smells of rain and cold iron.;За лесом лежат старые курганы. Туман пахнет дождём и холодным железом.;За лісом лежать старі кургани. Туман пахне дощем і холодним залізом.;narrator
 data.chapters.chapter4.intro.1.text;Do not be afraid of me. I have guarded this path so long that I forgot whom I wait for.;Не бойтесь меня. Я стерегу эту тропу так давно, что забыл, кого жду.;Не бійтеся мене. Я стережу цю стежку так давно, що забув, на кого чекаю.;ghostdog
-data.chapters.chapter4.intro.2.text;We are looking for a friend. Will you come with us?;Мы ищем друга. Пойдёшь с нами?;Ми шукаємо друга. Підеш із нами?;jeff
+data.chapters.chapter4.intro.2.text;Why stand still, then? Come with us, we're looking for a friend!;Так чего стоять? Пошли с нами, мы ищем друга!;То чого стояти? Ходімо з нами, ми шукаємо друга!;jeff
 data.chapters.chapter4.intro.3.text;I will. The fog obeys me.;Пойду. Туман меня слушается.;Піду. Туман мене слухається.;ghostdog
 data.chapters.chapter4.outro.0.text;The King sleeps. And now I remember: I was not forgotten. I was let go.;Король уснул. И я вспомнил: меня не забыли. Меня отпустили.;Король заснув. І я згадав: мене не забули. Мене відпустили.;ghostdog
-data.chapters.chapter4.outro.1.text;So you will not go further with us?;Значит, дальше ты с нами не пойдёшь?;Отже, далі ти з нами не підеш?;jessica
+data.chapters.chapter4.outro.1.text;You kept us safe all this way. Let me hug you, even if you are made of fog.;Ты берёг нас всю дорогу. Дай обниму, хоть ты и из тумана.;Ти беріг нас усю дорогу. Дай обійму, хоч ти й з туману.;jessica
 data.chapters.chapter4.outro.2.text;My path ends here, and that is good. Yours leads under the mountain.;Моя тропа кончается здесь, и это хорошо. А ваша ведёт под гору.;Моя стежка закінчується тут, і це добре. А ваша веде під гору.;ghostdog
-data.chapters.chapter4.outro.3.text;We will sit with you until dawn.;Мы посидим с тобой до рассвета.;Ми посидимо з тобою до світанку.;jeff
+data.chapters.chapter4.outro.3.text;The mountain can wait. We'll sit with you until dawn.;Гора подождёт. Мы посидим с тобой до рассвета.;Гора зачекає. Ми посидимо з тобою до світанку.;jeff
 data.chapters.chapter5.intro.0.text;Who goes there? Oh, living ones! Mind your heads, the ceilings here are for dachshunds.;Кто идёт? О, живые! Берегите головы, потолки тут под такс.;Хто йде? О, живі! Бережіть голови, стелі тут під такс.;dachshund
-data.chapters.chapter5.intro.1.text;We need to go down. The stone pulls there harder and harder.;Нам вниз. Камень тянет туда всё сильнее.;Нам униз. Камінь тягне туди дедалі дужче.;nick
-data.chapters.chapter5.intro.2.text;And it whispers. Do you really not hear it?;И шепчет. Вы правда не слышите?;І шепоче. Ви справді не чуєте?;sem
-data.chapters.chapter5.intro.3.text;I hear you. Stay close.;Я слышу тебя. Держись рядом.;Я чую тебе. Тримайся поруч.;nick
-data.chapters.chapter5.outro.0.text;You took your time. I almost decided to open the door myself.;Долго же вы. Я уж почти решил открыть дверь сам.;Довгенько ж ви. Я вже майже вирішив відчинити двері сам.;charles
-data.chapters.chapter5.outro.1.text;So that is what you are like. Everyone looked for you, and I thought I had taken your place.;Вот ты какой. Все искали тебя, а я думал, что занял твоё место.;Ось ти який. Усі шукали тебе, а я думав, що зайняв твоє місце.;sem
-data.chapters.chapter5.outro.2.text;Places are not taken, little one. They are kept warm. Thank you for keeping it.;Место не занимают, малыш. Его греют. Спасибо, что грел.;Місце не займають, малий. Його гріють. Дякую, що грів.;charles
+data.chapters.chapter5.intro.1.text;Too late. Found the ceiling. We need to go down.;Поздно. Потолок я уже нашёл. Нам вниз.;Пізно. Стелю я вже знайшов. Нам униз.;nick
+data.chapters.chapter5.intro.2.text;The stone keeps whispering that I'm worse than others. I argue, it won't stop.;Камень всё шепчет, что я хуже других. Я с ним спорю, а он не унимается.;Камінь усе шепоче, що я гірший за інших. Я з ним сперечаюся, а він не вгаває.;sem
+data.chapters.chapter5.intro.3.text;Silly stone. You're good. Come on.;Глупый камень. Ты хороший. Пошли.;Дурний камінь. Ти хороший. Ходімо.;nick
+data.chapters.chapter5.outro.0.text;At last! I've counted every brick here. Twice. The second time it came out different.;Наконец-то! Я пересчитал тут все кирпичи. Дважды. Второй раз вышло иначе.;Нарешті! Я перелічив тут усі цеглини. Двічі. Удруге вийшло інакше.;charles
+data.chapters.chapter5.outro.1.text;So that's you. Everyone talks about you. I was ready to dislike you.;Так это ты. Все только о тебе и говорят. Я готовился тебя невзлюбить.;То це ти. Усі тільки про тебе й говорять. Я готувався тебе незлюбити.;sem
+data.chapters.chapter5.outro.2.text;A worthy plan, little one. But I read that a warm place has room for two.;Достойный план, малыш. Но я читал, что на тёплом месте хватает места двоим.;Гідний план, малий. Але я читав, що на теплому місці досить місця двом.;charles
 data.chapters.chapter5.outro.3.text;And I will stay. These halls will not rebuild themselves.;А я остаюсь. Залы сами себя не отстроят.;А я лишаюся. Зали самі себе не відбудують.;dachshund
 data.chapters.chapter6.intro.0.text;For the first time they all walked together, and the forest shone silver.;Впервые они шли все вместе, и лес вокруг светился серебром.;Уперше вони йшли всі разом, і ліс навколо світився сріблом.;narrator
-data.chapters.chapter6.intro.1.text;Everyone is here. Let me look at you a little.;Все здесь. Дайте я на вас просто посмотрю.;Усі тут. Дайте я на вас просто подивлюся.;jessica
-data.chapters.chapter6.intro.2.text;Charles, show that trick again!;Чарльз, покажи тот фокус ещё раз!;Чарльзе, покажи той фокус ще раз!;sem
-data.chapters.chapter6.intro.3.text;It works better with two. Watch and join in.;Вдвоём он выходит лучше. Смотри и подхватывай.;Удвох він виходить краще. Дивись і підхоплюй.;charles
+data.chapters.chapter6.intro.1.text;All five here. Let anyone try to take even one of you from me!;Все пятеро здесь. Пусть кто-нибудь попробует отнять у меня хоть одного!;Усі п'ятеро тут. Нехай хтось спробує забрати в мене хоч одного!;jessica
+data.chapters.chapter6.intro.2.text;Charles, your star trick is wrong. I'd do it better. Show me again!;Чарльз, твой фокус со звездой неправильный. Я бы сделал лучше. Покажи ещё раз!;Чарльзе, твій фокус із зіркою неправильний. Я б зробив краще. Покажи ще раз!;sem
+data.chapters.chapter6.intro.3.text;A pupil who argues is already half a scholar. The other half is supper. Watch.;Ученик, который спорит, уже наполовину учёный. Вторая половина — обед. Смотри.;Учень, який сперечається, вже наполовину вчений. Друга половина — обід. Дивись.;charles
 data.chapters.chapter6.outro.0.text;You walk like one creature on twenty paws. The Thicket lets you through.;Вы идёте как один зверь на двадцати лапах. Чаща пропускает вас.;Ви йдете як один звір на двадцяти лапах. Хаща пропускає вас.;stag
-data.chapters.chapter6.outro.1.text;So now we go home?;Значит, теперь домой?;Отже, тепер додому?;jeff
-data.chapters.chapter6.outro.2.text;You, soon. I have a little further to go, beyond the wastes. Will you see me off?;Вам скоро домой. А мне чуть дальше, за пустоши. Проводите?;Вам скоро додому. А мені трохи далі, за пустки. Проведете?;charles
-data.chapters.chapter6.outro.3.text;Of course we will.;Конечно, проводим.;Звісно, проведемо.;jessica
+data.chapters.chapter6.outro.1.text;Hooray! Now home, at a run!;Ура! Теперь домой, бегом!;Ура! Тепер додому, бігом!;jeff
+data.chapters.chapter6.outro.2.text;You go home. I have a little further, beyond the wastes. The last page is always read to the end.;Вам домой. А мне чуть дальше, за пустоши. Последнюю страницу всегда дочитывают.;Вам додому. А мені трохи далі, за пустки. Останню сторінку завжди дочитують.;charles
+data.chapters.chapter6.outro.3.text;Then we all go. You won't walk that road alone.;Тогда идём все. Один ты по этой дороге не пойдёшь.;Тоді йдемо всі. Сам ти цією дорогою не підеш.;jessica
 data.chapters.chapter7.intro.0.text;The grass ended. The wind carries ash, and the sunset ahead does not fade.;Трава кончилась. Ветер носит пепел, а закат впереди не гаснет.;Трава скінчилася. Вітер носить попіл, а захід сонця попереду не гасне.;narrator
-data.chapters.chapter7.intro.1.text;You walk slower and slower. Lean on me.;Ты идёшь всё тише. Обопрись на меня.;Ти йдеш дедалі повільніше. Обіприся на мене.;nick
-data.chapters.chapter7.intro.2.text;I will. I never used to know how to ask.;Обопрусь. Раньше я не умел просить.;Обіпруся. Раніше я не вмів просити.;charles
-data.chapters.chapter7.intro.3.text;What if we turn back? It is warm at home.;А если повернуть назад? Дома тепло.;А якщо повернути назад? Удома тепло.;sem
-data.chapters.chapter7.outro.0.text;The road is clear. There is only light ahead.;Дорога свободна. Дальше только свет.;Дорога вільна. Далі лише світло.;jeff
-data.chapters.chapter7.outro.1.text;I always wanted to hold you all tighter. It seems it is time to learn another way.;Мне всегда хотелось держать вас крепче. Похоже, пора учиться иначе.;Мені завжди хотілося тримати вас міцніше. Схоже, час учитися інакше.;jessica
-data.chapters.chapter7.outro.2.text;The stone says it can make him stay.;Камень говорит, что может его удержать.;Камінь каже, що може його втримати.;sem
-data.chapters.chapter7.outro.3.text;It can. Only first ask me what I want.;Может. Только сначала спроси, чего хочу я.;Може. Тільки спершу спитай, чого хочу я.;charles
+data.chapters.chapter7.intro.1.text;You're slow today. Climb on, I'll carry you.;Ты сегодня медленный. Залезай, понесу.;Ти сьогодні повільний. Залазь, понесу.;nick
+data.chapters.chapter7.intro.2.text;A scholar riding a shepherd. Write that down, someone. Thank you, my friend.;Учёный верхом на овчарке. Запишите это кто-нибудь. Спасибо, друг.;Учений верхи на вівчарці. Запишіть це хтось. Дякую, друже.;charles
+data.chapters.chapter7.intro.3.text;I vote we turn back! I'm against this road. Against it, do you hear?;Я за то, чтобы повернуть! Я против этой дороги. Против, слышите?;Я за те, щоб повернути! Я проти цієї дороги. Проти, чуєте?;sem
+data.chapters.chapter7.outro.0.text;The road is clear! Only… for the first time I don't want to hurry.;Дорога свободна! Только… мне впервые не хочется спешить.;Дорога вільна! Тільки… мені вперше не хочеться поспішати.;jeff
+data.chapters.chapter7.outro.1.text;I would fight anyone for you all. But here there is no one to fight.;За вас я выйду против любого. А тут и драться не с кем.;За вас я вийду проти будь-кого. А тут і битися немає з ким.;jessica
+data.chapters.chapter7.outro.2.text;There is! The stone says it can make him stay. And I will!;Есть с кем! Камень говорит, что может его удержать. И я удержу!;Є з ким! Камінь каже, що може його втримати. І я втримаю!;sem
+data.chapters.chapter7.outro.3.text;It can. But a good scholar asks first. Ask me what I want.;Может. Но хороший учёный сначала спрашивает. Спроси, чего хочу я.;Може. Але добрий учений спершу питає. Спитай, чого хочу я.;charles
 data.chapters.chapter8.intro.0.text;The Sunset Edge. The Shadow speaks from inside the stone: “He will not come back by himself. Make him.”;Закатный Край. Из камня говорит Тень: «Он не вернётся сам. Заставь его».;Край Заходу. З каменя говорить Тінь: «Він не повернеться сам. Примусь його».;narrator
-data.chapters.chapter8.intro.1.text;I have heard this voice all the way. It sounds like my fear.;Я слышал этот голос всю дорогу. Он похож на мой страх.;Я чув цей голос усю дорогу. Він схожий на мій страх.;sem
-data.chapters.chapter8.intro.2.text;Then listen to me. We are all here.;Тогда слушай меня. Мы все рядом.;Тоді слухай мене. Ми всі поруч.;nick
-data.chapters.chapter8.intro.3.text;One last climb. After that it is easy.;Последний подъём. Дальше легко.;Останній підйом. Далі легко.;charles
-data.chapters.chapter8.outro.0.text;I am not holding you. I will just remember.;Я не держу тебя. Я просто буду помнить.;Я не тримаю тебе. Я просто пам'ятатиму.;sem
-data.chapters.chapter8.outro.1.text;That is enough, little one.;Этого хватит, малыш.;Цього досить, малий.;charles
+data.chapters.chapter8.intro.1.text;I argue with everyone. But this voice I almost believed.;Я спорю со всеми. А этому голосу чуть не поверил.;Я сперечаюся з усіма. А цьому голосу ледь не повірив.;sem
+data.chapters.chapter8.intro.2.text;Don't. It's bad. We're good.;Не верь. Он плохой. Мы хорошие.;Не вір. Він поганий. Ми хороші.;nick
+data.chapters.chapter8.intro.3.text;Brief and exact. I'd have needed three volumes. One last climb, friends.;Коротко и точно. Я бы исписал три тома. Последний подъём, друзья.;Коротко й точно. Я б списав три томи. Останній підйом, друзі.;charles
+data.chapters.chapter8.outro.0.text;I still disagree. But I'm letting go. And I'll remember, so there!;Я всё равно не согласен. Но отпускаю. И буду помнить, вот так!;Я все одно не згоден. Але відпускаю. І пам'ятатиму, отак!;sem
+data.chapters.chapter8.outro.1.text;My best pupil. Even goodbye you say with an argument.;Мой лучший ученик. Даже прощаешься со спором.;Мій найкращий учень. Навіть прощаєшся із суперечкою.;charles
 data.chapters.chapter8.outro.2.text;Charles takes the last step himself, touches Sam with his nose and leaves him a star spark.;Чарльз сам делает последний шаг, касается Сема носом и оставляет ему звёздную искру.;Чарльз сам робить останній крок, торкається Сема носом і лишає йому зоряну іскру.;narrator
-data.chapters.chapter8.outro.3.text;Let us go home. The light there never goes out.;Идём домой. Свет там никогда не гаснет.;Ходімо додому. Світло там ніколи не гасне.;jessica
+data.chapters.chapter8.outro.3.text;Come to me, all of you. Closer. Now let's go home.;Идите ко мне, все. Ближе. А теперь домой.;Ходіть до мене, всі. Ближче. А тепер додому.;jessica
 data.chapters.chapter8.outro.4.text;In the evening Sam curled up by the hearth. The spark purred softly beside him.;Вечером Сем свернулся клубком у очага. Искра тихо мурлыкала рядом.;Увечері Сем згорнувся клубочком біля вогнища. Іскра тихо муркотіла поруч.;narrator
 data.chapters.chapter8.outroDark.0.text;The stone flared, and the path closed. Charles stayed.;Камень вспыхнул, и тропа закрылась. Чарльз остался.;Камінь спалахнув, і стежка зачинилася. Чарльз лишився.;narrator
-data.chapters.chapter8.outroDark.1.text;You are here. Why is it no easier for me?;Ты здесь. Почему же мне не легче?;Ти тут. Чому ж мені не легше?;sem
-data.chapters.chapter8.outroDark.2.text;Because you are holding me, not hugging me.;Потому что ты держишь, а не обнимаешь.;Бо ти тримаєш, а не обіймаєш.;charles
-data.chapters.chapter8.outroDark.3.text;We can go back and choose differently.;Мы можем вернуться и решить иначе.;Ми можемо повернутися й вирішити інакше.;jeff
+data.chapters.chapter8.outroDark.1.text;I won. You're here. So why does it feel like I lost?;Я победил. Ты здесь. Почему же кажется, что проиграл?;Я переміг. Ти тут. Чому ж здається, що програв?;sem
+data.chapters.chapter8.outroDark.2.text;Because you hold me, little one, and don't hug me. Books don't teach that.;Потому что ты держишь, малыш, а не обнимаешь. В книгах этому не учат.;Бо ти тримаєш, малий, а не обіймаєш. У книжках цього не вчать.;charles
+data.chapters.chapter8.outroDark.3.text;Then we go back and do it right! I'll run first!;Значит, вернёмся и сделаем правильно! Я побегу первым!;Отже, вернемося і зробимо правильно! Я побіжу першим!;jeff

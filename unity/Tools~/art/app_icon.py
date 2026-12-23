@@ -17,7 +17,7 @@ def plate(inset):
     return m.resize((SIZE, SIZE), Image.LANCZOS)
 
 
-face = Image.open(ROOT / 'Assets/Resources/Art/Heroes/jeff.jpg').convert('RGB').crop(CROP).resize((SIZE, SIZE), Image.LANCZOS)
+face = Image.open(Path(__file__).parent / 'heroes/jeff.jpg').convert('RGB').crop(CROP).resize((SIZE, SIZE), Image.LANCZOS)
 face = ImageEnhance.Contrast(ImageEnhance.Color(face).enhance(1.15)).enhance(1.08)
 out = Image.new('RGB', (SIZE, SIZE), RIM[0][1])
 light = Image.linear_gradient('L').resize((SIZE, SIZE)).point(lambda v: 255 - v * 90 // 255)  # рама светлее сверху

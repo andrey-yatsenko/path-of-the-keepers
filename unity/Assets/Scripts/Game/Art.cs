@@ -33,9 +33,7 @@ namespace Keepers.Game
         public static Sprite Get(string path)
         {
             if (cache.TryGetValue(path, out var s) && s != null) return s;
-            // Герои — картины с фоном в Heroes, враги и спутники — в Portraits.
-            if (path.StartsWith("Portraits/")) s = Resources.Load<Sprite>("Art/Heroes/" + path.Substring(10));
-            else if (KitName.TryGetValue(path, out var kit)) s = Resources.Load<Sprite>("Art/Kit/" + kit);
+            if (KitName.TryGetValue(path, out var kit)) s = Resources.Load<Sprite>("Art/Kit/" + kit);
             if (s == null) s = Resources.Load<Sprite>("Art/" + path);
             if (s != null) cache[path] = s;
             return s;

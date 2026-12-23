@@ -245,6 +245,7 @@ namespace Keepers.Core
         /// <summary>Перемешивание без готовых троек, пока не найдётся ход. Помехи и спецруны на месте.</summary>
         public bool Shuffle()
         {
+            shuffles++;
             for (int i = 0; i < ShuffleTries; i++)
             {
                 EachTile((t, x, y) =>

@@ -47,5 +47,11 @@ namespace Keepers.Tests
         {
             foreach (var s in new[] { "{", "{\"gems\":}", "[1,2", "{\"gems\":\"много\"}", "привет", "{\"skills\":5}" }) Assert.Throws<JsonException>(() => Json.Parse<Meta>(s), s);
         }
+
+        [Test]
+        public void BrokenSaveIsNoticed()
+        {
+            Assert.IsTrue(Meta.Broken("{\"embers\":12,")); Assert.IsFalse(Meta.Broken("")); Assert.IsFalse(Meta.Broken(null)); Assert.IsFalse(Meta.Broken(Meta.New().Save()));
+        }
     }
 }

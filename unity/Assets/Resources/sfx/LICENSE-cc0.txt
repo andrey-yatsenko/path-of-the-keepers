@@ -6,5 +6,9 @@ caw: "crow 1" by pepv (freesound.org/s/188287)
 bellow: "Two bulls singing in the desert of Arizona" by felix.blume (freesound.org/s/202111)
 flutter: "Foley Small Fly.WAV" by jamesrodavidson (freesound.org/s/195517)
 creak: "kast_extreem_kraken.mp3" by stijnjobse (freesound.org/s/103401)
+voice_jeff, voice_jeff_hurt: "Miniature Dachshund Bark - Indoors.wav" by Ligidium (freesound.org/s/192236)
+voice_jessica: "one bark of a poodle dog" by fabiopx (freesound.org/s/170015)
+voice_sem, voice_sem_hurt: "MAD CAT !.wav" by temawas (freesound.org/s/133047)
+voice_charles, voice_charles_hurt: "Cat wants something" by Jeanine2012 (freesound.org/s/149940)
 
 From "Impact Sounds" by Kenney (www.kenney.nl): stonegroan, rockchip, bones

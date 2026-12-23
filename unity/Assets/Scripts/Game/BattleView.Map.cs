@@ -106,7 +106,7 @@ namespace Keepers.Game
             SkillBadge(Big("Skills", Loc.T("ui.skills"), "Icons/paw", 0.05f, 0.18f, 0.495f, 0.255f, false, () => Skills(TitleScreen)));
             Big("Shop", Loc.T("ui.shop"), "Icons/shop", 0.505f, 0.18f, 0.95f, 0.255f, false, () => Shop());
             if (has) Big("New", Loc.T("ui.title.new"), null, 0.3f, 0.095f, 0.7f, 0.16f, false, () => Window(Loc.T("ui.new.title"), Loc.T("ui.new.text"),
-                new List<Item> { new Item { title = Loc.T("ui.new.yes"), color = new Color(0.5f, 0.2f, 0.15f), fn = () => { meta = Meta.New(); b = null; mapAt = null; SaveMeta(); TitleScreen(); } } }, Loc.T("ui.cancel"), CloseModal, tapOut: true));
+                new List<Item> { new Item { title = Loc.T("ui.new.yes"), color = new Color(0.5f, 0.2f, 0.15f), fn = () => { if (meta.AnyProgress) Backup(meta.Save()); meta = Meta.New(); b = null; mapAt = null; SaveMeta(); TitleScreen(); } } }, Loc.T("ui.cancel"), CloseModal, tapOut: true));
         }
 
         /* ---------- Карта пути ---------- */

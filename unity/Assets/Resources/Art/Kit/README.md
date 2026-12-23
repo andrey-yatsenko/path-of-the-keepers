@@ -9,8 +9,7 @@ Source sheets: project files art/kit-v1, art/kit-v2. Cut by transparency; low re
 - Icons/: boosters torch, banner, elixir, hammer, wind_staff, breath, moves5. Gold and colour interface icons live in ../Icons/
 - Skills/: <hero>_<1..3> and <hero>_<n>_own (bought, glowing); heroes jeff, nick, sem, jessica, charles. nick_2/3 have no _own version: use the plain one with a glow. locked_green, locked_grey for locked.
 - Badges/badge_NNN: boons, shelter upgrades, achievements, reward badges (std / locked / own triplets). See project file art/kit-v2/badges-index.png (numbers = file numbers).
-- ../Heroes/: jeff, nick, sem, jessica, charles (square paintings with background, crop into a circle)
-- ../Portraits/: foes and companions, 360x360; `_rage` = enraged, `_hurt` = just hit. One character looks in one direction in all three
+- ../Portraits/: heroes, foes and companions, 360x360, nose exactly in the middle of the circle (Tools~/art/center_faces.py; hero paintings are in Tools~/art/heroes); `_rage` = enraged, `_hurt` = just hit. One character looks in one direction in all three
 - ../Bg/: title_village, map_chapterN (trail points are in game-data.json, chapters[].trail), chapterN_art
 - ../Trophies/: boss trophies by id
 - Sheets from Nano Banana are cut by unity/Tools~/art/cut_sheets.py

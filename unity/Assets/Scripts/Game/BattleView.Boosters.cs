@@ -149,16 +149,11 @@ namespace Keepers.Game
         /* ----- Посох: раскручивает ветер над доской ----- */
         IEnumerator SpinStaff()
         {
-            float size = board.CellSize * 3.2f; var from = ButtonPos("staff"); var at = BoardCenter; float puff = 0;
-            var staff = vfx.Prop("Fx/prop_staff", from, size, new Vector2(0.5f, 0.5f)); sfx.Play("gust"); Haptics.Medium();
+            float size = board.CellSize * 3.2f; var from = ButtonPos("staff"); var at = BoardCenter;
+            var staff = vfx.Prop("Fx/prop_staff", from, size, new Vector2(0.5f, 0.5f)); sfx.Play("whoosh"); Haptics.Light();
             yield return Over(0.26f, t => { staff.anchoredPosition = Vector2.Lerp(from, at, Ease.Out(t)); staff.localScale = Vector3.one * Mathf.Lerp(0.35f, 1, Ease.Out(t)); });
-            yield return Over(0.6f, t =>
-            {
-                staff.localRotation = Quaternion.Euler(0, 0, -900 * t * t); board.Whirl(t);
-                if ((puff += Time.deltaTime) > 0.022f) { puff = 0; vfx.Gust(at, board.CellSize * Random.Range(1f, 3.8f)); }
-                vfx.SetAlpha(staff, Mathf.Min(1, (1 - t) * 4));
-            });
-            Destroy(staff.gameObject); board.Whirl(0); Haptics.Medium(); vfx.Shock(at, new Color(0.8f, 0.95f, 1), 900);
+            yield return Reshuffle(t => { staff.localRotation = Quaternion.Euler(0, 0, -900 * t * t); vfx.SetAlpha(staff, Mathf.Min(1, (1 - t) * 4)); });
+            Destroy(staff.gameObject);
         }
 
         /// <summary>Покадровое движение внутри хода.</summary>

@@ -20,7 +20,7 @@ namespace Keepers.Game
         Battle b; Run run; Sfx sfx; Vfx vfx; BoardView board;
         bool busy, hinted;
         Cell? selected;
-        bool half, low; double shownHp; int shownParty, shownLeft; float idle, glint; int flying, broken, propped, wounds, hintTurn = -99;
+        bool half, low; double shownHp; int shownParty, shownLeft; float idle, glint; int flying, broken, propped, shuffles, wounds, hintTurn = -99;
 
         Coroutine turn;
 
@@ -43,7 +43,7 @@ namespace Keepers.Game
             foe.Show(L);
             shownHp = b.foeHp; shownParty = b.party; shownLeft = GoalCount();
             partyBar.Reset(); boostRow.RelicBar.Reset();
-            board.Clear(); board.Shape(b); ShowMark(); broken = b.broken; propped = b.propped; wounds = b.WoundedN();
+            board.Clear(); board.Shape(b); ShowMark(); broken = b.broken; propped = b.propped; shuffles = b.shuffles; wounds = b.WoundedN();
             var s = b.TakeSnapshot();
             // Вступление: руны ссыпаются на доску.
             if (mode == BoardView.Move.Fall) for (int y = 0; y < b.H; y++) for (int x = 0; x < b.W; x++) if (s.board[y, x] != null) s.spawn[s.board[y, x].id] = y - b.H - 1;
@@ -128,7 +128,7 @@ namespace Keepers.Game
             string act = b.HeroAct(i);
             Clean(); var r = b.UseHero(i); if (r == null) { sfx.Play("click"); HeroInfo(i); return; }
             Deselect();
-            sfx.Play("hero"); if (i == 2) sfx.Play("magic");
+            sfx.Play("hero"); Voice(i); if (i == Hero.Sem) sfx.Play("magic");
             var h = heroes[i]; var at = vfx.At(h.face); h.hint = false;
             vfx.Shock(at, Elem.Bright(i), 330); vfx.Burst(at, i, 14);
             vfx.Tween(h.card, 0.4f, t => h.card.localScale = Vector3.one * (1 + 0.14f * Mathf.Sin(t * Mathf.PI)));
@@ -194,6 +194,7 @@ namespace Keepers.Game
             if (b.burn > 0) yield return PartyHurt(b.burn, new Color(1, 0.6f, 0.25f), "rockhit"); // жара и обвалы
             if (b.strike != null) yield return FoeStrike(b.strike);
 
+            if (b.shuffles > shuffles) { Say(Loc.T("msg.shuffle")); yield return Reshuffle(); }
             yield return new WaitForSeconds(board.Show(b.TakeSnapshot(), BoardView.Move.Fall));
             if (shownParty < b.party) { vfx.Number(vfx.At(partyBar.root), "+" + (b.party - shownParty), new Color(0.55f, 1, 0.6f), 54); vfx.Burst(vfx.At(partyBar.root), 3, 10); }
             shownHp = b.foeHp; shownParty = b.party;
@@ -279,7 +280,7 @@ namespace Keepers.Game
             int n = b.WoundedN(), was = wounds; wounds = n;
             if (n < was) sfx.Play("ready");
             if (n <= was) return false;
-            int i = b.WoundOrder[n - 1]; Bark(i, Loc.T("ui.wound.bark")); Say(Loc.T("ui.wound.say", b.NameOf(i), b.WoundHeal(i)));
+            int i = b.WoundOrder[n - 1]; WoundBark(i); Say(Loc.T("ui.wound.say", b.NameOf(i), b.WoundHeal(i)));
             if (!meta.seen.Contains("wound")) { meta.seen.Add("wound"); SaveMeta(); Toast(Loc.T("ui.wound.rule")); }
             return true;
         }

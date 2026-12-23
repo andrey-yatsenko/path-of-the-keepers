@@ -10,17 +10,17 @@ namespace Keepers.Game
     /// Доска: у каждой руны (Tile.id) свой живой вид, поэтому обмен, падение и взрыв анимируются.
     /// Всё размечено в долях доски (якоря), так что размер экрана не важен.
     /// </summary>
-    public sealed class BoardView : MonoBehaviour
+    public sealed partial class BoardView : MonoBehaviour
     {
-        public enum Move { Fall, Swap, Instant }
+        public enum Move { Fall, Swap, Instant, Scatter }
 
         sealed class TileView
         {
             public RectTransform rt, body; public Image gem, sp, ice, root, mine, ghost, ash; public Text num;
             public int id, cx, cy; public string key, kind;
-            public float x, y, fx, fy, t, dur; public bool moving, fall, rock;
+            public float x, y, fx, fy, t, dur; public bool moving, fall, rock, loose;
             public float land = 1, born = 1, pop = -1, bump = 1, delay, fuse;
-            public Vector3 size = Vector3.one; public Vector2 shift; // что сейчас стоит у body
+            public Vector3 size = Vector3.one; public Vector2 shift; public float tilt; // что сейчас стоит у body
         }
 
         /// <summary>Камень, который вываливается за нижний край поля.</summary>
@@ -36,7 +36,7 @@ namespace Keepers.Game
         RectTransform rect, tilesRt;
         Image[,] cell, shade, web, veil; RectTransform holes; float[,] shadeA, webA, veilA;
         string junk = Kind.Bone; // чем выглядят обломки на этом уровне
-        Image cursor, markFrame, aimFrame, gash; float whirl; List<Cell> marked = new List<Cell>(); float gashT = 1, ripT = 1;
+        Image cursor, markFrame, aimFrame, gash; List<Cell> marked = new List<Cell>(); float gashT = 1, ripT = 1;
         readonly Dictionary<int, TileView> tiles = new Dictionary<int, TileView>();
         readonly List<int> dead = new List<int>(); readonly List<Boulder> boulders = new List<Boulder>();
         Cell? selected; Cell? hintA, hintB; float hintT;
@@ -198,9 +198,9 @@ namespace Keepers.Game
                     bool isNew = !tiles.TryGetValue(t.id, out var v);
                     if (isNew)
                     {
-                        v = Create(t.id); tiles[t.id] = v; v.x = x;
+                        v = Create(t.id); tiles[t.id] = v; v.x = x; v.loose = mode == Move.Scatter;
                         if (s.spawn.TryGetValue(t.id, out var from)) v.y = Mathf.Min(from, y);
-                        else { v.y = s.made.TryGetValue(t.id, out var at) ? Mathf.Min(at, y) : y; if (mode != Move.Instant) { v.born = 0; if (t.sp != null) onMade?.Invoke(x, (int)v.y, t.c); } }
+                        else { v.y = s.made.TryGetValue(t.id, out var at) ? Mathf.Min(at, y) : y; if (mode != Move.Instant && !v.loose) { v.born = 0; if (t.sp != null) onMade?.Invoke(x, (int)v.y, t.c); } }
                     }
                     string key = $"{t.c}:{t.sp}:{t.ice}:{t.rock}:{t.pot}:{t.heart}:{t.bone}:{t.mine}:{t.root}:{t.ghost}:{t.fade}";
                     if (v.key != key)
@@ -282,9 +282,6 @@ namespace Keepers.Game
             var r = aimFrame.rectTransform; r.anchorMin = new Vector2((float)x0 / W, 1 - (float)y1 / H); r.anchorMax = new Vector2((float)x1 / W, 1 - (float)y0 / H); r.offsetMin = Vector2.one * -4; r.offsetMax = Vector2.one * 4;
         }
 
-        /// <summary>Ветер кружит руны вокруг середины доски: 0 — стоят, 1 — самый сильный порыв.</summary>
-        public void Whirl(float power) => whirl = power;
-
         /// <summary>Подсказка хода: две руны покачиваются друг к другу.</summary>
         public void Hint(Cell? a, Cell? b) { hintA = a; hintB = b; hintT = 0; }
 
@@ -315,11 +312,12 @@ namespace Keepers.Game
             else Art.Gem(v.gem, t.c);
             Layer(v.sp, t.sp == "row" || t.sp == "col" || t.sp == "bomb" || t.sp == "falcon", "Specials/" + t.sp, Ui.Spark, new Color(1, 0.92f, 0.6f));
             // Стрела и Печать — золото поверх руны: руну чуть гасим, стрелу делаем крупнее, чтобы спецруну было видно сразу.
-            bool arrow = t.sp == "row" || t.sp == "col", falcon = t.sp == "falcon"; float big = arrow || falcon ? -0.14f : -0.03f, up = falcon ? 0.05f : 0; v.sp.rectTransform.Place(big, big + up, 1 - big, 1 - big + up);
-            // Кольцо Сокола — рама: руна целиком видна в его отверстии, поэтому она меньше и чуть ниже.
-            float inset = falcon ? 0.1f : 0, down = falcon ? 0.04f : 0; v.gem.rectTransform.Place(inset, inset - down, 1 - inset, 1 - inset - down);
+            bool arrow = t.sp == "row" || t.sp == "col", falcon = t.sp == "falcon"; float big = arrow || falcon ? -0.14f : -0.03f;
+            // Кольцо Сокола — рама: отверстие в картинке ниже её середины из-за головы, поэтому поднимаем её и отверстие встаёт ровно на руну.
+            float up = falcon ? 0.05f : 0, inset = falcon ? 0.05f : 0;
+            v.sp.rectTransform.Place(big, big + up, 1 - big, 1 - big + up); v.gem.rectTransform.Place(inset, inset, 1 - inset, 1 - inset);
             if (obj == null && (arrow || t.sp == "bomb")) v.gem.color = new Color(0.68f, 0.68f, 0.68f);
-            Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); // прозрачность нарисована в самих картинках: целый лёд с инеем, треснутый с дырами
+            Layer(v.ice, t.ice > 0, t.ice > 1 ? "Obj/ice2" : "Obj/ice1", Ui.Rounded, new Color(0.75f, 0.9f, 1, 0.45f)); // прозрачность нарисована в самих картинках (Tools~/art/clear_ice.py): над руной лёд почти чистый
             Layer(v.root, t.root > 0, "Obj/root", Ui.Shock, new Color(0.4f, 0.25f, 0.1f));
             Layer(v.mine, t.mine > 0, "Obj/mine", Ui.Circle, new Color(0.1f, 0.1f, 0.1f));
             Layer(v.ash, t.fade > 0, "Obj/ash", Ui.Rounded, new Color(0.3f, 0.26f, 0.24f, 0.7f));
@@ -364,12 +362,10 @@ namespace Keepers.Game
                 }
                 if (v.ghost.enabled) v.ghost.rectTransform.anchoredPosition = new Vector2(0, 0.05f * CellSize * Mathf.Sin(now * 2.6f + v.id));
                 if (v.sp.enabled) v.sp.rectTransform.localScale = Vector3.one * (1 + 0.04f * Mathf.Sin(now * 3.5f + v.id));
-                if (whirl > 0)
-                {
-                    var arm = new Vector2(v.x - (W - 1) / 2f, (H - 1) / 2f - v.y); off += (Vector2)(Quaternion.Euler(0, 0, -260 * whirl * whirl) * arm) * (1 - 0.35f * whirl) - arm; s *= 1 - 0.3f * whirl;
-                }
+                float tilt = 0; if (v.loose) Spin(v, ref off, ref s, ref tilt);
                 if (s != v.size) v.body.localScale = v.size = s;
                 if (off != v.shift) { v.shift = off; v.body.anchoredPosition = off * CellSize; }
+                if (tilt != v.tilt) { v.tilt = tilt; v.body.localRotation = Quaternion.Euler(0, 0, tilt); }
             }
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
