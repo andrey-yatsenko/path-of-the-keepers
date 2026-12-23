@@ -294,8 +294,13 @@ namespace Keepers.Game
             float wait = 0.2f;
             if (st.pop.Count > 0) PopSound(st);
             SpecialSound(st);
-            foreach (var f in st.fx) wait = Mathf.Max(wait, FxOf(f));
-            if (st.combo != null) Unleash(st);
+            if (st.combo != null)
+            {
+                // Чужие спецруны срабатывают, когда до них дошла волна, а не разом с главным взрывом.
+                Unleash(st); wait = 0.36f;
+                foreach (var f in st.fx) vfx.After(ComboDelay(st.combo, f.x, f.y), () => FxOf(f));
+            }
+            else foreach (var f in st.fx) wait = Mathf.Max(wait, FxOf(f));
 
             foreach (var kind in st.cracked.Select(c => c.kind).Distinct())
             {
