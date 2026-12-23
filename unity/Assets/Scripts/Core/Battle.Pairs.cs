@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Keepers.Core
@@ -38,23 +39,64 @@ namespace Keepers.Core
             HitFoe(CounterDmg()); result.hits.Add(CounterDmg());
         }
 
-        /// <summary>Умение попутчика: обмен любых рун, свет в тумане или кирка.</summary>
+        /// <summary>Умение попутчика: прыжок Белки, свет в тумане или кирка.</summary>
         void AskGuest(ActionResult result)
         {
             var who = Guest(Hero.Charles);
             switch (who.act)
             {
-                case "swap": free = true; break;
+                case "swap": Leap(result); break;
                 case "reveal":
                     CellsWhere((t, c) => Veiled(c)).ForEach(Unveil);
-                    var dark = CellsWhere((t, c) => Dark(c)).Take(who.n).ToList();
-                    foreach (var c in dark) shadow[c.y, c.x] = false;
-                    timer++;
-                    result.steps.Add(new Step { burned = dark, snap = TakeSnapshot() });
+                    timer += who.n;
+                    result.steps.Add(new Step { snap = TakeSnapshot() });
                     break;
-                case "dig": HitTargets(JeffTargets(who.n), result); break;
+                case "dig":
+                    if (cave != null) PropCave(result.msgs);
+                    HitTargets(DigTargets(who.n), result, Rune.Stone);
+                    break;
             }
-            result.msgs.Add(Loc.T("msg.guest." + who.act, who.name));
+            result.msgs.Add(Loc.T("msg.guest." + who.act, who.name, who.n));
         }
+
+        /* ----- Прыжок Белки: сама меняет местами две любые руны, и совпадение сразу срабатывает. Ход не тратится ----- */
+        const int LeapSpecial = 100, LeapGoal = 5, LeapWeak = 3;
+
+        void Leap(ActionResult result)
+        {
+            if (!(BestLeap() is (Cell a, Cell b))) { PlaceSpecial(Sp.Row); result.steps.Add(new Step { convert = true, snap = TakeSnapshot() }); return; }
+            SwapRaw(a.x, a.y, b.x, b.y);
+            result.steps.Add(new Step { leap = new List<Cell> { a, b }, snap = TakeSnapshot() });
+            result.steps.AddRange(Resolve(null, result.msgs, new List<Cell> { a, b }));
+        }
+
+        /// <summary>Самый выгодный обмен двух любых рун. null — ни один не даёт совпадения.</summary>
+        (Cell, Cell)? BestLeap()
+        {
+            var runes = CellsWhere((t, c) => t.c >= 0 && t.sp == null && CanMove(c.x, c.y));
+            (Cell, Cell)? best = null; int bestScore = 0;
+            for (int i = 0; i < runes.Count; i++)
+                for (int j = i + 1; j < runes.Count; j++)
+                {
+                    var (a, b) = (runes[i], runes[j]);
+                    if (At(a).c == At(b).c) continue;
+                    SwapRaw(a.x, a.y, b.x, b.y);
+                    int score = MakesMatch(a.x, a.y) || MakesMatch(b.x, b.y) ? LeapScore(new List<Cell> { a, b }) : 0;
+                    SwapRaw(a.x, a.y, b.x, b.y);
+                    if (score > bestScore) { bestScore = score; best = (a, b); }
+                }
+            return best;
+        }
+
+        /// <summary>Сначала самая сильная спецруна, потом цель уровня и слабость врага.</summary>
+        int LeapScore(List<Cell> swipe)
+        {
+            var runs = FindRuns();
+            int special = PlanSpecials(runs, swipe).Select(s => SpecialRank(s.sp)).DefaultIfEmpty().Max();
+            return special * LeapSpecial
+                + runs.SelectMany(r => r.cells).Distinct().Sum(c => 1 + (ServesGoal(At(c), c) ? LeapGoal : 0) + (At(c).c == L.weak ? LeapWeak : 0));
+        }
+
+        static int SpecialRank(string sp) => sp == Sp.Star ? 4 : sp == Sp.Bomb ? 3 : sp == Sp.Falcon ? 2 : 1;
     }
 }

@@ -137,6 +137,33 @@ namespace Keepers.Tests
         }
 
         [Test]
+        public void WebHoldsItsRune()
+        {
+            var b = Fight("chapter3", 0); var held = Cells(b).Where(c => b.Caught(c.x, c.y)).ToDictionary(c => c, c => b.board[c.y, c.x].id);
+            Assert.IsNotEmpty(held);
+            foreach (var c in held.Keys) foreach (var d in Battle.Dirs) if (b.Inside(c.Step(d).x, c.Step(d).y)) Assert.IsNotNull(b.CanSwap(c, c.Step(d)));
+            while (Step(b))
+                foreach (var (c, id) in held.Select(h => (h.Key, h.Value)))
+                    if (b.Caught(c.x, c.y) && b.shuffles == 0) Assert.AreEqual(id, b.board[c.y, c.x].id, "руна в паутине не падает");
+        }
+
+        [Test]
+        public void EachObstacleHasItsOwnHero()
+        {
+            int Fog(Battle b) => Cells(b).Count(b.Veiled);
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var b = Fight("chapter4", 0, seed); int fog = Fog(b); Assert.Greater(fog, 0);
+                b.charge[Hero.Jeff] = b.Need(Hero.Jeff); var first = b.UseHero(Hero.Jeff).steps[0];
+                Assert.IsFalse(first.cracked.Any(c => c.kind == Kind.Veil), "Джеф не стреляет в туман");
+                b = Fight("chapter4", 0, seed); b.charge[Hero.Charles] = b.Need(Hero.Charles); b.UseHero(Hero.Charles);
+                Assert.AreEqual(0, Fog(b), "Старый Пёс снимает весь туман");
+                b = Fight("chapter1", 6, seed); int shade = b.ShadowCount(); Assert.Greater(shade, 0);
+                b.charge[Hero.Jeff] = b.Need(Hero.Jeff); Assert.IsEmpty(b.UseHero(Hero.Jeff).steps[0].burned, "Тень выжигает только Джессика");
+            }
+        }
+
+        [Test]
         public void OneTrophyIsWorn()
         {
             Assert.IsNull(m.Worn); m.PassUntil("chapter6", 0); Assert.AreEqual("fang", m.Worn.id);

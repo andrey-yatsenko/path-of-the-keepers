@@ -22,14 +22,14 @@ namespace Keepers.Core
             if (!Inside(a) || !Inside(b)) return "outside";
             if (Veiled(a) || Veiled(b)) return "veil";
             if (Dark(a) || Dark(b)) return "shadow";
+            if (Caught(a.x, a.y) || Caught(b.x, b.y)) return "web";
             if (Frozen(a.x, a.y) || Frozen(b.x, b.y)) return "ice";
             if (At(a).root > 0 || At(b).root > 0) return "root";
             if (Fixed(a.x, a.y) || Fixed(b.x, b.y)) return "fixed";
-            int distance = a.Distance(b);
-            return distance == 1 || free && distance > 0 && !MovesRock(a, b) ? null : "far"; // свободный обмен не переносит камень через доску
+            return a.Distance(b) == 1 ? null : "far";
         }
 
-        /// <summary>Камень двигают, как руну, но всегда только на соседнюю клетку и только ради совпадения, иначе его просто довели бы до края.</summary>
+        /// <summary>Камень двигают, как руну, но спецруны он не включает.</summary>
         bool MovesRock(Cell a, Cell b) => Rock(a) || Rock(b);
 
         public ActionResult Swap(Cell a, Cell b)
@@ -42,13 +42,13 @@ namespace Keepers.Core
             var runs = FindRuns(); var msgs = new List<string>();
             var swipe = new List<Cell> { a, b };
             var struck = SpecialSwap(a, b, msgs);
-            if (struck == null && runs.Count == 0 && (!free || MovesRock(a, b)))
+            if (struck == null && runs.Count == 0)
             {
                 SwapRaw(a.x, a.y, b.x, b.y);
                 return new ActionResult { ok = false, reason = "nomatch", swapped = swapped, back = TakeSnapshot() };
             }
 
-            free = false; fresh = false; burnedThisTurn = false; watered = false;
+            fresh = false; burnedThisTurn = false; watered = false;
             moves--; turns++; lastHero = null;
             var result = new ActionResult { msgs = msgs };
             result.steps.Add(new Step { snap = swapped });
@@ -73,7 +73,7 @@ namespace Keepers.Core
             bool star = moved.sp == Sp.Star || other.sp == Sp.Star, pair = moved.sp != null && other.sp != null;
             if (pair && !star && moved.sp == Sp.Falcon) return FalconPair(b, a, msgs);
             if (pair && !star && other.sp == Sp.Falcon) return FalconPair(a, b, msgs);
-            if (pair && a.Distance(b) == 1) return SpecialPair(moved, other, b, msgs);
+            if (pair) return SpecialPair(moved, other, a, b, msgs);
             return star ? StarSwap(moved.sp == Sp.Star ? b : a, moved.sp == Sp.Star ? other : moved) : null;
         }
 
@@ -88,6 +88,7 @@ namespace Keepers.Core
             Tally(Sp.Falcon);
 
             string carried = At(other).sp;
+            combo = new Combo { kind = Combo.Flight, from = other, at = falcon, c = At(falcon).c, c2 = At(other).c, dx = dir.x, dy = dir.y };
             if (carried == Sp.Row || carried == Sp.Col)
             {
                 At(other).sp = Sp.Used;
@@ -101,12 +102,17 @@ namespace Keepers.Core
         }
 
         /// <summary>Две спецруны рядом усиливают друг друга.</summary>
-        List<Cell> SpecialPair(Tile first, Tile second, Cell at, List<string> msgs)
+        List<Cell> SpecialPair(Tile first, Tile second, Cell from, Cell at, List<string> msgs)
         {
             bool Has(string sp) => first.sp == sp || second.sp == sp;
             bool bothStars = first.sp == Sp.Star && second.sp == Sp.Star, bothSeals = first.sp == Sp.Bomb && second.sp == Sp.Bomb;
             bool star = Has(Sp.Star), seal = Has(Sp.Bomb);
             var plain = first.sp == Sp.Star ? second : first; string copied = plain.sp;
+            combo = new Combo
+            {
+                kind = bothStars ? Combo.Nova : star ? Combo.Swarm : bothSeals ? Combo.Quake : seal ? Combo.Wide : Combo.Cross,
+                from = from, at = at, c = first.c, c2 = second.c,
+            };
             first.sp = second.sp = Sp.Used;
 
             IEnumerable<Cell> cells;

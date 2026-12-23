@@ -265,6 +265,16 @@ namespace Keepers.Game
 
         /// <param name="delay">Руны лопаются волной от середины, а не все разом.</param>
         public void Pop(int id, float delay = 0) { if (!tiles.TryGetValue(id, out var v)) return; if (delay > 0) v.fuse = delay; else v.pop = 0; }
+        /// <summary>Руна въезжает в соседнюю и сливается с ней.</summary>
+        public void Merge(Cell from, Cell into, float dur)
+        {
+            foreach (var v in tiles.Values)
+            {
+                if (v.cx != from.x || v.cy != from.y) continue;
+                v.fx = v.x; v.fy = v.y; v.cx = into.x; v.cy = into.y; v.t = v.delay = 0; v.dur = dur; v.fall = false; v.moving = true;
+                v.rt.SetAsLastSibling(); return;
+            }
+        }
         public void Bump(int x, int y) { foreach (var v in tiles.Values) if (v.cx == x && v.cy == y) v.bump = 0; }
 
         public void Select(Cell? c)

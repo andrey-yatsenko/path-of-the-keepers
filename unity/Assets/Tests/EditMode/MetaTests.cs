@@ -132,7 +132,7 @@ namespace Keepers.Tests
             int moved = 0, stayed = 0;
             for (int seed = 1; seed <= 20; seed++)
             {
-                var b = new Battle(m.StartLevel("chapter2", 0), null, new Rng(seed)); b.free = seed % 2 == 0; // свободный обмен камню не помогает
+                var b = new Battle(m.StartLevel("chapter2", 0), null, new Rng(seed));
                 var rocks = Enumerable.Range(0, b.W * b.H).Select(i => new Cell(i % b.W, i / b.W)).Where(b.Rock).ToList();
                 foreach (var at in rocks)
                     foreach (var to in Battle.Dirs.Select(d => at.Step(d)).Where(c => b.CanSwap(at, c) == null).ToList())
@@ -142,7 +142,7 @@ namespace Keepers.Tests
                         Assert.AreEqual(match, r.ok); if (!r.ok) { Assert.AreEqual("nomatch", r.reason); Assert.IsTrue(b.Rock(at)); }
                         if (match) moved++; else stayed++;
                     }
-                Assert.AreEqual("far", new Battle(m.StartLevel("chapter2", 0), null, new Rng(seed)) { free = true }.CanSwap(rocks[0], new Cell(rocks[0].x, rocks[0].y - 2)));
+                Assert.AreEqual("far", new Battle(m.StartLevel("chapter2", 0), null, new Rng(seed)).CanSwap(rocks[0], new Cell(rocks[0].x, rocks[0].y - 2)));
             }
             Assert.Greater(moved, 0); Assert.Greater(stayed, 0);
         }
@@ -267,7 +267,9 @@ namespace Keepers.Tests
         {
             m.PassUntil("chapter3", 0); var b = m.NewBattle(m.StartLevel("chapter3", 0), new Rng(1));
             Assert.AreEqual("squirrel", b.Guest(Hero.Charles)?.id); Assert.IsTrue(b.InParty(Hero.Charles));
-            b.charge[Hero.Charles] = b.Need(Hero.Charles); int timer = b.timer; Assert.IsNotNull(b.UseHero(Hero.Charles)); Assert.IsTrue(b.free); Assert.AreEqual(timer, b.timer);
+            b.charge[Hero.Charles] = b.Need(Hero.Charles); int moves = b.moves;
+            var leap = b.UseHero(Hero.Charles); Assert.AreEqual(2, leap.steps[0].leap.Count); Assert.IsTrue(leap.steps.Any(s => s.pop.Count > 0), "Белка сама собирает совпадение");
+            Assert.AreEqual(moves, b.moves, "прыжок не тратит ход");
             Assert.IsFalse(m.NewBattle(m.StartLevel("chapter2", 2), new Rng(1)).InParty(Hero.Charles));
         }
 
