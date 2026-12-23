@@ -99,7 +99,7 @@ namespace Keepers.Game
                 Window(Db.D.Track(t)[i].name, Loc.T("ui.gate", Meta.Info(t).bossStars, Meta.Count(t) - 1, meta.Stars(t, true)), null, Loc.T("ui.ok"), CloseModal, tapOut: true); return;
             }
             Abandon();
-            WithLife(() => PlayScene(t, meta.TakeIntro(t, i), () => Begin(meta.StartLevel(t, i))));
+            WithLife(() => PlayScene(meta.TakeIntro(t, i), () => Begin(meta.StartLevel(t, i))));
         }
 
         void StartRun() { Abandon(); WithLife(() => Begin(meta.StartRun())); }
@@ -136,13 +136,13 @@ namespace Keepers.Game
             bool ice = (bool?)t["ice"] == true || L.goal == Goal.Ice, web = (bool?)t["web"] == true;
             if ((bool?)t["heroes"] == true) return null; // у окна героев свой список с портретами
             if ((string)t["pic"] is string pic) return r => { Image im; if (pic.StartsWith("Portraits/")) { im = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); } else { im = Ui.Img("Pic", r, Color.white); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); } Art.Set(im, pic, Ui.Circle, Gold); };
-            // Босс — его портрет; слабость — руна с ×2; первое окно — три руны в ряд; Реликвия — её камень.
+            // Босс — его портрет; слабость — руна с ×2; первое окно — три руны в ряд; Уголёк — его фонарь.
             if (L.boss) return r => { var f = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); };
             if (sp == null && obj == null && !ice && !web && L.goal == null)
             {
+                if ((bool?)t["relic"] == true) return r => { var im = Ui.Kit("Relic", r, "ember_lamp"); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); };
                 if (L.armor > 0) return r => { var im = Ui.Img("Armor", r, Gold); Art.Set(im, "Icons/shield", Ui.Circle, Gold); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 150); };
                 if (L.weak is int w && run.level > 0) return r => { PicGem(r, w, 0.42f); PicMark(r, "×2"); };
-                if ((bool?)t["relic"] == true) return r => { var im = Ui.Kit("Relic", r, "relic_stone"); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); };
                 if (run.level == 0) return r => { for (int k = 0; k < 3; k++) PicGem(r, 3, 0.3f + 0.2f * k, 130); };
                 return null;
             }
@@ -396,7 +396,7 @@ namespace Keepers.Game
             // Навык предлагается один раз; окно навыков возвращает сюда же, кнопка следующего уровня остаётся.
             int? offer = meta.TakeSkillOffer(); SaveMeta();
             void Show() => WinWindow(w, s.ToString(), t, i, next, gate, offer, false);
-            if (w.last) PlayScene(t, meta.TakeOutro(t, b.RelicSpent()), () => { ClearScreen(); Rewards(); SaveMeta(); Show(); }); else Show();
+            if (w.last) PlayScene(meta.TakeOutro(t, b.RelicSpent()), () => { ClearScreen(); Rewards(); SaveMeta(); Show(); }); else Show();
         }
 
         /// <summary>Окно победы главы. Строится заново после окна навыков (again — без повторной анимации).</summary>

@@ -173,7 +173,7 @@ namespace Keepers.Core
             }
         }
 
-        /* ----- Реликвия ----- */
+        /* ----- Реликвия: для игрока это Последний уголёк ----- */
         public bool RelicSpent() => R.relicPerFight > 0 && cnt["relic"] >= R.relicPerFight;
 
         public ActionResult UseRelic()

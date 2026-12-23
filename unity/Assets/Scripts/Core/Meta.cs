@@ -171,20 +171,20 @@ namespace Keepers.Core
                 while (skills[hero] > 0 && !HasHero(hero)) embers += D.SkillCost[--skills[hero]];
         }
 
-        /* ---------- Сценки ---------- */
-        /// <summary>Сценка перед уровнем: каждая глава начинается своей. null — её уже видели или здесь её нет.</summary>
-        public List<SceneLine> TakeIntro(string t, int i) => i == 0 ? TakeScene(t, "intro", Info(t).intro) : null;
+        /* ---------- Кадры истории ---------- */
+        /// <summary>Кадры перед уровнем. null — их уже видели или здесь их нет.</summary>
+        public List<StoryFrame> TakeIntro(string t, int i) => i == 0 ? TakeScene(t, "intro", Info(t).intro) : null;
 
-        /// <summary>Сценка после победы над боссом. У последней главы две концовки: с Реликвией и без неё.</summary>
-        public List<SceneLine> TakeOutro(string t, bool relicSpent) =>
+        /// <summary>Кадры после победы над боссом. У последней главы две концовки: с Угольком и без него.</summary>
+        public List<StoryFrame> TakeOutro(string t, bool relicSpent) =>
             relicSpent && Info(t).outroDark != null ? TakeScene(t, "outroDark", Info(t).outroDark) : TakeScene(t, "outro", Info(t).outro);
 
-        List<SceneLine> TakeScene(string t, string part, List<SceneLine> lines)
+        List<StoryFrame> TakeScene(string t, string part, List<StoryFrame> frames)
         {
-            string key = $"scene:{t}:{part}";
-            if (lines == null || seen.Contains(key)) return null;
+            string key = $"story:{t}:{part}";
+            if (frames == null || seen.Contains(key)) return null;
             seen.Add(key);
-            return lines;
+            return frames;
         }
 
         /* ---------- Начало боя ---------- */
