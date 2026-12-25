@@ -9,7 +9,7 @@ using static Keepers.Game.Widgets;
 
 namespace Keepers.Game
 {
-    /// <summary>Экраны вне боя: титул и Карта пути. Вид и правила — как в прототипе (mapScreen, titleScreen).</summary>
+    /// <summary>Экраны вне боя: титул и Карта пути.</summary>
     public sealed partial class BattleView
     {
         RectTransform screens, screenSafe; string screen = ""; // "", title, map

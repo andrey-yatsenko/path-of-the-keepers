@@ -57,7 +57,7 @@ namespace Keepers.Game
         public static bool Gem(Image img, int c) => Set(img, "Gems/gem" + c, Ui.Circle, Elem.Main(c));
     }
 
-    /// <summary>Цвета и частицы стихий (как ELEM в прототипе).</summary>
+    /// <summary>Цвета и частицы стихий.</summary>
     public static class Elem
     {
         /// <summary>Название цвета руны на текущем языке.</summary>

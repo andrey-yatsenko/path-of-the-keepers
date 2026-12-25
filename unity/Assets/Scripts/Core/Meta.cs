@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Keepers.Core
 {
-    /// <summary>Строка журнала боёв: по ней видно, где игроки застревают. Поля как в журнале прототипа.</summary>
+    /// <summary>Строка журнала боёв: по ней видно, где игроки застревают.</summary>
     public sealed class LogRow
     {
         public string k, n, r;            // бой, враг, итог: win, lose, quit
@@ -18,7 +18,7 @@ namespace Keepers.Core
 
     /// <summary>
     /// Прогресс игрока между боями: звёзды, жизни, медь (embers) и золото (gems), навыки, достижения, журнал.
-    /// Правила перенесены из prototype/ui.js (META). Экранов здесь нет, только данные; хранится одной строкой JSON.
+    /// Экранов здесь нет, только данные; хранится одной строкой JSON.
     /// </summary>
     public sealed class Meta
     {

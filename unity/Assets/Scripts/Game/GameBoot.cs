@@ -6,7 +6,7 @@ namespace Keepers.Game
 {
     /// <summary>
     /// Точка входа: нажми Play в любой сцене (даже пустой) — игра соберёт себя из кода.
-    /// Данные берутся из Resources/Data/game-data.json (тот же DATA, что в браузерном прототипе).
+    /// Данные берутся из Resources/Data/game-data.json.
     /// </summary>
     public static class GameBoot
     {
