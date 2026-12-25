@@ -15,7 +15,7 @@ Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/C
 ## Проверки
 - **Window → General → Test Runner → EditMode → ParityTests** — бои с теми же сидами сверяются с сохранёнными эталонами.
 - Без Unity (нужен .NET 8): `cd Tools~/CoreSim && dotnet run -- parity` · `dotnet run -- campaign chapter2 300` (бот-новичок проходит главу подряд: победы с первой попытки против цели `target`, здоровье между уровнями) · `dotnet run -- sim chapter2 100 novice` (каждый уровень отдельно).
-- Те же тесты, что в Test Runner, без Unity: `cd Tools~/CoreTests && dotnet test`.
+- Те же тесты, что в Test Runner, и проверка текстов, без Unity: `bash scripts/check.sh` из корня репозитория.
 - Новые эталоны после осознанной правки правил или уровней: `cd Tools~/CoreSim && dotnet run -- golden`.
 - Данные: `Assets/Resources/Data/game-data.json` — уровни, правила и цены, правится прямо здесь.
 
@@ -32,7 +32,7 @@ Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/C
 - `{0}`, `{1}` и теги `<em>` не удалять. После правок запусти тест `LocTests`: он найдёт пропуски и сломанные `{0}`.
 
 ## Сборка для браузера
-Меню Keepers → Build Web, результат в `unity/Builds/Web`; скопируй его в `play/` в корне репозитория. GitHub Pages раздаёт эту папку: https://andrey-yatsenko.github.io/path-of-the-keepers/play/
+Меню Keepers → Build Web, результат в `unity/Builds/Web`; скопируй его в `play/` в корне репозитория. Для публикации собирай из копии проекта с `Tools~/web-manifest.json` вместо `Packages/manifest.json`: без редакторского пакета MCP игра на несколько мегабайт легче. GitHub Pages раздаёт эту папку: https://andrey-yatsenko.github.io/path-of-the-keepers/play/
 - Шрифт лежит в `Resources/Fonts`: в браузере нет системных шрифтов, без него пропадёт кириллица.
 - `WebGLTemplates/Keepers` прячет JSPI, иначе в Chrome касания дают ошибку, и включает звук в Safari по касанию.
 
@@ -41,6 +41,3 @@ Unity **6000.7.1f1**. Логика боя — чистый C# (`Assets/Scripts/C
 - `BattleView.Map.cs` — титул и карта пути, `BattleView.Flow.cs` — переходы, магазин, итог боя, Поход, `BattleView.Window.cs` — общее окно, сообщения и реплики.
 - Магазин пробный: золото выдаётся бесплатно, оплаты нет.
 - Настройки → Журнал боёв → «Скопировать отчёт»: итоги боёв тестера одним текстом.
-
-## Что дальше
-Финальный арт вместо векторного, сборки для iPhone и Android, баланс по отчётам тестеров.
