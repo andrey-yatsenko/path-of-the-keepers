@@ -62,9 +62,10 @@ def trim(cell):
 
 
 def faces(sheet, names, moods):
-    """Лица как в листе. После вырезания запусти center_faces.py: он ставит нос в середину круга."""
+    """Спокойные лица как в листе: злые и раненые нужны только на сцене боя, их вырезает cut_figures.py. После вырезания запусти center_faces.py: он ставит нос в середину круга."""
     grey = np.asarray(sheet.convert('L'), np.float32)
     for (y0, y1), mood in zip(spans(grey.std(axis=1), len(moods)), moods):
+        if mood: continue
         for (x0, x1), name in zip(spans(grey.std(axis=0), len(names)), names):
             face = trim(sheet.crop((x0, y0, x1, y1))).resize((FACE, FACE), Image.LANCZOS)
             save(ImageOps.mirror(face) if name + mood in MIRROR else face, f'Portraits/{name}{mood}')

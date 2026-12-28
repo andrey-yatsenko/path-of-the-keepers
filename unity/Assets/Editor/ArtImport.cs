@@ -21,10 +21,13 @@ namespace Keepers.EditorTools
             }
         }
 
+        /// <summary>Портрет или фигура со сцены боя: таких картинок больше всего, поэтому их сжимаем сильнее деталей кита.</summary>
+        bool Character => assetPath.Contains("/Portraits/") || assetPath.Contains("/Foes/") || assetPath.Contains("/Heroes/");
+
         /// <summary>Чем меньше деталей видно в игре, тем сильнее сжатие: картинки — почти весь вес страницы.</summary>
         TextureImporterFormat WebFormat(bool photo)
         {
-            if (assetPath.Contains("/Portraits/")) return TextureImporterFormat.ASTC_8x8;
+            if (Character) return TextureImporterFormat.ASTC_8x8;
             if (!photo) return TextureImporterFormat.ASTC_6x6;
             if (assetPath.Contains("/Bg/chapter")) return TextureImporterFormat.ASTC_12x12; // фон боя притемнён и наполовину закрыт доской
             return assetPath.Contains("/Bg/map_") ? TextureImporterFormat.ASTC_10x10 : TextureImporterFormat.ASTC_8x8;
@@ -37,7 +40,7 @@ namespace Keepers.EditorTools
         TextureImporterFormat PhoneFormat(bool photo)
         {
             if (assetPath.Contains("/Bg/")) return TextureImporterFormat.ASTC_8x8;
-            if (photo || assetPath.Contains("/Portraits/")) return TextureImporterFormat.ASTC_6x6;
+            if (photo || Character) return TextureImporterFormat.ASTC_6x6;
             return assetPath.Contains("/Fx/") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;
         }
 
