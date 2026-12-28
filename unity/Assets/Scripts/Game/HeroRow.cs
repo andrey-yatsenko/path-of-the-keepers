@@ -106,6 +106,14 @@ namespace Keepers.Game
         /// <summary>Видна ли карточка: герой в отряде, и если он только что пришёл посреди хода — его уже встретили (Meet), а не раньше, посреди каскада.</summary>
         public static bool Shows(Battle b, int i) => b.InParty(i) && b.newcomer != i;
 
+        /// <summary>Сколько карточек в ряду.</summary>
+        public static int Count(Battle b)
+        {
+            int count = 0;
+            for (int i = 0; i < Hero.Count; i++) if (Shows(b, i)) count++;
+            return count;
+        }
+
         /// <summary>Карточки тех, кто в отряде, стоят по центру ряда. Кого ещё не встретили, игрок не видит.</summary>
         void Arrange(Battle b)
         {

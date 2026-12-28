@@ -70,7 +70,8 @@ namespace Keepers.Core
             return score;
         }
 
-        static IEnumerable<(double score, Cell from, Cell to)> Moves(Battle b)
+        /// <summary>Все обмены, которые что-то дают.</summary>
+        public static IEnumerable<(double score, Cell from, Cell to)> Moves(Battle b)
         {
             for (int y = 0; y < b.H; y++)
                 for (int x = 0; x < b.W; x++)

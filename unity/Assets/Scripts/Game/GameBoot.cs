@@ -37,13 +37,24 @@ namespace Keepers.Game
 
         const string LangKey = "keepers.lang";
 
-        /// <summary>Таблица текстов (Resources/Localization/strings.csv) и данные игры на выбранном языке. По умолчанию английский.</summary>
+        /// <summary>Таблица текстов (Resources/Localization/strings.csv) и данные игры на выбранном языке. Пока игрок не выбрал сам, берём язык телефона.</summary>
         static void LoadTexts()
         {
             var csv = Resources.Load<TextAsset>("Localization/strings");
             if (csv != null) Loc.Load(csv.text);
-            Loc.SetLang(PlayerPrefs.GetString(LangKey, Loc.Default));
+            Loc.SetLang(PlayerPrefs.GetString(LangKey, PhoneLanguage()));
             Db.D = GameData.FromJson(Resources.Load<TextAsset>("Data/game-data").text);
+        }
+
+        /// <summary>Язык телефона, если на него есть перевод, иначе английский.</summary>
+        static string PhoneLanguage()
+        {
+            switch (Application.systemLanguage)
+            {
+                case SystemLanguage.Russian: return "ru";
+                case SystemLanguage.Ukrainian: return "uk";
+                default: return Loc.Default;
+            }
         }
 
         /// <summary>Меняет язык. Экран собирается заново, текущий бой продолжается с того же места.</summary>

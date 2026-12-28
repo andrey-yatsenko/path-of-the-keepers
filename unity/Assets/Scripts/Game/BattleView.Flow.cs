@@ -106,26 +106,25 @@ namespace Keepers.Game
 
         void Begin(Run r)
         {
-            waitLife = null; run = r; b = meta.NewBattle(r, Rng.FromTime()); t0 = Time.realtimeSinceStartup; SaveMeta();
+            waitLife = null; run = r; StopLesson();
+            var t = Db.D.Track(r.track)[r.level].teach; bool fresh = t != null && !Quiet(t) && r.track != null && !meta.seen.Contains(Meta.FightKey(r));
+            Battle Deal() => meta.NewBattle(r, Rng.FromTime());
+            b = fresh && (string)t["hand"] is string hand ? Lesson.Prepare(Deal, hand) : Deal(); t0 = Time.realtimeSinceStartup; SaveMeta();
             ClearScreen(); CloseModal(); ClearNotes(); ShowLevel(BoardView.Move.Fall);
             if (b.L.boss == true) FoeVoice();
-            // Карточка новой механики — один раз на уровень, иначе короткая плашка.
-            var t = b.L.teach; var key = Meta.FightKey(r);
-            // Окно «В бой!» только когда уровень приносит что-то новое; в «тихих» уровнях сразу бой с плашкой.
-            if (t != null && !Quiet(t) && r.track != null && !meta.seen.Contains(key))
+            // Новое объясняем один раз на уровень: короткой фразой, а где её не хватит — окном. В «тихих» уровнях сразу бой.
+            if (fresh) { meta.seen.Add(Meta.FightKey(r)); SaveMeta(); }
+            if (fresh && t["short"] == null)
             {
-                meta.seen.Add(key); SaveMeta();
-                Window((string)t["title"], (string)t["text"], (bool?)t["heroes"] == true ? HeroLegend() : null, Loc.T("ui.fight"), () => { CloseModal(); FoeBark("start"); }, pic: TeachPic(t));
+                Window((string)t["title"], (string)t["text"], null, Loc.T("ui.fight"), () => { CloseModal(); FoeBark("start"); }, pic: TeachPic(t));
             }
-            else { Banner(b.L.name, b.L.boss == true ? new Color(1, 0.45f, 0.3f) : Gold); Later(1.1f, () => FoeBark("start")); }
+            else { Banner(b.L.name, b.L.boss == true ? new Color(1, 0.45f, 0.3f) : Gold); Later(1.1f, () => FoeBark("start")); if (fresh) StartLesson(t); }
             if (r.track == null && r.boons.Count > 0) Say(Loc.T("ui.run.boons", string.Join(", ", r.boons.Select(BoonName))));
         }
 
         static bool Quiet(JObject t) => t != null && (bool?)t["quiet"] == true;
 
         static string BoonName(string id) => Db.D.Boons.Find(x => x.id == id)?.name ?? id;
-
-        List<Item> HeroLegend() => Enumerable.Range(0, Hero.Count).Where(b.InParty).Select(i => (h: Db.D.Heroes[i], i)).Select(x => HeroLine(x.h, x.i)).ToList();
 
         Item HeroLine(HeroDef h, int i) => new Item { icon = "Portraits/" + h.art, title = h.name, desc = $"<color=#{Elem.Hex(i)}><b>{Elem.Name(i)}</b></color> · {b.HeroAct(i)}" };
 
@@ -134,7 +133,6 @@ namespace Keepers.Game
         {
             var L = b.L; var obj = (t["obj"] as JObject)?.Properties().FirstOrDefault()?.Name; var sp = (string)t["sp"];
             bool ice = (bool?)t["ice"] == true || L.goal == Goal.Ice, web = (bool?)t["web"] == true;
-            if ((bool?)t["heroes"] == true) return null; // у окна героев свой список с портретами
             if ((string)t["pic"] is string pic) return r => { Image im; if (pic.StartsWith("Portraits/")) { im = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); } else { im = Ui.Img("Pic", r, Color.white); im.preserveAspect = true; Square(im.rectTransform, 0.5f, 0.5f, 165); } Art.Set(im, pic, Ui.Circle, Gold); };
             // Босс — его портрет; слабость — руна с ×2; первое окно — три руны в ряд; Уголёк — его фонарь.
             if (L.boss) return r => { var f = Portrait(r, out var h); Square(h, 0.5f, 0.5f, 165); Art.Set(f, "Portraits/" + L.art, Ui.Circle, Gold); };
@@ -331,7 +329,7 @@ namespace Keepers.Game
         void BigInfo()
         {
             meta.seen.Add(BigSeen); SaveMeta(); busy = true; sfx.Play("roar");
-            spotlight.Show(board.MarkRect, foeFace.sprite, Loc.T("ui.big.title"), Loc.T("ui.big.text"), () => { sfx.Play("click"); busy = false; Touch(); Buttons(); });
+            spotlight.Show(board.MarkRect, Art.Get("Portraits/" + b.L.art), Loc.T("ui.big.title"), Loc.T("ui.big.text"), () => { sfx.Play("click"); busy = false; Touch(); Buttons(); });
         }
 
         const string BigSeen = "big";
@@ -352,7 +350,7 @@ namespace Keepers.Game
             else if (L.weak is int w) items.Add(new Item { icon = "Gems/gem" + w, title = Loc.T("ui.weak", Elem.Name(w)), desc = b.InParty(w) ? Loc.T("ui.foe.hero", b.NameOf(w)) : null });
             if (!b.Shielded && L.resist is int rs) items.Add(new Item { icon = "Gems/gem" + rs, title = Loc.T("ui.resist", Elem.Name(rs)) });
             if (run.track == null) { items.Add(new Item { icon = "Obj/shadow", title = Loc.T("ui.whisper", run.whisper), desc = Loc.T("ui.whisper.text") }); items.AddRange(run.boons.Select(id => Db.D.Boons.Find(x => x.id == id)).Where(x => x != null).Select(x => new Item { icon = Art.Badge(x.id), title = x.name, desc = x.desc })); }
-            Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal != null ? GoalText() : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Portrait(r, out var p); Square(p, 0.5f, 0.5f, 170); string rage = "Portraits/" + L.art + "_rage"; Art.Set(f, half && Art.Get(rage) != null ? rage : "Portraits/" + L.art, Ui.Circle, Gold); });
+            Window(L.name, L.teach != null ? (string)L.teach["text"] : L.goal != null ? GoalText() : Loc.T("ui.goal.default"), items, Loc.T("ui.ok"), CloseModal, tapOut: true, pic: r => { var f = Ui.Img("Foe", r, Color.white); Square(f.rectTransform, 0.5f, 0.5f, 190); f.sprite = foeFace.sprite; });
         }
 
         /* ---------- Итог боя ---------- */
@@ -360,7 +358,7 @@ namespace Keepers.Game
         IEnumerator Finale()
         {
             int left = Mathf.Max(0, b.moves), n = Mathf.Min(left, Db.R.finaleShots), coins = b.FinaleEmbers(); if (n == 0 || coins == 0) yield break;
-            var tag = Ui.Label("Finale", root, "", 54, Gold).Shade(3); tag.Bold(); tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.775f); tag.rectTransform.sizeDelta = new Vector2(800, 80);
+            var tag = Ui.Label("Finale", stage.Root, "", 54, Gold).Shade(3); tag.Bold(); tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.42f); tag.rectTransform.sizeDelta = new Vector2(800, 80);
             var party = Enumerable.Range(0, Hero.Count).Where(b.InParty).ToList();
             for (int k = 0; k < n; k++)
             {

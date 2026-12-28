@@ -109,7 +109,7 @@ namespace Keepers.Game
 
         void Row(Transform body, Item it)
         {
-            var bg2 = Ui.Kit("Row", body, it.off ? "btn_wood_dark" : it.color == Green ? "btn_green" : it.color == Amber ? "btn_gold" : it.color != null ? "btn_red" : it.fn != null ? "btn_wood" : "btn_wood_dark"); bg2.pixelsPerUnitMultiplier = 0.85f; if (it.on) bg2.Frame(Gold);
+            var bg2 = Ui.Kit("Row", body, it.off ? "btn_wood_dark" : it.color == Green ? "btn_green" : it.color == Amber ? "btn_gold" : it.color != null ? "btn_red" : it.fn != null ? "btn_blue" : "btn_wood_dark"); bg2.pixelsPerUnitMultiplier = 0.85f; if (it.on) bg2.Frame(Gold);
             var g = bg2.gameObject.AddComponent<HorizontalLayoutGroup>(); g.padding = new RectOffset(40, 46, 26, 32); g.spacing = 22; g.childAlignment = TextAnchor.MiddleLeft;
             g.childControlWidth = g.childControlHeight = true; g.childForceExpandWidth = g.childForceExpandHeight = false;
             if (it.on) bg2.transform.Find("Frame").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -153,22 +153,44 @@ namespace Keepers.Game
         }
 
         /* ---------- Реплики ---------- */
+        const float BarkFace = 128;
+        GameObject bark;
+
+        /// <summary>Реплика на сцене. Герой говорит рядом со своим портретом, враг — в сторону отряда. Новая реплика сменяет прежнюю.</summary>
         /// <param name="who">−1 — враг, 0–4 — герой: он ещё и подаёт голос.</param>
         /// <param name="hurt">Голос не бодрый, а жалобный.</param>
         void Bark(int who, string text, bool hurt = false)
         {
             if (string.IsNullOrEmpty(text) || Overlay || (who >= 0 && !b.InParty(who))) return;
             if (who >= 0) Voice(who, hurt);
-            var im = Ui.Img("Bark", root, Color.clear).Alone(); var bub = Ui.Kit("Bubble", im.transform, "speech_bubble"); bub.rectTransform.Place(0, 0, 1, 1); bub.rectTransform.offsetMin = new Vector2(-6, -26); bub.rectTransform.offsetMax = new Vector2(6, 6);
-            if (who < 0) { bub.rectTransform.offsetMin = new Vector2(-6, -6); bub.rectTransform.offsetMax = new Vector2(6, 26); bub.rectTransform.localScale = new Vector3(1, -1, 1); } // враг сверху: хвостик вверх
-            var r = im.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
-            var t = Para(r, text, 32, new Color(0.13f, 0.1f, 0.05f), TextAnchor.MiddleCenter); t.Bold(); t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(20, 10); t.rectTransform.offsetMax = new Vector2(-20, -10);
-            float w = Mathf.Min(480, t.preferredWidth + 48); r.sizeDelta = new Vector2(w, 100); r.sizeDelta = new Vector2(w, t.preferredHeight + 30);
-            var src = who < 0 ? foeBody : heroes[who].card; Vector2 at = root.InverseTransformPoint(src.TransformPoint(src.rect.center)); float half = src.rect.height / 2 + r.sizeDelta.y / 2 + 12, lim = root.rect.width / 2 - w / 2 - 14;
-            r.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -lim, lim), at.y + (who < 0 ? -half : half));
-            var cg = im.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;
-            vfx.Tween(im, 2.2f * GameBoot.AnimSpeed, k => { cg.alpha = Mathf.Min(1, k * 12, (1 - k) * 9); r.localScale = Vector3.one * Mathf.Lerp(0.7f, 1, Ease.Out(Mathf.Clamp01(k * 10))); }, () => Destroy(im.gameObject));
+            if (bark != null) Destroy(bark);
+            var group = Ui.Rect("Bark", root).Alone(); bark = group.gameObject; group.SetSiblingIndex(noteLayer.GetSiblingIndex());
+            group.anchorMin = group.anchorMax = group.pivot = Vector2.zero; group.sizeDelta = Vector2.zero;
+            group.anchoredPosition = new Vector2(root.rect.width * 0.02f, stage.Root.offsetMin.y + foe.Height + 12);
+            float left = 0;
+            if (who >= 0)
+            {
+                var face = Portrait(group, out var holder); Art.Set(face, "Portraits/" + FigureOf(who), Ui.Circle, Elem.Main(who)); left = BarkFace * 0.8f;
+                holder.anchorMin = holder.anchorMax = Vector2.zero; holder.sizeDelta = Vector2.one * BarkFace; holder.anchoredPosition = Vector2.one * (BarkFace * 0.45f);
+                var ring = Ui.Img("Ring", holder, Color.Lerp(Elem.Main(who), Color.white, 0.2f), Ui.Ring); ring.rectTransform.Place(0, 0, 1, 1);
+            }
+            Bubble(group, text, left, tailRight: who < 0);
+            var cg = bark.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false; var shown = bark;
+            vfx.Tween(group, 2.2f * GameBoot.AnimSpeed, k => { cg.alpha = Mathf.Min(1, k * 12, (1 - k) * 9); group.localScale = Vector3.one * Mathf.Lerp(0.7f, 1, Ease.Out(Mathf.Clamp01(k * 10))); }, () => Destroy(shown));
         }
+
+        /// <param name="left">Отступ слева: место портрета.</param>
+        /// <param name="tailRight">Хвостик справа внизу: говорит враг.</param>
+        void Bubble(RectTransform parent, string text, float left, bool tailRight)
+        {
+            var r = Ui.Rect("Text", parent); r.anchorMin = r.anchorMax = r.pivot = Vector2.zero; r.anchoredPosition = new Vector2(left, 30);
+            var back = Ui.Kit("Bubble", r, "speech_bubble"); back.rectTransform.Place(0, 0, 1, 1); back.rectTransform.offsetMin = new Vector2(-6, -26); back.rectTransform.offsetMax = new Vector2(6, 6);
+            if (tailRight) back.rectTransform.localScale = new Vector3(-1, 1, 1);
+            var t = Para(r, text, 32, new Color(0.13f, 0.1f, 0.05f), TextAnchor.MiddleCenter); t.Bold();
+            t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(20, 10); t.rectTransform.offsetMax = new Vector2(-20, -10);
+            float w = Mathf.Min(root.rect.width * 0.44f, t.preferredWidth + 48); r.sizeDelta = new Vector2(w, 100); r.sizeDelta = new Vector2(w, t.preferredHeight + 30);
+        }
+
         void FoeBark(string kind) { if (Db.D.Raw["barks"]?["foe"]?[b.L.art]?[kind] is JArray a && a.Count > 0) Bark(-1, (string)a[UnityEngine.Random.Range(0, a.Count)]); }
         /// <summary>
         /// Реплика стоящего на лапах героя. Когда часть отряда выбита, берём набор kind + «Down», когда остался один — kind + «Alone»:

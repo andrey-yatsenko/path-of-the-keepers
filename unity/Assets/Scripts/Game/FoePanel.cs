@@ -8,44 +8,45 @@ using static Keepers.Game.Widgets;
 
 namespace Keepers.Game
 {
-    /// <summary>Плашка врага: портрет, имя, таймер удара, щит, цель или слабости, полоска здоровья или цели.</summary>
+    /// <summary>Плашка врага внизу сцены: имя, таймер удара, слабости или цель, полоска здоровья или цели.</summary>
     sealed class FoePanel
     {
-        const int ChipCount = 2; const float ChipIcon = 66;
+        const int ChipCount = 2; const float ChipIcon = 58;
+        const float LineH = 60, GoalH = 48, BarH = 50, Pad = 10; // высота строк плашки; строка цели есть не всегда
         static readonly Color HpFill = new Color(0.8f, 0.24f, 0.15f), ShieldFill = new Color(0.36f, 0.6f, 0.82f), HpLag = new Color(1, 0.85f, 0.6f), ShieldLag = new Color(0.75f, 0.9f, 1);
-        const float HurtTime = 0.45f;
-        static readonly Color Danger = new Color(1, 0.5f, 0.35f), BossRing = new Color(1, 0.55f, 0.42f);
+        static readonly Color Danger = new Color(1, 0.5f, 0.35f), Glass = new Color(0.05f, 0.04f, 0.035f, 0.72f);
 
-        public readonly Image Face, White, Ring, Glow;
-        public readonly RectTransform Body;
         public readonly Bar Bar;
-        public readonly FoeShield Shield;
-        /// <summary>Вспышка после удара по врагу: 1 — только что, гаснет сама.</summary>
-        public float Flash;
-        string art; bool rage; float hurt; int left;
+        /// <summary>Высота плашки: у уровня с целью строк больше.</summary>
+        public float Height => plate.sizeDelta.y;
+        readonly RectTransform plate; int left;
         int shownValue = -1; double shownMax; string shownGoal, shownLang;
         readonly Text name, goal, timer, hpText;
         readonly List<(RectTransform rt, Image icon, Text text, LayoutElement size)> chips = new List<(RectTransform, Image, Text, LayoutElement)>();
 
-        public FoePanel(Transform parent, Action tap)
+        public FoePanel(Transform stage, Action tap)
         {
-            var foe = Ui.Kit("Foe", parent, "btn_wood_dark", 110).Alone(true); foe.rectTransform.Place(0.03f, 0.832f, 0.97f, 0.947f); Clickable(foe, tap);
-            Glow = Ui.Img("Danger", foe.transform, Color.clear, Ui.Glow); Square(Glow.rectTransform, 0.115f, 0.5f, 330);
-            Face = Portrait(foe.transform, out Body); Square(Body, 0.115f, 0.5f, 208);
-            White = Ui.Img("White", Face.transform.parent, Color.clear); White.rectTransform.Place(0, 0, 1, 1);
-            Ring = Ui.Kit("Ring", Body, "portrait_ring"); Ring.rectTransform.Place(-0.13f, -0.13f, 1.13f, 1.13f);
-            Shield = new FoeShield(Body);
-            name = Ui.Label("Name", foe.transform, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); name.Bold();
-            name.rectTransform.Place(0.25f, 0.65f, 0.62f, 0.91f); name.resizeTextMinSize = 24; // длинные имена вроде «Нетопырь у старого колодца»
-            timer = Ui.Label("Timer", foe.transform, "", 30, Soft, TextAnchor.MiddleRight);
-            timer.rectTransform.Place(0.63f, 0.65f, 0.945f, 0.91f); timer.resizeTextMinSize = 20; // «Ударит после хода!» длиннее, чем «Удар через 4»
-            goal = Ui.Label("Goal", foe.transform, "", 29, Soft, TextAnchor.MiddleLeft); goal.supportRichText = true; goal.rectTransform.Place(0.25f, 0.41f, 0.965f, 0.66f);
-            var row = Ui.Rect("Chips", foe.transform); row.Place(0.25f, 0.4f, 0.965f, 0.67f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>(); hl.spacing = 26; hl.childAlignment = TextAnchor.MiddleLeft;
+            var back = Ui.Img("FoePlate", stage, Glass, Ui.Rounded).Alone(true); plate = back.rectTransform; Clickable(back, tap);
+            plate.anchorMin = new Vector2(0.015f, 0); plate.anchorMax = new Vector2(0.985f, 0); plate.pivot = new Vector2(0.5f, 0); plate.anchoredPosition = new Vector2(0, 4);
+            name = Ui.Label("Name", plate, "", 44, Cream, TextAnchor.MiddleLeft).Shade(); name.Bold();
+            Line(name, 0.022f, 0.44f, Pad, LineH); name.resizeTextMinSize = 24; // длинные имена вроде «Нетопырь у старого колодца»
+            timer = Ui.Label("Timer", plate, "", 32, Soft, TextAnchor.MiddleRight).Shade(); timer.Bold();
+            Line(timer, 0.71f, 0.978f, Pad, LineH); timer.resizeTextMinSize = 20; // «Ударит после хода!» длиннее, чем «Удар через 4»
+            goal = Ui.Label("Goal", plate, "", 30, Soft, TextAnchor.MiddleLeft); goal.supportRichText = true; Line(goal, 0.022f, 0.978f, Pad + LineH, GoalH);
+            var row = Ui.Rect("Chips", plate); Line(row, 0.45f, 0.71f, Pad, LineH);
+            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>(); hl.spacing = 20; hl.childAlignment = TextAnchor.MiddleLeft;
             hl.childForceExpandWidth = hl.childForceExpandHeight = false; hl.childControlWidth = hl.childControlHeight = true;
             for (int i = 0; i < ChipCount; i++) chips.Add(Chip(row, i));
-            Bar = new Bar("Hp", foe.transform, HpFill, HpLag, 55); Bar.root.rectTransform.Place(0.25f, 0.13f, 0.955f, 0.37f);
+            Bar = new Bar("Hp", plate, HpFill, HpLag, BarH); var br = Bar.root.rectTransform; // полоска прижата к низу плашки
+            br.anchorMin = new Vector2(0.015f, 0); br.anchorMax = new Vector2(0.985f, 0); br.pivot = new Vector2(0.5f, 0); br.sizeDelta = new Vector2(0, BarH); br.anchoredPosition = new Vector2(0, Pad);
             hpText = Ui.Label("HpText", Bar.root.transform, "", 30, Color.white).Shade(); hpText.Bold(); hpText.rectTransform.Place(0, 0, 1, 1);
+        }
+
+        /// <summary>Место строки: доли ширины плашки, отступ от её верха и высота.</summary>
+        static void Line(Component c, float x0, float x1, float top, float height)
+        {
+            var r = (RectTransform)c.transform; r.anchorMin = new Vector2(x0, 1); r.anchorMax = new Vector2(x1, 1);
+            r.offsetMin = new Vector2(0, -top - height); r.offsetMax = new Vector2(0, -top);
         }
 
         static (RectTransform, Image, Text, LayoutElement) Chip(Transform row, int i)
@@ -58,40 +59,17 @@ namespace Keepers.Game
             return (c, im, t, le);
         }
 
-        /// <summary>Новый враг: портрет, кольцо босса, полоски с нуля.</summary>
+        /// <summary>Новый враг: полоска с нуля.</summary>
         public void Show(Level L)
         {
-            art = "Portraits/" + L.art; rage = false; hurt = 0;
-            Art.Set(Face, art, Ui.Circle, Ui.Hex(L.body ?? "#6b5a33"));
-            Shield.Show(L); Bar.fill.color = L.goal != null ? ShieldFill : HpFill; Bar.lag.color = L.goal != null ? ShieldLag : HpLag;
-            Face.rectTransform.localScale = Vector3.one; Face.color = Color.white;
-            Ring.color = L.boss ? BossRing : Color.white;
-            Bar.Reset(); Body.localRotation = Quaternion.identity;
-        }
-
-        /// <summary>Перелом боя: дальше враг злой. false — злого портрета у него нет.</summary>
-        public bool Enrage()
-        {
-            if (Art.Get(art + "_rage") == null) return false;
-            rage = true; Mood(); return true;
-        }
-
-        /// <summary>Враг получил удар: морщится и отшатывается.</summary>
-        public void Hurt() { bool calm = hurt <= 0; hurt = HurtTime; if (calm) Mood(); }
-
-        /// <summary>Лицо по состоянию: больно, злой, спокойный. Пока нет портрета «_hurt», спокойного на миг заменяет злой.</summary>
-        void Mood()
-        {
-            var s = hurt > 0 ? Art.Get(art + "_hurt") : null;
-            if (s == null && (rage || hurt > 0)) s = Art.Get(art + "_rage");
-            if (s == null) s = Art.Get(art);
-            if (s != null) Face.sprite = s;
+            Bar.fill.color = L.goal != null ? ShieldFill : HpFill; Bar.lag.color = L.goal != null ? ShieldLag : HpLag;
+            Bar.Reset();
         }
 
         /// <param name="shownLeft">Сколько цели осталось на экране: осколки ещё летят к щиту.</param>
         public void Refresh(Battle b, double shownHp, int shownLeft)
         {
-            left = shownLeft; float share = shownLeft / Mathf.Max(1f, (float)b.goalMax); Shield.Wear(share);
+            left = shownLeft; float share = shownLeft / Mathf.Max(1f, (float)b.goalMax);
             var L = b.L;
             name.text = L.name;
             string line = GoalText(b);
@@ -113,8 +91,9 @@ namespace Keepers.Game
                 if (L.resist is int r2) Chip(n++, "×½", new Color(1, 0.6f, 0.44f), r2);
             }
             for (int k = n; k < chips.Count; k++) chips[k].rt.gameObject.SetActive(false);
-            goal.gameObject.SetActive(n == 0);
-            goal.text = line != "" ? line : Loc.T("ui.goal.default"); goal.color = b.Shielded ? Cream : Soft;
+            // Строка цели нужна, когда ей есть что сказать; без неё плашка ниже и врага видно лучше.
+            bool told = n == 0 && line != ""; goal.gameObject.SetActive(told); plate.sizeDelta = new Vector2(0, Pad * 2.6f + LineH + BarH + (told ? GoalH : 0));
+            goal.text = line; goal.color = b.Shielded ? Cream : Soft;
             Bar.Set(L.goal != null ? share : (float)(shownHp / b.foeMax));
             timer.text = L.dmg <= 0 ? Loc.T("ui.timer.none") : b.tele != null ? Loc.T("ui.timer.big", b.timer) : b.timer <= 1 ? Loc.T("ui.timer.now") : Loc.T("ui.timer", b.timer);
             timer.color = L.dmg > 0 && (b.timer <= 1 || b.tele != null) ? Danger : Soft;
@@ -128,31 +107,15 @@ namespace Keepers.Game
             x.size.preferredWidth = ChipIcon + 10 + x.text.preferredWidth;
         }
 
-        /// <summary>Каждый кадр: полоска, число на ней, дыхание портрета, вспышка, тревога перед ударом и качание оглушённого босса.</summary>
-        public void Tick(Battle b, float dt, float now)
+        /// <summary>Каждый кадр: полоска и число на ней.</summary>
+        public void Tick(Battle b, float dt)
         {
-            Bar.Tick(dt); Shield.Tick(dt, now);
-            if (hurt > 0 && (hurt -= dt) <= 0) Mood();
+            Bar.Tick(dt);
             // Строку собираем, только когда число изменилось: каждый кадр она давала бы мусор для сборщика.
             int shown = b.L.goal != null ? left : Mathf.Max(0, Mathf.CeilToInt(Bar.v * (float)b.foeMax));
-            if (shown != shownValue || b.foeMax != shownMax || b.L.goal != shownGoal || Loc.Lang != shownLang)
-            {
-                shownValue = shown; shownMax = b.foeMax; shownGoal = b.L.goal; shownLang = Loc.Lang;
-                hpText.text = b.L.goal != null ? GoalLeftText(b, left) : $"{shown} / {b.foeMax}";
-            }
-            Flash = Mathf.MoveTowards(Flash, 0, dt * 5); White.color = new Color(1, 1, 1, 0.75f * Flash);
-            if (b.status == "play")
-            {
-                // Дышит, а от удара сплющивается.
-                float size = 1.03f + 0.02f * Mathf.Sin(now * 1.8f), squash = 0.16f * Mathf.Max(0, hurt / HurtTime);
-                Face.rectTransform.localScale = new Vector3(size * (1 + squash), size * (1 - squash), 1);
-            }
-            // Оглушённый босс качается в золотом свете: самое время бить.
-            bool stun = b.status == "play" && b.vulnT > 0, danger = stun || b.status == "play" && b.L.dmg > 0 && (b.timer <= 1 || b.tele != null);
-            Body.localRotation = Quaternion.Slerp(Body.localRotation, Quaternion.Euler(0, 0, stun ? 9 * Mathf.Sin(now * 3.2f) : hurt > 0 ? -12 : 0), dt * 8);
-            Glow.rectTransform.localScale = Vector3.one * (stun ? 1.5f + 0.08f * Mathf.Sin(now * 6) : 1);
-            Ring.color = stun ? Color.Lerp(new Color(1, 0.82f, 0.3f), Color.white, 0.3f + 0.3f * Mathf.Sin(now * 6)) : b.L.boss ? BossRing : Color.white;
-            Glow.color = new Color(1, stun ? 0.8f : 0.25f, stun ? 0.3f : 0.1f, Mathf.MoveTowards(Glow.color.a, danger ? (stun ? 0.75f : 0.55f) + 0.25f * Mathf.Sin(now * 6) : 0, dt * 3));
+            if (shown == shownValue && b.foeMax == shownMax && b.L.goal == shownGoal && Loc.Lang == shownLang) return;
+            shownValue = shown; shownMax = b.foeMax; shownGoal = b.L.goal; shownLang = Loc.Lang;
+            hpText.text = b.L.goal != null ? GoalLeftText(b, left) : $"{shown} / {b.foeMax}";
         }
 
         /// <summary>Цель уровня словами. Пусто — обычный бой.</summary>

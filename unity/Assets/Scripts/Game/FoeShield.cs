@@ -6,13 +6,13 @@ using static Keepers.Game.Widgets;
 
 namespace Keepers.Game
 {
-    /// <summary>Щит врага на уровнях с целью: купол над портретом и щиток с предметом цели. Трескается, пока цель тает, и разбивается в конце.</summary>
+    /// <summary>Щит врага на уровнях с целью: купол вокруг врага и щиток с предметом цели. Трескается, пока цель тает, и разбивается в конце.</summary>
     sealed class FoeShield
     {
         /// <summary>Доля оставшейся цели, при которой появляется очередная трещина.</summary>
         static readonly float[] CrackAt = { 0.75f, 0.5f, 0.25f };
         static readonly Color Dome = new Color(0.55f, 0.82f, 1, 0.26f), CrackInk = new Color(0.12f, 0.2f, 0.3f, 0.9f);
-        const float PlateW = 104, PlateH = 125, IconSize = 58;
+        const float PlateW = 150, PlateH = 180, IconSize = 84;
 
         readonly RectTransform root, plate; readonly Image dome, icon; readonly Image[] cracks = new Image[CrackAt.Length];
         float flash;
@@ -24,9 +24,9 @@ namespace Keepers.Game
         public FoeShield(RectTransform body)
         {
             root = Ui.Rect("Shield", body); root.Place(0, 0, 1, 1);
-            dome = Ui.Img("Dome", root, Dome, Ui.Circle); dome.rectTransform.Place(0.02f, 0.02f, 0.98f, 0.98f);
+            dome = Ui.Img("Dome", root, Dome, Ui.Circle); dome.rectTransform.Place(-0.06f, -0.06f, 1.06f, 1.06f);
             var im = Ui.Kit("Plate", root, "shield"); plate = im.rectTransform;
-            plate.anchorMin = plate.anchorMax = new Vector2(0.84f, 0.3f); plate.sizeDelta = new Vector2(PlateW, PlateH);
+            plate.anchorMin = plate.anchorMax = new Vector2(0.02f, 0.56f); plate.sizeDelta = new Vector2(PlateW, PlateH);
             icon = Ui.Img("Goal", plate, Color.white); icon.preserveAspect = true; Square(icon.rectTransform, 0.5f, 0.54f, IconSize);
             for (int k = 0; k < cracks.Length; k++)
             {

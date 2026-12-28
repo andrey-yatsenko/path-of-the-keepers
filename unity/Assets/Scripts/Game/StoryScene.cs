@@ -38,7 +38,7 @@ namespace Keepers.Game
             caption = Ui.Label("Caption", column, "", TextSize, Cream).Shade(4); caption.Bold(); caption.rectTransform.Place(0.07f, 0.085f, 0.93f, 0.215f);
             hint = Ui.Label("Hint", column, Loc.T("ui.tap.next"), 28, Soft).Shade(); hint.rectTransform.Place(0.1f, 0.03f, 0.9f, 0.075f);
 
-            var skip = Ui.Kit("Skip", column, "btn_wood", 84); skip.rectTransform.Place(0.66f, 0.925f, 0.97f, 0.97f); Clickable(skip, Finish);
+            var skip = Ui.Kit("Skip", column, "btn_blue", 84); skip.rectTransform.Place(0.66f, 0.925f, 0.97f, 0.97f); Clickable(skip, Finish);
             var label = Ui.Label("T", skip.transform, Loc.T("ui.skip"), 32, Cream).Shade(); label.Bold(); label.rectTransform.Place(0, 0, 1, 1); label.Inside();
             Next();
         }

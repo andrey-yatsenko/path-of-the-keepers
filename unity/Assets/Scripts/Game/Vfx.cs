@@ -116,6 +116,14 @@ namespace Keepers.Game
             }
         }
 
+        /// <summary>Лечение: из-под героя поднимаются светлые капли и искры.</summary>
+        public void Heal(Vector2 at, float width)
+        {
+            Puff(at, new Color(0.45f, 1, 0.6f), width * 1.7f, 0.7f);
+            Repeat(9, () => bits.Emit(Bit.Glow, new Color(0.5f, 1, 0.65f), at + new Vector2(Random.Range(-0.45f, 0.45f), Random.Range(-0.6f, 0.1f)) * width, Up(12, 160, 340), Random.Range(18f, 40f), Random.Range(0.6f, 1.1f)));
+            Repeat(3, () => bits.Emit(Bit.Flare, new Color(0.85f, 1, 0.8f), at + new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(-0.4f, 0.3f)) * width, Up(8, 90, 200), Random.Range(50f, 90f), Random.Range(0.5f, 0.9f)));
+        }
+
         /// <summary>Блик на руне, пока игрок думает.</summary>
         public void Glint(Vector2 at, float size) => bits.Emit(Bit.Flare, new Color(1, 1, 0.92f, 0.9f), at, Vector2.zero, size * 2.2f, 0.5f);
 
@@ -128,9 +136,12 @@ namespace Keepers.Game
         Coroutine stop;
         /// <summary>Мир замирает на миг в момент сильного удара, поэтому удар чувствуется тяжелее.</summary>
         public void HitStop(float seconds) { if (!Options.Shaking.On) return; if (stop != null) StopCoroutine(stop); stop = StartCoroutine(Hold(seconds)); }
-        static IEnumerator Hold(float seconds)
+        /// <summary>Время тянется: последний удар по боссу видно целиком.</summary>
+        public void SlowMotion(float seconds) { if (stop != null) StopCoroutine(stop); stop = StartCoroutine(Hold(seconds, 0.22f)); }
+
+        static IEnumerator Hold(float seconds, float pace = 0.05f)
         {
-            Time.timeScale = 0.05f; yield return new WaitForSecondsRealtime(seconds); Time.timeScale = GameBoot.AnimSpeed;
+            Time.timeScale = pace; yield return new WaitForSecondsRealtime(seconds); Time.timeScale = GameBoot.AnimSpeed;
         }
         void OnDestroy() => Time.timeScale = GameBoot.AnimSpeed; // экран пересобрали посреди удара
 

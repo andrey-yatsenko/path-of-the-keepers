@@ -11,33 +11,36 @@ namespace Keepers.Game
     /// <summary>Интерфейс боя: раскладка, полоски, карточки героев. Собирается из кода, чтобы жить в git текстом.</summary>
     public sealed partial class BattleView
     {
-        Canvas canvas; RectTransform battle, safe, root, topCol, boardFrame, noteLayer; Rect lastSafe;
+        Canvas canvas; RectTransform battle, safe, root, topCol, boardFrame, noteLayer, partyRow; Rect lastSafe;
         Image bg;
         Text title, movesText, partyText, shieldText, copperText, goldText;
         Bar partyBar; Spotlight spotlight;
-        FoePanel foe; HeroRow heroRow; BoostRow boostRow;
+        FoeStage stage; FoePanel foe; HeroRow heroRow; BoostRow boostRow; PartyGuard guard;
+        HeroActor[] actors; // герой, который бьёт, и напарник по парному приёму
         List<HeroCard> heroes => heroRow.Cards;
-        Image foeFace => foe.Face;
-        RectTransform foeBody => foe.Body;
+        Image foeFace => stage.Face;
+        RectTransform foeBody => stage.Body;
         Image relicIcon => boostRow.RelicIcon;
         readonly List<Image> woundMarks = new List<Image>(), woundRings = new List<Image>();
 
         /* ---------- Показ ---------- */
-        /// <summary>Короткое сообщение плашкой над карточками героев: строки внизу экрана больше нет.</summary>
-        /// <summary>Убирает заметку внизу поля: она относится к ходу, который уже прошёл.</summary>
+        /// <summary>Убирает заметку: она относится к ходу, который уже прошёл.</summary>
         void ClearNotes() { foreach (Transform c in noteLayer) Destroy(c.gameObject); }
 
-        void Say(string m)
+        /// <summary>Короткое сообщение плашкой на сцене, под верхней строкой: руны и кнопки оно не закрывает.</summary>
+        /// <param name="atLeast">Сколько секунд держать, даже если текст короткий.</param>
+        void Say(string m, float atLeast = 2.8f)
         {
             m = NoTags(m); if (noteLayer == null || string.IsNullOrEmpty(m)) return;
             ClearNotes();
             var im = Ui.Img("Note", noteLayer, new Color(0.05f, 0.04f, 0.02f, 0.88f), Ui.Rounded); im.pixelsPerUnitMultiplier = 1.4f; var r = im.rectTransform;
-            var t = Ui.Label("T", r, m, 42, Cream); t.resizeTextForBestFit = false; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(28, 12); t.rectTransform.offsetMax = new Vector2(-28, -12);
-            float w = Mathf.Min(root.rect.width * 0.98f, t.preferredWidth + 60); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0); r.sizeDelta = new Vector2(w, 10); // растёт вверх, на поле, а не на ряд бустеров
-            r.sizeDelta = new Vector2(w, t.preferredHeight + 26); r.anchoredPosition = Vector2.zero;
+            var t = Ui.Label("T", r, m, 34, Cream); t.resizeTextForBestFit = false; t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.rectTransform.Place(0, 0, 1, 1); t.rectTransform.offsetMin = new Vector2(24, 8); t.rectTransform.offsetMax = new Vector2(-24, -8);
+            float w = Mathf.Min(noteLayer.rect.width, t.preferredWidth + 52); r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(w, 10);
+            r.sizeDelta = new Vector2(w, t.preferredHeight + 18); r.anchoredPosition = Vector2.zero; // высоту текста знаем только после ширины
             var cg = im.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;
-            float sec = Mathf.Clamp(m.Length * 0.075f, 2.8f, 6.5f);
-            vfx.Tween(im, sec, k => { cg.alpha = Mathf.Min(1, k * sec * 6, (1 - k) * sec * 3); r.anchoredPosition = new Vector2(0, Mathf.Lerp(-20, 0, Ease.Out(Mathf.Clamp01(k * sec * 5)))); }, () => { if (im != null) Destroy(im.gameObject); });
+            float sec = Mathf.Max(atLeast, Mathf.Min(m.Length * 0.075f, 6.5f));
+            vfx.Tween(im, sec, k => { cg.alpha = Mathf.Min(1, k * sec * 6, (1 - k) * sec * 3); r.anchoredPosition = new Vector2(0, Mathf.Lerp(20, 0, Ease.Out(Mathf.Clamp01(k * sec * 5)))); }, () => { if (im != null) Destroy(im.gameObject); });
         }
 
         static string NoTags(string s)
@@ -71,12 +74,12 @@ namespace Keepers.Game
             partyBar.Set((float)shownParty / b.maxP);
             partyText.text = $"{Mathf.Max(0, shownParty)} / {b.maxP}";
             WoundMarks();
-            shieldText.text = b.shield > 0 ? Loc.T("ui.shield", b.shield) : "";
+            shieldText.text = b.shield > 0 ? Loc.T("ui.shield", b.shield) : ""; guard.Set(b.shield);
             heroRow.Refresh(b, shownParty, () => sfx.Play("ready"));
             // Пустой ряд не оставляет дыры: его место отдаём доске.
             bool heroesOn = L.heroes, boostsOn = L.relic || L.boosters;
-            if (heroesOn != showHeroes || boostsOn != showBoosts) { showHeroes = heroesOn; showBoosts = boostsOn; Arrange(); }
-            boostRow.Refresh(b, run);
+            bool aside = boostRow.Refresh(b, run, heroesOn ? HeroRow.Count(b) : 0);
+            if (heroesOn != showHeroes || boostsOn != showBoosts || aside != boostsAside || foe.Height != plateH) { showHeroes = heroesOn; showBoosts = boostsOn; boostsAside = aside; Arrange(); }
             Buttons();
         }
 
@@ -108,8 +111,8 @@ namespace Keepers.Game
         }
 
         /// <summary>
-        /// Верх (заголовок, враг, отряд) прижат к верху безопасной зоны, низ (герои, реликвия, бустеры) — к низу.
-        /// Обе группы рисуются в колонке 9:16, как раньше. Всё место между ними отдаём доске: на высоком iPhone она почти во всю ширину.
+        /// Снизу вверх: герои у самого края, полоска здоровья отряда, доска. Всё, что выше доски, — сцена с врагом.
+        /// Сначала место получает доска: в клетку должен попадать палец. Но на высоком экране сцена не бывает ниже StageBest.
         /// </summary>
         void Arrange()
         {
@@ -118,17 +121,31 @@ namespace Keepers.Game
             float W = safe.rect.width, H = safe.rect.height; if (W <= 0 || H <= 0) return;
             float cw = Mathf.Min(W, H * 9 / 16), ch = cw * 16 / 9;
             root.sizeDelta = new Vector2(cw, 0); topCol.sizeDelta = new Vector2(0, ch);
-            // Снизу вверх: герои у самого края, над ними реликвия и бустеры, выше доска.
-            float y = EdgeGap;
+            float y = EdgeGap, heroesAt = y;
             Row(heroRow.Root, showHeroes, cw, ref y, HeroRowH);
-            Row(boostRow.Root, showBoosts, cw, ref y, BoostRowH);
-            float top = ch * (1 - TopEdge), bot = y, gap = ch * 0.008f;
-            float availH = H - top - bot - 2 * gap, availW = cw * 0.985f;
-            float k = Mathf.Min(availW / BoardW, availH / BoardH);
-            boardFrame.anchorMin = boardFrame.anchorMax = new Vector2(0.5f, 0); boardFrame.pivot = new Vector2(0.5f, 0.5f);
-            boardFrame.sizeDelta = new Vector2(BoardW, BoardH) * k; boardFrame.anchoredPosition = new Vector2(0, bot + (H - top - bot) / 2);
-            noteLayer.anchorMin = noteLayer.anchorMax = new Vector2(0.5f, 0); noteLayer.sizeDelta = new Vector2(cw, 0); noteLayer.anchoredPosition = new Vector2(0, bot + gap + 40);
+            // Рядом с тремя героями бустеры помещаются по бокам; с большим отрядом им нужен свой ряд.
+            if (boostsAside) y = heroesAt;
+            Row(boostRow.Root, showBoosts, cw, ref y, boostsAside ? HeroRowH : BoostRowH);
+            Row(partyRow, true, cw, ref y, PartyRowH);
+            float bot = y - RowGap + BoardGap, room = H - bot - BoardGap;
+            float wide = cw * 0.985f / BoardW, tight = cw * 0.86f / BoardW; // клетка мельче tight уже неудобна для пальца
+            float k = Mathf.Min(wide, (room - StageBest) / BoardH); if (k < tight) k = Mathf.Min(tight, (room - StageMin) / BoardH);
+            boardFrame.anchorMin = boardFrame.anchorMax = boardFrame.pivot = new Vector2(0.5f, 0);
+            boardFrame.sizeDelta = new Vector2(BoardW, BoardH) * k; boardFrame.anchoredPosition = new Vector2(0, bot);
+            PlaceStage(cw, H, bot + BoardH * k + BoardGap);
         }
+
+        /// <summary>Сцена занимает всю ширину экрана от доски до верхней строки.</summary>
+        void PlaceStage(float cw, float H, float floor)
+        {
+            var r = stage.Root; r.anchorMin = new Vector2(0.5f, 0); r.anchorMax = new Vector2(0.5f, 1); r.pivot = new Vector2(0.5f, 0);
+            r.offsetMin = new Vector2(-cw / 2, floor); r.offsetMax = new Vector2(cw / 2, 0);
+            float hud = topCol.rect.height * (1 - HudEdge), stand = foe.Height - PlateOver, tall = Mathf.Min(H - floor - hud + HudOver - stand * 0.6f, cw * 0.62f);
+            plateH = foe.Height; stage.Fit(tall, stand); foreach (var a in actors) a.Fit(tall, stand);
+            noteLayer.anchorMin = noteLayer.anchorMax = noteLayer.pivot = new Vector2(0.5f, 1);
+            noteLayer.sizeDelta = new Vector2(cw * 0.96f, 0); noteLayer.anchoredPosition = new Vector2(0, -hud - 6);
+        }
+
         static void Row(RectTransform row, bool on, float cw, ref float y, float h)
         {
             row.gameObject.SetActive(on); if (!on) return;
@@ -136,10 +153,11 @@ namespace Keepers.Game
             row.sizeDelta = new Vector2(cw * RowW, h); row.anchoredPosition = new Vector2(0, y); y += h + RowGap;
         }
 
-        bool showHeroes = true, showBoosts = true;
-        const float TopEdge = 0.795f, BoardW = 7 * 118 + 40, BoardH = 8 * 118 + 40;
-        // Нижние ряды в единицах холста (ширина колонки 1080): герои и бустеры крупнее, чем были в колонке 9:16.
-        const float HeroRowH = 352, BoostRowH = 190, RowGap = 12, EdgeGap = 8, RowW = 0.97f;
+        bool showHeroes = true, showBoosts = true, boostsAside; float plateH;
+        const float BoardW = 7 * 118 + 40, BoardH = 8 * 118 + 40;
+        // В единицах холста (ширина колонки 1080).
+        const float HeroRowH = 352, BoostRowH = 124, PartyRowH = 52, RowGap = 12, EdgeGap = 8, RowW = 0.97f, BoardGap = 8, StageBest = 540, StageMin = 410;
+        const float HudEdge = 0.953f, HudOver = 14, PlateOver = 76; // низ верхней строки и на сколько голова врага под неё заходит; PlateOver — на сколько плашка закрывает низ фигур
 
         /* ---------- Сборка ---------- */
         void BuildUi()
@@ -153,21 +171,16 @@ namespace Keepers.Game
             var back = Ui.Img("Back", battle, new Color(0.03f, 0.06f, 0.045f)); back.rectTransform.Place(0, 0, 1, 1);
             bg = Ui.Img("Bg", battle, Color.white); bg.rectTransform.Place(0, 0, 1, 1);
             var bf = bg.gameObject.AddComponent<AspectRatioFitter>(); bf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; bf.aspectRatio = 1080f / 1920;
-            var dim = Ui.Img("Dim", battle, new Color(0.02f, 0.05f, 0.035f, 0.35f)); dim.rectTransform.Place(0, 0, 1, 1);
-
-            // Верх темнее: луна с фона не просвечивает между панелями.
-            var shade = Ui.Img("TopShade", battle, new Color(0.03f, 0.05f, 0.04f, 0.5f), Ui.FadeUp); shade.rectTransform.Place(0, 0.62f, 1, 0.8f); shade.rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
-            var topFill = Ui.Img("TopFill", battle, new Color(0.03f, 0.05f, 0.04f, 0.5f)); topFill.rectTransform.Place(0, 0.8f, 1, 1);
+            // Сцена наверху светлая, как нарисована; темнеет только низ, под доской и карточками.
+            var shade = Ui.Img("Shade", battle, new Color(0.02f, 0.04f, 0.035f, 0.8f), Ui.FadeUp); shade.rectTransform.Place(0, 0, 1, 0.75f);
 
             // Портретная колонка 9:16 внутри безопасной зоны экрана.
             safe = Ui.Rect("Safe", battle); safe.Place(0, 0, 1, 1);
             root = Ui.Rect("Column", safe); root.anchorMin = new Vector2(0.5f, 0); root.anchorMax = new Vector2(0.5f, 1); root.sizeDelta = new Vector2(1080, 0);
             topCol = Ui.Rect("Top", root); topCol.anchorMin = new Vector2(0, 1); topCol.anchorMax = Vector2.one; topCol.pivot = new Vector2(0.5f, 1); topCol.sizeDelta = new Vector2(0, 1920);
 
-            BuildTop();
-            foe = new FoePanel(topCol, () => { if (!busy) { sfx.Play("click"); FoeInfo(); } });
-            BuildParty(); BuildBoard();
-            heroRow = new HeroRow(root, UseHero);
+            BuildStage(); BuildTop(); BuildParty(); BuildBoard();
+            heroRow = new HeroRow(root, UseHero); guard = new PartyGuard(heroRow.Root);
             boostRow = new BoostRow(root, UseRelic, UseBooster);
             noteLayer = Ui.Rect("Notes", root).Alone(); noteLayer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false; // заметка не мешает нажимать героев и бустеры
 
@@ -178,6 +191,14 @@ namespace Keepers.Game
             board.onMade = (x, y, c) => { sfx.Play("forge"); vfx.Gather(CellPos(x, y), Color.Lerp(Elem.Bright(c), Gold, 0.5f), 12, board.CellSize * 1.4f); vfx.Shock(CellPos(x, y), Gold, board.CellSize * 1.9f); vfx.Burst(CellPos(x, y), 4, 7); };
             toastLayer = Ui.Rect("Toasts", go.transform).Alone(); toastLayer.Place(0, 0, 1, 1);
             FitSafeArea(); Canvas.ForceUpdateCanvases();
+        }
+
+        /// <summary>Сцена рисуется раньше верхней строки и доски: враг оказывается за ними, а не перед ними.</summary>
+        void BuildStage()
+        {
+            stage = new FoeStage(root); stage.Root.SetAsFirstSibling();
+            actors = new[] { new HeroActor(stage.Root, 0.27f, 1), new HeroActor(stage.Root, 0.1f, 0.84f) }; actors[1].SetBehind(); stage.AddShade();
+            foe = new FoePanel(stage.Root, () => { if (!busy) { sfx.Play("click"); FoeInfo(); } });
         }
 
         void BuildTop()
@@ -194,15 +215,16 @@ namespace Keepers.Game
             var mv = Ui.Kit("Moves", topCol, "btn_wood_dark", 77); mv.rectTransform.Place(0.61f, 0.953f, 0.85f, 0.993f);
             var l = Ui.Label("L", mv.transform, Loc.T("ui.moves"), 30, Soft, TextAnchor.MiddleLeft); l.rectTransform.Place(0, 0, 0.62f, 1); l.Inside();
             movesText = Ui.Label("N", mv.transform, "", 46, Color.white, TextAnchor.MiddleRight); movesText.Bold(); movesText.rectTransform.Place(0.55f, 0, 1, 1); movesText.Inside();
-            var gear = Ui.Kit("Settings", topCol, "btn_wood", 77); gear.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f);
+            var gear = Ui.Kit("Settings", topCol, "btn_blue", 77); gear.rectTransform.Place(0.87f, 0.953f, 0.965f, 0.993f);
             var icon = Ui.Img("I", gear.transform, Cream); Art.Set(icon, "Icons/gear", Ui.Gear, Cream); Square(icon.rectTransform, 0.5f, 0.5f, 46);
             Clickable(gear, () => { if (!busy) { sfx.Play("click"); Settings(); } });
         }
 
         void BuildParty()
         {
-            var l = Ui.Label("PartyL", topCol, Loc.T("ui.party"), 30, Cream, TextAnchor.MiddleLeft).Shade(); l.rectTransform.Place(0.04f, 0.797f, 0.16f, 0.826f);
-            partyBar = new Bar("Party", topCol, new Color(0.27f, 0.62f, 0.33f), new Color(1, 0.55f, 0.4f), 48); partyBar.root.rectTransform.Place(0.16f, 0.799f, 0.965f, 0.824f);
+            partyRow = Ui.Rect("PartyRow", root).Alone();
+            var l = Ui.Label("PartyL", partyRow, Loc.T("ui.party"), 30, Cream, TextAnchor.MiddleLeft).Shade(); l.rectTransform.Place(0.01f, 0, 0.14f, 1);
+            partyBar = new Bar("Party", partyRow, new Color(0.27f, 0.62f, 0.33f), new Color(1, 0.55f, 0.4f), 48); partyBar.root.rectTransform.Place(0.14f, 0.04f, 1, 0.96f);
             partyText = Ui.Label("T", partyBar.root.transform, "", 28, Color.white, TextAnchor.MiddleLeft).Shade(); partyText.Bold(); partyText.rectTransform.Place(0.022f, 0, 0.168f, 1);
             // Портреты на полоске: где полоска кончилась левее портрета, тот герой ранен.
             for (int k = 0; k < Db.R.woundOrder.Length; k++)
@@ -218,7 +240,7 @@ namespace Keepers.Game
             const int W = 7, H = 8; const float cell = 118;
             var fr = Ui.Kit("BoardFrame", root, "board").Alone(true); fr.pixelsPerUnitMultiplier = 0.95f; boardFrame = fr.rectTransform;
             boardFrame.anchorMin = boardFrame.anchorMax = new Vector2(0.5f, 0.5f); boardFrame.sizeDelta = new Vector2(W * cell + 40, H * cell + 40); // размер и место задаёт Arrange
-            var inner = Ui.Img("Inner", fr.transform, new Color(0.09f, 0.055f, 0.03f), Ui.Rounded); inner.rectTransform.Place(0, 0, 1, 1); inner.rectTransform.offsetMin = Vector2.one * 17; inner.rectTransform.offsetMax = Vector2.one * -17;
+            var inner = Ui.Img("Inner", fr.transform, new Color(0.11f, 0.17f, 0.2f), Ui.Rounded); inner.rectTransform.Place(0, 0, 1, 1); inner.rectTransform.offsetMin = Vector2.one * 17; inner.rectTransform.offsetMax = Vector2.one * -17;
             var r = Ui.Rect("Board", inner.transform); r.Place(0, 0, 1, 1); r.offsetMin = Vector2.one * 3; r.offsetMax = Vector2.one * -3;
             board = r.gameObject.AddComponent<BoardView>(); board.Build(W, H, this);
         }

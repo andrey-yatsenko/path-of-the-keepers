@@ -28,7 +28,7 @@ namespace Keepers.Game
 
         RectTransform OpenScreen(string name)
         {
-            DropScreen(); CloseModal(); screen = name; screens.gameObject.SetActive(true);
+            DropScreen(); CloseModal(); StopLesson(); screen = name; screens.gameObject.SetActive(true);
             battle.gameObject.SetActive(false); // боя под экраном не видно, рисовать его незачем
             var back = Ui.Img("Block", screens, new Color(0.03f, 0.07f, 0.055f)); back.rectTransform.Place(0, 0, 1, 1); back.raycastTarget = true;
             return screens;
@@ -53,7 +53,7 @@ namespace Keepers.Game
             }
             void Icon(string icon, float x0, float x1, Action fn)
             {
-                var p = Ui.Kit("Btn", bar, "btn_wood", 92); p.rectTransform.Place(x0, 0, x1, 1); Clickable(p, () => { sfx.Play("click"); fn(); });
+                var p = Ui.Kit("Btn", bar, "btn_blue", 92); p.rectTransform.Place(x0, 0, x1, 1); Clickable(p, () => { sfx.Play("click"); fn(); });
                 var im = Ui.Img("I", p.transform, Cream); Art.Set(im, "Icons/" + icon, Ui.Gear, Cream); Square(im.rectTransform, 0.5f, 0.5f, 60);
             }
             float x = back != null ? 0.12f : 0.02f; if (back != null) Icon("back", 0.02f, 0.11f, back);
@@ -93,7 +93,7 @@ namespace Keepers.Game
             }
             Button Big(string name, string text, string icon, float x0, float y0, float x1, float y1, bool gold, Action fn)
             {
-                var im = Ui.Kit(name, c, gold ? "btn_green" : "btn_wood", (y1 - y0) * 1920); im.rectTransform.Place(x0, y0, x1, y1);
+                var im = Ui.Kit(name, c, gold ? "btn_green" : "btn_blue", (y1 - y0) * 1920); im.rectTransform.Place(x0, y0, x1, y1);
                 var bt = Clickable(im, () => { sfx.Play("click"); fn(); });
                 var l = Ui.Label("T", im.transform, text, gold ? 58 : 38, Cream, icon == null ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft); l.Shade(3); l.Bold(); l.rectTransform.Place(icon == null ? 0.12f : 0.31f, 0.16f, 0.9f, 0.86f);
                 if (icon != null) { var ic = Ui.Img("I", im.transform, Color.white); Art.Set(ic, icon, Ui.Circle, Gold); ic.preserveAspect = true; Square(ic.rectTransform, 0.19f, 0.51f, 68); }

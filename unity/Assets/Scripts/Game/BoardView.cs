@@ -30,7 +30,7 @@ namespace Keepers.Game
         const float PopTime = 0.2f, BornTime = 0.26f, GashTime = 0.32f, RipTime = 0.35f, SwellTime = 0.18f;
         // Падение: у всех рун одно ускорение (путь = k², время = корень из высоты), поэтому столбец летит вместе и руны не догоняют друг друга.
         const float FallHang = 0.08f, FallTime = 0.135f;
-        static readonly Color CellColor = new Color(0.62f, 0.58f, 0.55f), CellAlt = new Color(0.44f, 0.41f, 0.39f); // дерево притемнено: руны важнее
+        static readonly Color CellColor = Color.white, CellAlt = new Color(0.86f, 0.87f, 0.88f); // шахматка едва заметна: она только помогает считать клетки
 
         int W, H;
         RectTransform rect, tilesRt;
@@ -54,7 +54,7 @@ namespace Keepers.Game
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    var c = Ui.Kit($"Cell{x}_{y}", cells, "tile_dark"); c.color = (x + y) % 2 == 0 ? CellColor : CellAlt; Put(c.rectTransform, x, y, 1);
+                    var c = Ui.Kit($"Cell{x}_{y}", cells, "tile_slate"); c.color = (x + y) % 2 == 0 ? CellColor : CellAlt; Put(c.rectTransform, x, y, 1);
                     c.raycastTarget = true; cell[y, x] = c;
                     var inp = c.gameObject.AddComponent<CellInput>(); inp.x = x; inp.y = y; inp.view = view;
                     web[y, x] = Ui.Img("Web", top, Color.white); Art.Set(web[y, x], "Obj/web", Ui.Shock, Color.white); Put(web[y, x].rectTransform, x, y, 0); web[y, x].enabled = false;
@@ -261,6 +261,13 @@ namespace Keepers.Game
             x = y = 0; c = -1;
             if (!tiles.TryGetValue(id, out var v)) return false;
             x = v.cx; y = v.cy; c = int.Parse(v.key.Substring(0, v.key.IndexOf(':'))); return true;
+        }
+
+        /// <summary>Какая руна сейчас видна в клетке, даже если она ещё падает. null — никакая.</summary>
+        public int? RuneAt(int x, int y)
+        {
+            foreach (var v in tiles.Values) if (v.pop < 0 && Mathf.RoundToInt(v.x) == x && Mathf.RoundToInt(v.y) == y) return v.id;
+            return null;
         }
 
         /// <param name="delay">Руны лопаются волной от середины, а не все разом.</param>
